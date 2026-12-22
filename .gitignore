@@ -35,3 +35,26 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Secrets and local env ###
+.env
+.env.*
+!.env.example
+
+### Logs ###
+*.log
+logs/
+
+### AI agent files (kept local, not published) ###
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+
+# Machine-specific and private: keep these ignored even if the block above is removed
+.agents/device-context.md
+.claude/settings.local.json
+
+### Private docs ###
+docs/private/
