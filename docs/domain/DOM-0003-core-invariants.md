@@ -53,7 +53,6 @@ Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is th
 
 # Open questions
 
-- Slot reservation at offer time or at accept time (ADR-0005).
 - Whether a duplicate payment event returns 200 or a rejection.
 
 # History

@@ -2,7 +2,7 @@
 
 Tomato Live is an order dispatch and live tracking backend. These documents describe its decisions, rules and behaviour.
 
-**Status:** nothing here is approved yet. `proposed` and `draft` documents describe intent, not implemented behaviour.
+**Status:** only documents marked `approved` are settled. `proposed` and `draft` documents describe intent, not implemented behaviour.
 
 ## Decisions
 
@@ -12,12 +12,12 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0002: PostgreSQL 19 as single source of truth, no Redis in v1](adr/ADR-0002-postgresql-single-source-of-truth.md) | proposed |
 | [ADR-0003: Plain SQL with JdbcClient and explicit transactions](adr/ADR-0003-plain-sql-explicit-transactions.md) | proposed |
 | [ADR-0004: Dispatch queue in PostgreSQL with SKIP LOCKED](adr/ADR-0004-dispatch-queue-in-postgresql.md) | proposed |
-| [ADR-0005: Reserve rider capacity when an offer is made](adr/ADR-0005-reserve-capacity-at-offer-time.md) | proposed |
+| [ADR-0005: Reserve rider capacity when an offer is made](adr/ADR-0005-reserve-capacity-at-offer-time.md) | approved |
 | [ADR-0006: Latest rider locations in an unlogged table](adr/ADR-0006-rider-locations-unlogged-table.md) | proposed |
 | [ADR-0007: Server-Sent Events for live tracking](adr/ADR-0007-sse-live-tracking.md) | proposed |
 | [ADR-0008: Process payment webhooks synchronously and idempotently](adr/ADR-0008-synchronous-idempotent-webhook.md) | proposed |
 | [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
-| [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | proposed |
+| [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | approved |
 | [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
 
 ## Domain rules

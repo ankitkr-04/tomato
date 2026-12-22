@@ -2,7 +2,7 @@
 id: ADR-0010
 title: Java 27, with Java 25 LTS as fallback
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Use Java 27 on Spring Boot 4.2; a smoke test passed on both 27 and 25, so switching back is a one-line change.
 code: [build.gradle]
@@ -18,7 +18,7 @@ Java 27 is a non-LTS release. Java 25 is the current LTS. Spring Boot 4.2 suppor
 
 # Decision
 
-We propose to stay on Java 27, as the build is configured today, and to keep the source compatible with Java 25.
+We stay on Java 27, as the build is configured today, and to keep the source compatible with Java 25.
 
 # Alternatives considered
 
@@ -39,8 +39,9 @@ Fallback: change the toolchain version in `build.gradle` and the image tags.
 
 # Open questions
 
-- Final choice between 27 and 25.
+None.
 
 # History
 
-- 2026-12-22: proposed. Not approved.
+- 2026-12-22: proposed.
+- 2026-12-22: approved by the owner: Java 27.
