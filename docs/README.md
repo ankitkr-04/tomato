@@ -18,6 +18,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0008: Process payment webhooks synchronously and idempotently](adr/ADR-0008-synchronous-idempotent-webhook.md) | proposed |
 | [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
 | [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | proposed |
+| [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
 
 ## Domain rules
 

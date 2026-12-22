@@ -7,7 +7,7 @@ visibility: public
 summary: Build one Spring Boot deployable with clear internal modules instead of separate services.
 code: []
 tests: []
-related: [ADR-0002, ADR-0004, ADR-0007]
+related: [ADR-0011, ADR-0002, ADR-0004, ADR-0007]
 supersedes: []
 superseded_by: []
 ---

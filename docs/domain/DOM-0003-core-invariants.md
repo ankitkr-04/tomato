@@ -7,7 +7,7 @@ visibility: public
 summary: The ten rules that must hold under any interleaving, with the enforcing layer and the planned test for each.
 code: []
 tests: []
-related: [ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0008, ADR-0009, DOM-0001, DOM-0002]
+related: [ADR-0011, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0008, ADR-0009, DOM-0001, DOM-0002]
 supersedes: []
 superseded_by: []
 ---

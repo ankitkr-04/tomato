@@ -7,7 +7,7 @@ visibility: public
 summary: Verify the signature over the raw body, then record the event, payment and order acceptance in one transaction before answering.
 code: []
 tests: []
-related: [DOM-0001, DOM-0003, SPEC-0006]
+related: [ADR-0011, DOM-0001, DOM-0003, SPEC-0006]
 supersedes: []
 superseded_by: []
 ---
@@ -41,8 +41,10 @@ We propose to verify the HMAC-SHA256 signature over `<t>.<raw body>` in constant
 
 # Open questions
 
-- Whether a duplicate event returns 200 or a rejection.
-- Whether the webhook itself accepts the order, as proposed here.
+Both choices below may be revised, so each has a single home (ADR-0011):
+
+- A duplicate event returns 200 without effect.
+- The webhook itself accepts the order.
 
 # History
 

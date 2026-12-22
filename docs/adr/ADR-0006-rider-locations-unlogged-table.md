@@ -7,7 +7,7 @@ visibility: public
 summary: Keep one latest position per rider in an unlogged table separate from the rider row; decide freshness when reading.
 code: []
 tests: []
-related: [ADR-0002, DOM-0003, SPEC-0003, SPEC-0004]
+related: [ADR-0011, ADR-0002, DOM-0003, SPEC-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
 ---

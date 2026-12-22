@@ -1,0 +1,61 @@
+---
+id: ADR-0011
+title: Keep undecided rules behind small replaceable policies
+type: adr
+status: proposed
+visibility: public
+summary: Rules likely to change each live in one place behind a narrow interface or configuration value, while the core invariants stay fixed.
+code: []
+tests: []
+related: [ADR-0001, ADR-0002, ADR-0006, ADR-0008, DOM-0001, DOM-0002, DOM-0003, SPEC-0004, SPEC-0006]
+supersedes: []
+superseded_by: []
+---
+
+# Context
+
+Several rules are not fully defined by the brief and may change once the behaviour is reviewed: how a duplicate payment event is answered, who may cancel, when a rider may be asked again. The location store may change after benchmarks. Such a change should touch one class and its tests, not the whole system.
+
+# Decision
+
+We propose that each uncertain rule has exactly one home. Callers ask it a question and do not know the rule.
+
+| May change | Its single home | First version |
+|---|---|---|
+| Answer to a duplicate or rejected payment event | Webhook module: a mapping from outcome (applied, duplicate, stale, forged, wrong amount) to HTTP status | Duplicate: 200 without effect |
+| Whether payment accepts the order | One "payment succeeded" step in the orders module | Accepts it |
+| Transitions, roles and cancellation | One transition table | DOM-0001 |
+| Which riders may be offered an order, and when again | Rider eligibility policy | DOM-0002, rule 6 |
+| Radius, growth, offer time, backoff | Configuration values | SPEC-0004 |
+| How the nearest rider is found and positions are stored | Location store interface | PostgreSQL (ADR-0006) |
+| ETA formula | ETA calculator | Straight line and speed (SPEC-0005) |
+| Model provider | Support wording interface | Template fallback (ADR-0009) |
+
+**Not replaceable:** the invariants in DOM-0003. They stay in database constraints and transactions, and no policy can switch them off. A policy may choose *which* rider to try; reserving the slot always happens in PostgreSQL.
+
+# Alternatives considered
+
+| Option | Benefits | Why not chosen |
+|---|---|---|
+| Decide everything now, write it inline | Least code | Later changes would spread across modules |
+| Interface for every class | Everything looks swappable | Indirection without a reason; harder to read and explain |
+| General rules engine | Changes without code | Far too much for a handful of rules |
+
+# Consequences
+
+- Changing one of these rules means changing one place, its tests and its document.
+- An interface is added only for the rules in this table. A new one needs a reason.
+- With a different location store, candidates would come from outside PostgreSQL and could be stale. The reservation would still re-check capacity.
+
+# Enforcement and verification
+
+- Planned: tests per policy, separate from the concurrency tests, so a policy change does not touch the latter.
+- Planned: the module boundary test from ADR-0001.
+
+# Open questions
+
+None.
+
+# History
+
+- 2026-12-22: proposed. Not approved.

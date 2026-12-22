@@ -7,7 +7,7 @@ visibility: public
 summary: Verify and apply signed payment events exactly once; an order is accepted only after payment. Stub.
 code: []
 tests: []
-related: [ADR-0008, DOM-0001, DOM-0003]
+related: [ADR-0011, ADR-0008, DOM-0001, DOM-0003]
 supersedes: []
 superseded_by: []
 ---

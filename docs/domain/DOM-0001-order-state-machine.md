@@ -7,7 +7,7 @@ visibility: public
 summary: Legal order statuses and transitions, who may trigger them, and proposed cancellation rules.
 code: []
 tests: []
-related: [DOM-0002, DOM-0003, SPEC-0002, SPEC-0006]
+related: [ADR-0011, DOM-0002, DOM-0003, SPEC-0002, SPEC-0006]
 supersedes: []
 superseded_by: []
 ---
@@ -56,10 +56,11 @@ An admin may perform any legal transition (proposed), but never an illegal one.
 
 # Open questions
 
-- The cancellation rows are proposals; the brief says only "with cancellation rules".
+- The cancellation rows are the working rules for the first version; details may still change. They live in one transition table (ADR-0011).
 - What repeating the current status returns: a harmless 200 or 409.
 - Refund behaviour when a paid order is cancelled.
 
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-22: owner reviewed the cancellation rows and found them mostly right; not a final approval.
