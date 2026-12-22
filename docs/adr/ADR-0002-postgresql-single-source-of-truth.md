@@ -5,9 +5,9 @@ type: adr
 status: proposed
 visibility: public
 summary: Orders, offers, rider load, payments, idempotency keys, events and the job queue all live in PostgreSQL. Redis is left out of the first version.
-code: []
+code: [docker-compose.yml]
 tests: []
-related: [ADR-0003, ADR-0004, ADR-0006, DOM-0003]
+related: [ADR-0011, ADR-0003, ADR-0004, ADR-0006, DOM-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -35,12 +35,13 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 # Enforcement and verification
 
 - Integration tests run on real PostgreSQL 19, never an in-memory substitute.
-- Planned: a load test of location writes while dispatch runs.
+- Planned: a benchmark of location writes while dispatch runs, at the expected 20 pings per second and at ten times that. Redis is reconsidered only if PostgreSQL misses its targets. Proposed targets at the higher rate: 99% of pings under 50 ms, and 95% of READY orders offered within 1 second when a rider is free.
 
 # Open questions
 
-- Confirmation that Redis is out of scope for the first version.
+- The benchmark targets.
 
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-22: owner confirmed the first version without Redis; benchmarks decide whether it is ever added. The rest is still proposed.
