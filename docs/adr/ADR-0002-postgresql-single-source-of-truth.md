@@ -1,0 +1,46 @@
+---
+id: ADR-0002
+title: PostgreSQL 19 as single source of truth, no Redis in v1
+type: adr
+status: proposed
+visibility: public
+summary: Orders, offers, rider load, payments, idempotency keys, events and the job queue all live in PostgreSQL. Redis is left out of the first version.
+code: []
+tests: []
+related: [ADR-0003, ADR-0004, ADR-0006, DOM-0003]
+supersedes: []
+superseded_by: []
+---
+
+# Context
+
+The hardest requirement is correctness under parallel dispatch: one rider per order, and no rider above capacity. That needs order, offer and rider load to change atomically. The brief allows Redis GEO, PostGIS or similar for locations.
+
+# Decision
+
+We propose PostgreSQL 19 as the only stateful component. It holds business state, an append-only event log, the job queue (ADR-0004) and the latest rider locations (ADR-0006).
+
+# Alternatives considered
+
+| Option | Benefits | Why not chosen |
+|---|---|---|
+| PostgreSQL plus Redis for locations | Very cheap writes, built-in geo queries | A second system to run and explain on a 2 GB host; nearest-rider selection would combine two stores that can disagree. 100 riders at one ping per 5 s is 20 writes/s |
+| Message broker for the queue | Purpose-built delivery | The enqueue could not share the order's transaction without an outbox |
+
+# Consequences
+
+- Invariants can be database constraints and transactions rather than application discipline.
+- PostgreSQL is a single point of failure and the first bottleneck. If location writes outgrow it, the location store moves out first, because it is advisory (DOM-0003, rule 8).
+
+# Enforcement and verification
+
+- Integration tests run on real PostgreSQL 19, never an in-memory substitute.
+- Planned: a load test of location writes while dispatch runs.
+
+# Open questions
+
+- Confirmation that Redis is out of scope for the first version.
+
+# History
+
+- 2026-12-22: proposed. Not approved.

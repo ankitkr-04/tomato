@@ -1,0 +1,49 @@
+---
+id: ADR-0006
+title: Latest rider locations in an unlogged table
+type: adr
+status: proposed
+visibility: public
+summary: Keep one latest position per rider in an unlogged table separate from the rider row; decide freshness when reading.
+code: []
+tests: []
+related: [ADR-0002, DOM-0003, SPEC-0003, SPEC-0004]
+supersedes: []
+superseded_by: []
+---
+
+# Context
+
+Each rider sends a ping every 5 seconds. Only the latest position matters for dispatch and tracking. Riders silent for 60 seconds are offline.
+
+# Decision
+
+We propose an `UNLOGGED` table with one row per rider, updated in place, separate from the rider's capacity row so that pings never wait for dispatch locks. A rider is online if the last ping is at most 60 seconds old, judged by database time when read. One SQL query combines distance, freshness and free capacity.
+
+# Alternatives considered
+
+| Option | Benefits | Why not chosen |
+|---|---|---|
+| Redis GEO | Fast writes, automatic expiry | A second store (ADR-0002) |
+| PostGIS | Real spatial index | Extra image and extension; a bounding box and distance formula suffice for one city |
+| Position columns on the rider row | One table | Pings would contend with capacity updates |
+| Scheduled job that marks riders offline | Explicit status | Always slightly wrong between runs |
+
+# Consequences
+
+- Position writes skip the write-ahead log and are cheap.
+- A database crash empties the table. Until riders ping again, within about 5 seconds, no rider is eligible.
+- Location history is not kept. Any history needed for ETA or audit must be recorded separately.
+
+# Enforcement and verification
+
+- Planned: a rider whose last ping is 61 seconds old is never offered an order.
+- Planned: an older ping arriving late does not replace a newer one.
+
+# Open questions
+
+- Whether pings carry a client timestamp, or arrival order decides.
+
+# History
+
+- 2026-12-22: proposed. Not approved.

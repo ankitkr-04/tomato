@@ -1,0 +1,49 @@
+---
+id: ADR-0005
+title: Reserve rider capacity when an offer is made
+type: adr
+status: proposed
+visibility: public
+summary: An offer takes one capacity slot immediately through a materialised load counter, released on expiry, decline, cancellation or delivery.
+code: []
+tests: []
+related: [ADR-0004, DOM-0002, DOM-0003, SPEC-0004]
+supersedes: []
+superseded_by: []
+---
+
+# Context
+
+A rider may carry only `capacity` orders. Several orders can be dispatched to the same nearby rider at once, and counting existing orders before inserting is unsafe: two transactions can both count one and both insert.
+
+# Decision
+
+We propose a `load` counter on the rider row, with `CHECK (load <= capacity)`. Creating an offer runs a conditional update that adds one only while `load < capacity`. The worker reserves one rider per transaction and never holds two rider rows (DOM-0003, rule 7). Accepting an offer does not change the load; expiry, decline, cancellation and delivery each release the slot exactly once.
+
+# Alternatives considered
+
+| Option | Benefits | Why not chosen |
+|---|---|---|
+| Reserve on accept | Riders can see more offers than they have slots | An accept can fail for a rider who did everything right |
+| Count rows on each dispatch | No counter to maintain | Write skew under READ COMMITTED and REPEATABLE READ |
+| SERIALIZABLE isolation | No counter needed | Retries under contention, and harder to explain |
+
+# Consequences
+
+- An accept in time never fails for lack of capacity.
+- Unanswered offers occupy slots for up to 30 seconds. With 100 riders of capacity 2 there are 200 slots, so 300 orders in two minutes must queue for slots.
+- Every path that ends an offer or order must release the slot once. A missed release loses capacity; a double release breaks the limit.
+
+# Enforcement and verification
+
+- The database check constraint is the last line of defence.
+- Planned: two dispatches race for a rider's last slot and exactly one wins.
+- Planned: after every scenario, `load` equals each rider's PENDING offers plus accepted orders not yet delivered.
+
+# Open questions
+
+- Reservation at offer time or at accept time is still to be confirmed.
+
+# History
+
+- 2026-12-22: proposed. Not approved.
