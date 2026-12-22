@@ -7,7 +7,7 @@ visibility: public
 summary: States of a rider offer, the 30-second acceptance window, and what a late or repeated accept returns.
 code: []
 tests: []
-related: [ADR-0004, ADR-0005, DOM-0001, DOM-0003, SPEC-0004]
+related: [ADR-0011, ADR-0004, ADR-0005, DOM-0001, DOM-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
 ---
@@ -26,7 +26,7 @@ superseded_by: []
 3. Accept succeeds only for the offered rider, while PENDING and before `expires_at`.
 4. An accept after `expires_at` fails with 409, even if the expiry job has not run yet.
 5. The same rider repeating a successful accept gets 200 with the same result.
-6. A rider whose offer for an order was declined or expired is not offered that order again (proposed).
+6. A rider whose offer for an order was declined or expired is not offered that order again while another eligible rider exists. When none is left, earlier riders become eligible again. This rule may change and lives in the eligibility policy (ADR-0011).
 7. The rider's offer list shows only open offers.
 
 # Enforcement
@@ -36,7 +36,7 @@ superseded_by: []
 | 2 | Status check constraint | Conditional update on PENDING | None | Planned: accept against expiry, both orders |
 | 3, 4 | None | Conditional update comparing `expires_at` with `clock_timestamp()`, run after the order and offer locks are held | Rider taken from the token | Planned: accept with a past `expires_at` before the expiry job runs; accept that waits for a lock until after expiry |
 | 5 | None | Read the offer when the update matches nothing | None | Planned: the same accept twice, in sequence and in parallel |
-| 6 | None | Excluded in the rider query | None | Planned: a declined rider is skipped |
+| 6 | None | Excluded in the rider query | None | Planned: a declined rider is skipped while another is free, and asked again when none is |
 
 # Failure and concurrency considerations
 
@@ -46,7 +46,7 @@ superseded_by: []
 
 # Open questions
 
-- If every nearby rider has declined or timed out, when may they be asked again? Excluding them forever could strand an order.
+- How long to wait before asking the same rider again.
 - There is no decline endpoint in the brief.
 
 # History

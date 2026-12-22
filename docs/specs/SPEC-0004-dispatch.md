@@ -7,7 +7,7 @@ visibility: public
 summary: Offer READY orders to the nearest available rider, with a 30-second accept window and no double assignment. Stub.
 code: []
 tests: []
-related: [ADR-0004, ADR-0005, ADR-0006, DOM-0002, DOM-0003, SPEC-0002, SPEC-0003]
+related: [ADR-0011, ADR-0004, ADR-0005, ADR-0006, DOM-0002, DOM-0003, SPEC-0002, SPEC-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -23,7 +23,7 @@ Within seconds of READY, the nearest eligible rider gets an offer, and unanswere
 
 # Preconditions and validation
 
-An eligible rider is online, within the radius, below capacity, and has not already declined or timed out on this order. Proposed radius: 5 km, growing with each retry.
+An eligible rider is online, within the radius, below capacity, and allowed by the re-offer rule (DOM-0002, rule 6). Proposed radius: 5 km, growing with each retry.
 
 # Postconditions and state transitions
 
@@ -55,7 +55,7 @@ Planned, with forced interleavings: two workers and one order; two orders and on
 
 # Open questions
 
-- Radius and growth steps, and when an excluded rider becomes eligible again.
+- Radius, growth steps and the wait before asking a rider again. All are configuration values (ADR-0011).
 
 # History
 
