@@ -1,0 +1,61 @@
+---
+id: DOM-0003
+title: Core invariants and where they are enforced
+type: domain
+status: proposed
+visibility: public
+summary: The ten rules that must hold under any interleaving, with the enforcing layer and the planned test for each.
+code: []
+tests: []
+related: [ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0008, ADR-0009, DOM-0001, DOM-0002]
+supersedes: []
+superseded_by: []
+---
+
+# Definitions
+
+Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is the number of capacity slots a rider currently has in use.
+
+# Rules
+
+1. An order has at most one live offer.
+2. A rider's load never exceeds the rider's capacity.
+3. Only the offered rider can accept, only while the offer is PENDING, only before expiry.
+4. Orders change status only along legal transitions, by permitted roles.
+5. The same customer and idempotency key create at most one order. The same key with a different body is rejected with 422.
+6. A payment is applied at most once, and only from a genuine, fresh event whose amount equals the order total.
+7. Locks are taken in the order job, order, offer, rider. A transaction never holds two rider rows.
+8. The location store is advisory. PostgreSQL decides assignment, and a rider silent for more than 60 seconds is never offered an order.
+9. An order without an available rider waits and is retried. It never fails for lack of riders.
+10. A support answer states no fact that is absent from tool output.
+
+# Enforcement
+
+| Rule | Database | Transaction or lock | Application | Verifying test (all planned) |
+|---|---|---|---|---|
+| 1 | Partial unique index on `offers(order_id)` for PENDING and ACCEPTED | Order row lock | None | Two workers dispatch one order at a barrier |
+| 2 | `CHECK (load <= capacity)` | `UPDATE ... WHERE load < capacity` | Release on each ending path | Two orders race for the last slot; load audit after each scenario |
+| 3 | None | Order and offer locked first, then a conditional update with `clock_timestamp()` | Rider from token | Late accept, wrong rider, repeated accept |
+| 4 | Check constraint; transitions table or trigger (proposal) | Conditional update on expected status | Role matrix | Full transition matrix |
+| 5 | Unique (customer, key) | Key and order in one transaction | Request hash | Parallel identical requests; changed body |
+| 6 | Unique event ID | Event, payment and order in one transaction | HMAC, 300 s window, amount check | Forged, stale, wrong amount, parallel duplicate |
+| 7 | Deadlock detection as a backstop only | Fixed order, `FOR NO KEY UPDATE` on parents | Review | Opposing flows (accept, cancel, expire) without deadlock; two workers competing for the same two riders |
+| 8 | None | Freshness in the rider query | None | Rider with a 61-second-old ping |
+| 9 | Job row remains | Reschedule with backoff | None | No riders, then one comes online |
+| 10 | None | None | Output check, template fallback | Stubbed model that invents a status |
+
+# Failure and concurrency considerations
+
+- Rule 7 shapes the accept flow. The request names an offer, but the order must be locked before the offer is updated. So: read the offer's order ID without a lock, lock the order, lock the offer, then update the offer conditionally (DOM-0002 explains why the offer is locked by its own statement). Updating the offer first would reverse the order and could deadlock with cancellation.
+- Trying riders one after another inside one transaction breaks rule 7. If the conditional update has to wait for another transaction and then matches no row, PostgreSQL still keeps the lock on that rider until the transaction ends (verified on PostgreSQL 19.0, READ COMMITTED). Moving on to a second rider would then hold two rider rows, and two workers could deadlock. Proposed: select the nearest eligible rider with `FOR NO KEY UPDATE SKIP LOCKED LIMIT 1`, then reserve that one. If nothing is free, end the transaction and reschedule.
+- `SKIP LOCKED` may pass over the nearest rider while another dispatch holds that row for a few milliseconds. This trades strict "nearest" for freedom from deadlock.
+- With 100 riders of capacity 2 there are 200 slots. A burst of 300 orders depends on rule 9.
+
+# Open questions
+
+- Slot reservation at offer time or at accept time (ADR-0005).
+- Whether a duplicate payment event returns 200 or a rejection.
+
+# History
+
+- 2026-12-22: proposed. Not approved.
