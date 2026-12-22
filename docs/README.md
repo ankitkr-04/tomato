@@ -1,0 +1,47 @@
+# Documentation
+
+Tomato Live is an order dispatch and live tracking backend. These documents describe its decisions, rules and behaviour.
+
+**Status:** nothing here is approved yet. `proposed` and `draft` documents describe intent, not implemented behaviour.
+
+## Decisions
+
+| Document | Status |
+|---|---|
+| [ADR-0001: One deployable modular monolith](adr/ADR-0001-modular-monolith.md) | proposed |
+| [ADR-0002: PostgreSQL 19 as single source of truth, no Redis in v1](adr/ADR-0002-postgresql-single-source-of-truth.md) | proposed |
+| [ADR-0003: Plain SQL with JdbcClient and explicit transactions](adr/ADR-0003-plain-sql-explicit-transactions.md) | proposed |
+| [ADR-0004: Dispatch queue in PostgreSQL with SKIP LOCKED](adr/ADR-0004-dispatch-queue-in-postgresql.md) | proposed |
+| [ADR-0005: Reserve rider capacity when an offer is made](adr/ADR-0005-reserve-capacity-at-offer-time.md) | proposed |
+| [ADR-0006: Latest rider locations in an unlogged table](adr/ADR-0006-rider-locations-unlogged-table.md) | proposed |
+| [ADR-0007: Server-Sent Events for live tracking](adr/ADR-0007-sse-live-tracking.md) | proposed |
+| [ADR-0008: Process payment webhooks synchronously and idempotently](adr/ADR-0008-synchronous-idempotent-webhook.md) | proposed |
+| [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
+| [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | proposed |
+
+## Domain rules
+
+| Document | Status |
+|---|---|
+| [DOM-0001: Order state machine](domain/DOM-0001-order-state-machine.md) | proposed |
+| [DOM-0002: Offer lifecycle](domain/DOM-0002-offer-lifecycle.md) | proposed |
+| [DOM-0003: Core invariants and where they are enforced](domain/DOM-0003-core-invariants.md) | proposed |
+
+## Specifications
+
+| Document | Status |
+|---|---|
+| [SPEC-0001: Authentication, roles, validation and errors (M1)](specs/SPEC-0001-auth-and-roles.md) | draft |
+| [SPEC-0002: Orders (M2)](specs/SPEC-0002-orders.md) | draft |
+| [SPEC-0003: Rider location ingestion (M3)](specs/SPEC-0003-rider-locations.md) | draft |
+| [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | draft |
+| [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | draft |
+| [SPEC-0006: Payment webhook (M6)](specs/SPEC-0006-payment-webhook.md) | draft |
+| [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | draft |
+| [SPEC-0008: Evaluation test hooks](specs/SPEC-0008-evaluation-hooks.md) | draft |
+
+## Runbooks
+
+| Document | Status |
+|---|---|
+| [RUN-0001: Local PostgreSQL 19 for development](runbooks/RUN-0001-local-postgresql.md) | draft |
