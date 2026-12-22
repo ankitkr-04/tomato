@@ -1,0 +1,99 @@
+# Local development database only. The application runs on the host.
+# Usage: cp .env.example .env, set a password, then: docker compose up -d --wait
+name: tomato
+
+services:
+  postgres:
+    image: postgres:19
+    container_name: tomato-pgsql19
+    # No restart policy on purpose: it runs only when started explicitly.
+    environment:
+      POSTGRES_DB: ${TOMATO_DB_NAME:-tomato}
+      POSTGRES_USER: ${TOMATO_DB_USER:-tomato}
+      POSTGRES_PASSWORD: ${TOMATO_DB_PASSWORD:?set TOMATO_DB_PASSWORD in .env}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${TOMATO_DB_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18+ images keep data in a versioned subfolder of this path.
+      # Do not mount .../data and do not set PGDATA.
+      - tomato_pgsql19_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - tomato_net
+    mem_limit: 1g
+    shm_size: 256m
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    command:
+      - postgres
+      # Memory: sized for a ~8 GB laptop shared with an IDE, and close to the planned 2 GB host.
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=60
+      # Durability stays on: tests must see real commit behaviour.
+      - -c
+      - fsync=on
+      - -c
+      - synchronous_commit=on
+      - -c
+      - full_page_writes=on
+      # Many small write transactions on an SSD.
+      - -c
+      - wal_compression=lz4
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - checkpoint_timeout=15min
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - jit=off
+      # Hot, frequently updated tables (jobs, offers, rider load, locations) need eager vacuuming.
+      - -c
+      - autovacuum_naptime=15s
+      - -c
+      - autovacuum_vacuum_scale_factor=0.05
+      - -c
+      - autovacuum_analyze_scale_factor=0.05
+      # A forgotten open transaction must not hold locks forever.
+      - -c
+      - idle_in_transaction_session_timeout=30s
+      # Diagnostics.
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - track_io_timing=on
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=500ms
+      - -c
+      - log_min_duration_statement=200ms
+      - -c
+      - log_autovacuum_min_duration=1s
+      - -c
+      - log_line_prefix=%m [%p] %q%u@%d app=%a xid=%x 
+      - -c
+      - timezone=UTC
+
+volumes:
+  tomato_pgsql19_data:
+    name: tomato_pgsql19_data
+
+networks:
+  tomato_net:
+    name: tomato_net
