@@ -24,7 +24,7 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 |---|---|---|
 | Answer to a duplicate or rejected payment event | Webhook module: a mapping from outcome (applied, duplicate, stale, forged, wrong amount) to HTTP status | Duplicate: 200 without effect |
 | Whether payment accepts the order | One "payment succeeded" step in the orders module | Accepts it |
-| Transitions, roles and cancellation | One transition table | DOM-0001 |
+| Transitions, roles and cancellation | One transition table in the orders module; the database repeats the legal pairs as a backstop (SPEC-0002) | DOM-0001 |
 | Which riders may be offered an order, and when again | Rider eligibility policy | DOM-0002, rule 6 |
 | Radius, growth, offer time, backoff | Configuration values | SPEC-0004 |
 | How the nearest rider is found and positions are stored | Location store interface | PostgreSQL (ADR-0006) |

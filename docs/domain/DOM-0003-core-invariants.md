@@ -36,8 +36,8 @@ Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is th
 | 1 | Partial unique index on `offers(order_id)` for PENDING and ACCEPTED | Order row lock | None | Two workers dispatch one order at a barrier |
 | 2 | `CHECK (load <= capacity)` | `UPDATE ... WHERE load < capacity` | Release on each ending path | Two orders race for the last slot; load audit after each scenario |
 | 3 | None | Order and offer locked first, then a conditional update with `clock_timestamp()` | Rider from token | Late accept, wrong rider, repeated accept |
-| 4 | Check constraint; transitions table or trigger (proposal) | Conditional update on expected status | Role matrix | Full transition matrix |
-| 5 | Unique (customer, key) | Key and order in one transaction | Request hash | Parallel identical requests; changed body |
+| 4 | Table of legal pairs, checked by a trigger (proposed) | Order row lock, conditional update on expected status | Role matrix | Full transition matrix |
+| 5 | Unique (customer, key) | Key and order in one row | Stored request body compared | Parallel identical requests; changed body |
 | 6 | Unique event ID | Event, payment and order in one transaction | HMAC, 300 s window, amount check | Forged, stale, wrong amount, parallel duplicate |
 | 7 | Deadlock detection as a backstop only | Fixed order, `FOR NO KEY UPDATE` on parents | Review | Opposing flows (accept, cancel, expire) without deadlock; two workers competing for the same two riders |
 | 8 | None | Freshness in the rider query | None | Rider with a 61-second-old ping |
@@ -58,3 +58,4 @@ Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is th
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-23: enforcement of rules 4 and 5 aligned with the proposed SPEC-0002; the rules are unchanged.
