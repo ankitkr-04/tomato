@@ -2,65 +2,173 @@
 id: SPEC-0001
 title: Authentication, roles, validation and errors (M1)
 type: spec
-status: draft
+status: proposed
 visibility: public
-summary: JWT authentication for four roles, input validation and one error format. Stub.
+summary: Signed tokens for four roles, a small password login, who may call what, input validation, and one error format for every failure.
 code: []
 tests: []
-related: [DOM-0001, SPEC-0008]
+related: [ADR-0001, ADR-0003, DOM-0001, DOM-0003, SPEC-0002, SPEC-0008]
 supersedes: []
 superseded_by: []
 ---
 
 # Goal and scope
 
-Every request is made by a known customer, restaurant, rider or admin, sees only what that role may see, and gets errors in one format. Out of scope: password recovery, external identity providers.
+Every request is made by a known customer, restaurant, rider or admin. Each caller sees only what their role may see, and every failure has the same JSON shape.
+
+In scope: tokens, login, creating accounts, role checks, the ownership rule that later endpoints follow, validation, errors, API documentation, health.
+
+Out of scope: open sign-up, password change or recovery, ending a token early, several staff accounts per restaurant, limiting repeated login attempts.
 
 # Contract
 
-- `Authorization: Bearer <JWT>` with subject and role. Public endpoints: the payment webhook (signed instead), API documentation and health.
-- One JSON error format for all failures, including authentication and unknown routes. Proposed: `application/problem+json` with a stable error code.
+All JSON fields use `snake_case`.
+
+| Endpoint | Caller | Success |
+|---|---|---|
+| `POST /api/auth/login` | Anyone | 200 |
+| `GET /api/me` | Any logged-in user | 200 |
+| `POST /api/users` | Admin | 201 |
+| `GET /docs` and the OpenAPI description | Anyone | Documentation page |
+| `GET /actuator/health` | Anyone | `{"status": "UP"}`, no details |
+
+**Login:** `{"username", "password"}` returns `{"token", "expires_at", "user": {"id", "role"}}`.
+
+**Me:** returns `{"id", "role"}`.
+
+**Create account:** `{"username", "password", "role", "capacity", "location": {"lat", "lng"}}` returns `{"id", "username", "role"}`.
+
+- `role` is `CUSTOMER`, `RESTAURANT` or `RIDER`. An admin cannot be created through the API.
+- `capacity` is only for riders, default 2.
+- `location` is required for a restaurant, optional for a customer, and refused for a rider, whose position comes from pings.
+
+**First admin:** created at startup from `TOMATO_ADMIN_USERNAME` and `TOMATO_ADMIN_PASSWORD`. If that username exists, nothing changes. If neither variable is set, there is no admin.
+
+## Token
+
+`Authorization: Bearer <JWT>`, signed with HS256.
+
+| Claim | Value |
+|---|---|
+| `iss`, `aud` | `tomato`, `tomato-api` |
+| `sub` | The account ID (UUID). It is also the rider, restaurant or customer ID used in paths and bodies |
+| `role` | One of the four roles |
+| `iat`, `exp` | Issue time, and 24 hours later (configurable) |
+
+The server fixes the algorithm and ignores what the token claims about it. Signature, `iss`, `aud`, `exp`, `sub` and `role` must all be valid. There is no clock tolerance, because the same server issues and checks the token. A token holds no personal data.
+
+**Trade-off:** checking a token needs no database query, so a token cannot be ended before it expires. Roles never change and there is no suspension, so 24 hours is acceptable. If suspension is needed later, a version number per user would solve it at the cost of one lookup per request.
+
+## Errors
+
+Every failure is `application/problem+json`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "The request is not valid.",
+  "code": "VALIDATION_FAILED",
+  "errors": [{"field": "location.lat", "message": "must be between -90 and 90"}]
+}
+```
+
+`code` is stable and meant for programs. `errors` appears only for field errors. Later specifications add their own codes for 409 and 422.
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `MALFORMED_REQUEST` | Broken JSON, wrong type, bad ID in the path |
+| 400 | `VALIDATION_FAILED` | A field breaks a rule |
+| 401 | `UNAUTHENTICATED` | Token missing, invalid or expired |
+| 401 | `INVALID_CREDENTIALS` | Login failed; the same answer for an unknown user and a wrong password |
+| 403 | `FORBIDDEN` | The caller may not use this endpoint |
+| 404 | `NOT_FOUND` | Unknown route, or a resource the caller may not see |
+| 405, 413, 415 | `METHOD_NOT_ALLOWED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | As named |
+| 409 | `USERNAME_TAKEN` | The username exists |
+| 500 | `INTERNAL_ERROR` | Unexpected failure; the cause is only in the log |
+| 503 | `BUSY` | Too many logins at once; has `Retry-After` |
 
 # Preconditions and validation
 
-Coordinates in range, sizes bounded, unknown body fields ignored.
+- Body at most 64 KB. Unknown fields are ignored.
+- `username`: 3 to 64 characters from `a-z`, `0-9`, `.`, `_`, `-`; upper case is converted to lower case.
+- `password`: 12 to 128 bytes when an account is created. At login only the upper limit applies.
+- `capacity`: whole number from 1 to 10.
+- Latitude from -90 to 90, longitude from -180 to 180, finite.
+
+The application refuses to start when `TOMATO_JWT_SECRET` is missing or shorter than 32 bytes, or when only one of the two admin variables is set. No secret has a default value.
 
 # Postconditions and state transitions
 
-None.
+A created account can log in at once. The account and its rider, restaurant or customer row exist together or not at all.
 
 # Invariants
 
-DOM-0003 rule 4 (permitted roles).
+DOM-0003 rule 4 (permitted roles). In addition:
+
+1. A username belongs to at most one account.
+2. A username and a password hash exist together or not at all. Accounts from the evaluation hook have neither, so they cannot log in with a password.
+3. Capacity is from 1 to 10.
+
+All three are database constraints. Validation only gives a better message.
 
 # Failure and retry behaviour
 
-Missing or invalid token: 401. Wrong role or another user's resource: 403 or 404 (to decide). Invalid input: 400. Errors never contain stack traces or SQL.
+- Login can be repeated freely. Earlier tokens stay valid.
+- Repeating an account creation gives 409, so a retry never creates a second account.
+- If anything goes wrong while access is checked, the request is refused.
 
 # Transactions and concurrency
 
-None.
+- Creating an account is one short transaction. The password is hashed before it starts.
+- Two simultaneous creations with one username: the unique constraint lets one win, the other gets 409.
+- Each password hash (Argon2id, 19 MiB, 2 passes) holds its memory while it runs. At most 2 run at once. Others wait up to 500 ms, then get 503. A burst of logins can therefore not exhaust the memory of a small server.
 
 # Authorization and visibility
 
+Every route needs a login unless it is listed above as open to anyone. The two later exceptions are the payment webhook, which is signed instead (SPEC-0006), and the evaluation hook when enabled (SPEC-0008).
+
+A role check alone is not enough: "is a restaurant" does not mean "owns this order". Later endpoints follow these rules:
+
+| Situation | Answer |
+|---|---|
+| The role may never use this endpoint | 403 |
+| The path names a rider other than the caller | 403, without checking whether that rider exists |
+| An order the caller may not see | 404, the same as an order that does not exist |
+| An order the caller may see, but not change in this way | 403 |
+
 | Resource | Customer | Restaurant | Rider | Admin |
 |---|---|---|---|---|
-| Order | Own | Own | Assigned or offered | All |
+| Order | Own | Own | While offered or assigned | All |
 | Rider location and offers | Only by tracking an own order | No | Own | All |
+
+The ownership condition is part of the SQL query that reads the order, so a missing check is visible in the code.
 
 # Side effects and observability
 
-Log authentication failures without tokens.
+Failed logins and refused tokens are logged with the reason, never with the token, the password or the username that was typed. There are no sessions and no cookies, so no protection against cross-site request forgery is needed.
 
 # Acceptance tests
 
-Planned: each role against each endpoint; tampered, expired and wrong-algorithm tokens; the same error shape for 400, 401, 403, 404, 409 and 500.
+All planned. They run over HTTP against the full application on PostgreSQL 19, unless marked *unit*.
+
+1. **Access matrix:** every endpoint against no token and each of the four roles. The test reads the registered routes and fails when an endpoint is missing from the matrix, so a new endpoint cannot be forgotten.
+2. **Bad tokens:** changed payload, other key, `alg` set to `none`, expired, wrong `iss`, wrong `aud`, missing `exp`, unknown role, `sub` that is not a UUID, not a JWT at all. Each gives 401 `UNAUTHENTICATED`.
+3. **Error shape:** 400, 401, 403, 404, 405, 409, 413, 415, 500 and 503 have the same fields and content type. The 500 answer contains no exception name, SQL or stack trace.
+4. **Login:** correct password; wrong password and unknown user give the same body; the unknown user costs a password hash too; an account without a password cannot log in.
+5. **Login limit:** two hashes are held open with a latch, a third login gets 503 with `Retry-After`, and works after the latch opens.
+6. **Account creation:** each role; `ADMIN` refused; every validation rule at and just beyond its limit.
+7. **Same username at the same moment:** a second connection holds an uncommitted account with that username, the request is seen waiting on it, the first commits, the request gets 409, and one account exists.
+8. **All or nothing:** a failure while inserting the rider row leaves no account behind.
+9. **Startup** (*unit*): refused with a missing or short secret, or with half of the admin settings. The admin is created once over two starts.
+10. **Documentation and health:** `/docs` opens without a token and describes the bearer token; health shows no details; other management endpoints are not reachable.
 
 # Open questions
 
-- Whether a public login endpoint is needed besides the evaluation hook.
-- Token lifetime.
+None for M1.
 
 # History
 
 - 2026-12-22: drafted. Not approved.
+- 2026-12-23: the owner agreed to 24-hour tokens, a small password login, and 404 for an order the caller may not see. Full contract and test plan proposed. Not approved yet.

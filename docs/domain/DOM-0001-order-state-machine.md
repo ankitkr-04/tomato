@@ -7,7 +7,7 @@ visibility: public
 summary: Legal order statuses and transitions, who may trigger them, and proposed cancellation rules.
 code: []
 tests: []
-related: [ADR-0011, DOM-0002, DOM-0003, SPEC-0002, SPEC-0006]
+related: [ADR-0011, DOM-0002, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0006]
 supersedes: []
 superseded_by: []
 ---
@@ -46,7 +46,7 @@ An admin may perform any legal transition (proposed), but never an illegal one.
 | Rule | Database | Transaction or lock | Application | Verifying test |
 |---|---|---|---|---|
 | 1, 2 | Status check constraint; allowed-transitions table or trigger (proposal) | `UPDATE ... WHERE status = <expected>` | Role matrix | Planned: every from/to pair, legal and illegal |
-| 3 | None | Conditional update includes the assigned rider | Caller must be that rider | Planned: another rider gets 403 |
+| 3 | None | Conditional update includes the assigned rider | Caller must be that rider | Planned: a rider without this order gets 404, an offered but unassigned rider 403 (SPEC-0001) |
 | 4 | None | Same transaction | None | Planned: abort leaves neither |
 
 # Failure and concurrency considerations
@@ -64,3 +64,4 @@ An admin may perform any legal transition (proposed), but never an illegal one.
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-22: owner reviewed the cancellation rows and found them mostly right; not a final approval.
+- 2026-12-23: planned test for rule 3 aligned with SPEC-0001: an order the rider may not see answers 404.
