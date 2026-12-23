@@ -1,0 +1,54 @@
+package com.indiaai.tomato.orders;
+
+import com.indiaai.tomato.auth.Caller;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+
+/** Documentation text for {@link OrderController}. */
+@Tag(name = "Orders")
+interface OrderApi {
+
+    @Operation(
+            summary = "Place an order (customer only)",
+            description =
+                    """
+                    The header `Idempotency-Key` is required: 1 to 200 visible ASCII characters, new for each intended \
+                    order. Repeating a request with the same key and body returns the existing order with 200 instead of \
+                    201. The same key with another body gives 422 `IDEMPOTENCY_KEY_REUSED`.
+
+                    Only `restaurant_id` is required. `total` defaults to 100.00. The position defaults to the one stored \
+                    for the customer and may be sent as `location` or as `lat` and `lng`. Other fields are kept, but not \
+                    interpreted.\
+                    """)
+    ResponseEntity<Order> create(
+            Caller caller,
+            @Parameter(required = true) String idempotencyKey,
+            CreateOrderRequest request);
+
+    @Operation(
+            summary = "Read an order",
+            description =
+                    "For its customer, its restaurant, its rider and admins. Everyone else gets 404.")
+    Order get(Caller caller, UUID id);
+
+    @Operation(
+            summary = "Change the status of an order",
+            description =
+                    """
+                    Restaurant: `READY`. Assigned rider: `PICKED_UP`, `DELIVERED`, `DELIVERY_FAILED`. Customer and \
+                    restaurant: `CANCELLED` until the food is ready. Admin: all of these, and `CANCELLED` until pickup. \
+                    `ACCEPTED` is set only by a payment.
+
+                    `CANCELLED` and `DELIVERY_FAILED` may add a `reason`: `CHANGED_MIND`, `ITEM_UNAVAILABLE`, \
+                    `NO_RIDER_FOUND`, `CUSTOMER_UNREACHABLE`, `RIDER_PROBLEM` or `OTHER`. `refund_due` in the answer says \
+                    whether the customer gets the money back.
+
+                    Asking for the current status again changes nothing and gives 200. An impossible change gives 409 \
+                    `ILLEGAL_TRANSITION`, accepting an unpaid order 409 `ORDER_NOT_PAID`. If the order is locked for \
+                    more than 3 seconds, the answer is 503 with `Retry-After`.\
+                    """)
+    Order changeStatus(Caller caller, UUID id, OrderController.ChangeStatusRequest request);
+}

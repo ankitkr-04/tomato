@@ -14,8 +14,14 @@ public enum ErrorCode {
     NOT_ACCEPTABLE(
             HttpStatus.NOT_ACCEPTABLE, "None of the accepted response formats is available."),
     USERNAME_TAKEN(HttpStatus.CONFLICT, "This username is already in use."),
+    ILLEGAL_TRANSITION(
+            HttpStatus.CONFLICT, "The order cannot change from its current status to this one."),
+    ORDER_NOT_PAID(HttpStatus.CONFLICT, "The order is accepted once it has been paid."),
     PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The request body is too large."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send the body as application/json."),
+    IDEMPOTENCY_KEY_REUSED(
+            HttpStatus.UNPROCESSABLE_CONTENT,
+            "This Idempotency-Key was already used for a different request."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side."),
     BUSY(HttpStatus.SERVICE_UNAVAILABLE, "The server is busy. Try again shortly.");
 

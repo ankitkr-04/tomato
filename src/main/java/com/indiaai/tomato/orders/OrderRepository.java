@@ -1,0 +1,159 @@
+package com.indiaai.tomato.orders;
+
+import com.indiaai.tomato.auth.Caller;
+import com.indiaai.tomato.auth.Role;
+import com.indiaai.tomato.common.GeoPoint;
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class OrderRepository {
+
+    record NewOrder(
+            UUID customerId,
+            UUID restaurantId,
+            BigDecimal total,
+            GeoPoint location,
+            String idempotencyKey,
+            String requestJson) {}
+
+    /** {@code created} is false when the key already had an order, which is then returned. */
+    record Insertion(Order order, boolean created, boolean sameRequest) {}
+
+    private static final String COLUMNS =
+            " id, status, total, customer_id, restaurant_id, rider_id, lat, lng, reason, refund_due,"
+                    + " created_at, updated_at ";
+
+    // An account has one role, so its ID can match only the column of that role.
+    private static final String VISIBLE =
+            " (:isAdmin OR :callerId IN (customer_id, restaurant_id, rider_id)) ";
+
+    private final JdbcClient jdbc;
+
+    OrderRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    boolean restaurantExists(UUID id) {
+        return jdbc.sql("SELECT EXISTS (SELECT FROM restaurants WHERE id = :id)")
+                .param("id", id)
+                .query(Boolean.class)
+                .single();
+    }
+
+    Optional<GeoPoint> customerPosition(UUID id) {
+        return jdbc.sql("SELECT lat, lng FROM customers WHERE id = :id AND lat IS NOT NULL")
+                .param("id", id)
+                .query(GeoPoint.class)
+                .optional();
+    }
+
+    /** Waits when another transaction is just inserting an order with the same key. */
+    Insertion insertOrFind(NewOrder order) {
+        return jdbc.sql(
+                        "INSERT INTO orders (customer_id, restaurant_id, total, lat, lng, idempotency_key, request)"
+                                + " VALUES (:customerId, :restaurantId, :total, :lat, :lng, :key, CAST(:request AS jsonb))"
+                                + " ON CONFLICT (customer_id, idempotency_key) DO SELECT"
+                                + " RETURNING"
+                                + COLUMNS
+                                + ", old.id IS NULL AS created, request = CAST(:request AS jsonb) AS same_request")
+                .param("customerId", order.customerId())
+                .param("restaurantId", order.restaurantId())
+                .param("total", order.total())
+                .param("lat", order.location().lat())
+                .param("lng", order.location().lng())
+                .param("key", order.idempotencyKey())
+                .param("request", order.requestJson())
+                .query((row, _) ->
+                        new Insertion(
+                                toOrder(row),
+                                row.getBoolean("created"),
+                                row.getBoolean("same_request")))
+                .single();
+    }
+
+    Optional<Order> findVisible(UUID id, Caller caller) {
+        return selectVisible(id, caller, "");
+    }
+
+    /**
+     * Locks the order until the transaction ends. Take this lock before one on an offer or rider.
+     */
+    Optional<Order> lockVisible(UUID id, Caller caller) {
+        return selectVisible(id, caller, "FOR NO KEY UPDATE");
+    }
+
+    /** For changes made by the system, which has no caller. */
+    Optional<Order> lock(UUID id) {
+        return jdbc.sql("SELECT" + COLUMNS + "FROM orders WHERE id = :id FOR NO KEY UPDATE")
+                .param("id", id)
+                .query((row, _) -> toOrder(row))
+                .optional();
+    }
+
+    private Optional<Order> selectVisible(UUID id, Caller caller, String lock) {
+        return jdbc.sql("SELECT" + COLUMNS + "FROM orders WHERE id = :id AND" + VISIBLE + lock)
+                .param("id", id)
+                .param("isAdmin", caller.role() == Role.ADMIN)
+                .param("callerId", caller.id())
+                .query((row, _) -> toOrder(row))
+                .optional();
+    }
+
+    /** Fails when the order no longer has the status that the decision was based on. */
+    Order updateStatus(
+            UUID id, OrderStatus from, OrderStatus to, EndReason reasonOrNull, boolean refundDue) {
+        return jdbc.sql(
+                        // The transaction may have waited for the lock, so now() could lie before
+                        // the previous change.
+                        """
+                        UPDATE orders
+                        SET status = :to, reason = :reason, refund_due = :refundDue, updated_at = clock_timestamp()
+                        WHERE id = :id AND status = :from
+                        RETURNING\
+                        """
+                                + COLUMNS)
+                .param("id", id)
+                .param("from", from.name())
+                .param("to", to.name())
+                .param("reason", reasonOrNull == null ? null : reasonOrNull.name())
+                .param("refundDue", refundDue)
+                .query((row, _) -> toOrder(row))
+                .single();
+    }
+
+    void insertEvent(UUID orderId, OrderStatus fromOrNull, OrderStatus to, UUID actorOrNull) {
+        jdbc.sql(
+                        """
+                        INSERT INTO order_events (order_id, from_status, to_status, actor_id)
+                        VALUES (:orderId, :from, :to, :actor)
+                        """)
+                .param("orderId", orderId)
+                .param("from", fromOrNull == null ? null : fromOrNull.name())
+                .param("to", to.name())
+                .param("actor", actorOrNull)
+                .update();
+    }
+
+    private static Order toOrder(ResultSet row) throws SQLException {
+        String reason = row.getString("reason");
+        return new Order(
+                row.getObject("id", UUID.class),
+                OrderStatus.valueOf(row.getString("status")),
+                row.getBigDecimal("total"),
+                row.getObject("customer_id", UUID.class),
+                row.getObject("restaurant_id", UUID.class),
+                row.getObject("rider_id", UUID.class),
+                new GeoPoint(row.getDouble("lat"), row.getDouble("lng")),
+                reason == null ? null : EndReason.valueOf(reason),
+                row.getBoolean("refund_due"),
+                row.getObject("created_at", OffsetDateTime.class).toInstant(),
+                row.getObject("updated_at", OffsetDateTime.class).toInstant());
+    }
+}

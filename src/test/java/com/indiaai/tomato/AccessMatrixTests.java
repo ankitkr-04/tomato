@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
@@ -32,7 +33,10 @@ class AccessMatrixTests {
     private static final Map<String, Set<Role>> PROTECTED =
             Map.of(
                     "GET /api/me", EnumSet.allOf(Role.class),
-                    "POST /api/users", EnumSet.of(ADMIN));
+                    "POST /api/users", EnumSet.of(ADMIN),
+                    "POST /api/orders", EnumSet.of(CUSTOMER),
+                    "GET /api/orders/{id}", EnumSet.allOf(Role.class),
+                    "POST /api/orders/{id}/status", EnumSet.allOf(Role.class));
 
     private static final Set<String> OPEN =
             Set.of(
@@ -107,7 +111,8 @@ class AccessMatrixTests {
     private int status(String route, String token) {
         String[] parts = route.split(" ", 2);
         RestTestClient.RequestBodySpec request =
-                client.method(HttpMethod.valueOf(parts[0])).uri(parts[1]);
+                client.method(HttpMethod.valueOf(parts[0]))
+                        .uri(parts[1].replace("{id}", UUID.randomUUID().toString()));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }

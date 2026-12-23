@@ -5,8 +5,8 @@ type: domain
 status: proposed
 visibility: public
 summary: The ten rules that must hold under any interleaving, with the enforcing layer and the planned test for each.
-code: []
-tests: []
+code: [src/main/resources/db/migration/V2__orders.sql, src/main/java/com/indiaai/tomato/orders/OrderService.java]
+tests: [src/test/java/com/indiaai/tomato/orders]
 related: [ADR-0011, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0008, ADR-0009, DOM-0001, DOM-0002]
 supersedes: []
 superseded_by: []
@@ -31,13 +31,13 @@ Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is th
 
 # Enforcement
 
-| Rule | Database | Transaction or lock | Application | Verifying test (all planned) |
+| Rule | Database | Transaction or lock | Application | Verifying test (planned, except 4 and 5) |
 |---|---|---|---|---|
 | 1 | Partial unique index on `offers(order_id)` for PENDING and ACCEPTED | Order row lock | None | Two workers dispatch one order at a barrier |
 | 2 | `CHECK (load <= capacity)` | `UPDATE ... WHERE load < capacity` | Release on each ending path | Two orders race for the last slot; load audit after each scenario |
 | 3 | None | Order and offer locked first, then a conditional update with `clock_timestamp()` | Rider from token | Late accept, wrong rider, repeated accept |
-| 4 | Table of legal pairs, checked by a trigger (proposed) | Order row lock, conditional update on expected status | Role matrix | Full transition matrix |
-| 5 | Unique (customer, key) | Key and order in one row | Stored request body compared | Parallel identical requests; changed body |
+| 4 | Table of legal pairs, checked by a trigger | Order row lock, conditional update on expected status | Role matrix | Full transition matrix (`OrderStatusTests`) |
+| 5 | Unique (customer, key) | Key and order in one row | Stored request body compared | Parallel identical requests; changed body (`OrderCreationTests`) |
 | 6 | Unique event ID | Event, payment and order in one transaction | HMAC, 300 s window, amount check | Forged, stale, wrong amount, parallel duplicate |
 | 7 | Deadlock detection as a backstop only | Fixed order, `FOR NO KEY UPDATE` on parents | Review | Opposing flows (accept, cancel, expire) without deadlock; two workers competing for the same two riders |
 | 8 | None | Freshness in the rider query | None | Rider with a 61-second-old ping |

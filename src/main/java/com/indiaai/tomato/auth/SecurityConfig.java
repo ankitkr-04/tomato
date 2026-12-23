@@ -24,8 +24,10 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @EnableConfigurationProperties(AuthProperties.class)
 class SecurityConfig {
 
-    // Written out here: this module must not depend on the evaluation module, which depends on it.
+    // Written out here: this module must not depend on the modules that own them, because they
+    // depend on it.
     private static final String EVALUATION_HOOK = "/api/eval/actors";
+    private static final String ORDERS = "/api/orders";
 
     @Bean
     PublicRoutes publicRoutes(@Value("${tomato.evaluation.enabled}") boolean evaluationEnabled) {
@@ -73,6 +75,8 @@ class SecurityConfig {
                                 .permitAll()
                                 .requestMatchers(HttpMethod.POST, UserController.PATH)
                                 .hasRole(Role.ADMIN.name())
+                                .requestMatchers(HttpMethod.POST, ORDERS)
+                                .hasRole(Role.CUSTOMER.name())
                                 .anyRequest()
                                 .authenticated())
                 .oauth2ResourceServer(server ->

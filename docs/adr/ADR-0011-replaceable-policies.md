@@ -5,9 +5,9 @@ type: adr
 status: proposed
 visibility: public
 summary: Rules likely to change each live in one place behind a narrow interface or configuration value, while the core invariants stay fixed.
-code: []
-tests: []
-related: [ADR-0001, ADR-0002, ADR-0006, ADR-0008, DOM-0001, DOM-0002, DOM-0003, SPEC-0004, SPEC-0006, ADR-0012]
+code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/OrderTransitions.java]
+tests: [src/test/java/com/indiaai/tomato/orders/CancellationRulesTests.java]
+related: [ADR-0001, ADR-0002, ADR-0006, ADR-0008, DOM-0001, DOM-0002, DOM-0003, SPEC-0004, SPEC-0006, ADR-0013]
 supersedes: []
 superseded_by: []
 ---
@@ -25,7 +25,7 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 | Answer to a duplicate or rejected payment event | Webhook module: a mapping from outcome (applied, duplicate, stale, forged, wrong amount) to HTTP status | Duplicate: 200 without effect |
 | Whether payment accepts the order | One "payment succeeded" step in the orders module | Accepts it |
 | Transitions and roles | One transition table in the orders module; the database repeats the legal pairs as a backstop (SPEC-0002) | DOM-0001 |
-| Who may cancel, and when | `CancellationRules` in the orders module, asked by the transition table | ADR-0012 |
+| Who may cancel, and who gets money back | `CancellationRules` in the orders module | ADR-0013 |
 | Which riders may be offered an order, and when again | Rider eligibility policy | DOM-0002, rule 6 |
 | Radius, growth, offer time, backoff | Configuration values | SPEC-0004 |
 | How the nearest rider is found and positions are stored | Location store interface | PostgreSQL (ADR-0006) |
@@ -50,7 +50,7 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 
 # Enforcement and verification
 
-- Planned: tests per policy, separate from the concurrency tests, so a policy change does not touch the latter.
+- Tests per policy, separate from the concurrency tests, so a policy change does not touch the latter. The first one is `CancellationRulesTests`; the others are planned with their features.
 - Planned: the module boundary test from ADR-0001.
 
 # Open questions
@@ -60,4 +60,4 @@ None.
 # History
 
 - 2026-12-22: proposed. Not approved.
-- 2026-12-23: cancellation got its own home (ADR-0012).
+- 2026-12-23: cancellation got its own home (ADR-0013).

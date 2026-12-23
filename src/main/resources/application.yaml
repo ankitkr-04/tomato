@@ -13,6 +13,8 @@ spring:
     deserialization:
       # Otherwise a capacity of 2.5 would silently become 2.
       accept-float-as-int: false
+      # Otherwise unknown fields of an order lose digits, and two different numbers look the same.
+      use-big-decimal-for-floats: true
 
 management:
   endpoint:
@@ -37,6 +39,9 @@ tomato:
     token-lifetime: 24h
     admin-username: ${TOMATO_ADMIN_USERNAME:}
     admin-password: ${TOMATO_ADMIN_PASSWORD:}
+  orders:
+    # Used when a request names no total, because there are no menus.
+    default-total: 100.00
   evaluation:
     enabled: ${TOMATO_EVAL_ENABLED:false}
     # Used when a request names no position. Bengaluru.
