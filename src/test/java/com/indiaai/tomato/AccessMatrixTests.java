@@ -35,7 +35,11 @@ class AccessMatrixTests {
                     "POST /api/users", EnumSet.of(ADMIN));
 
     private static final Set<String> OPEN =
-            Set.of("POST /api/auth/login", "GET /docs", "GET /v3/api-docs");
+            Set.of(
+                    "POST /api/auth/login",
+                    "POST /api/eval/actors",
+                    "GET /docs",
+                    "GET /v3/api-docs");
 
     /** Other registrations of springdoc, and the error page that only forwarded failures reach. */
     private static final Set<String> NOT_ENDPOINTS =

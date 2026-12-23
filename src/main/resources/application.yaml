@@ -34,3 +34,9 @@ tomato:
     token-lifetime: 24h
     admin-username: ${TOMATO_ADMIN_USERNAME:}
     admin-password: ${TOMATO_ADMIN_PASSWORD:}
+  evaluation:
+    enabled: ${TOMATO_EVAL_ENABLED:false}
+    # Used when a request names no position. Bengaluru.
+    default-lat: 12.9716
+    default-lng: 77.5946
+    spread-km: 2

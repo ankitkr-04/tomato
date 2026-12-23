@@ -5,6 +5,7 @@ import com.indiaai.tomato.common.PublicRoutes.Route;
 import jakarta.servlet.DispatcherType;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,14 +24,20 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @EnableConfigurationProperties(AuthProperties.class)
 class SecurityConfig {
 
+    // Written out here: this module must not depend on the evaluation module, which depends on it.
+    private static final String EVALUATION_HOOK = "/api/eval/actors";
+
     @Bean
-    PublicRoutes publicRoutes() {
+    PublicRoutes publicRoutes(@Value("${tomato.evaluation.enabled}") boolean evaluationEnabled) {
         List<Route> routes = new ArrayList<>();
         routes.add(new Route(HttpMethod.POST, AuthController.LOGIN_PATH));
         routes.add(new Route(HttpMethod.GET, "/actuator/health"));
         routes.add(new Route(HttpMethod.GET, "/docs"));
         routes.add(new Route(HttpMethod.GET, "/swagger-ui/**"));
         routes.add(new Route(HttpMethod.GET, "/v3/api-docs/**"));
+        if (evaluationEnabled) {
+            routes.add(new Route(HttpMethod.POST, EVALUATION_HOOK));
+        }
         return new PublicRoutes(List.copyOf(routes));
     }
 

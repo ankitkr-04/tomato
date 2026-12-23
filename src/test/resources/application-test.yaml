@@ -4,3 +4,5 @@ tomato:
     jwt-secret: test-secret-with-more-than-32-bytes
     admin-username: root.admin
     admin-password: correct horse battery
+  evaluation:
+    enabled: true

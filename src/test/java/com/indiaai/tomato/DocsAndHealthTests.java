@@ -40,6 +40,8 @@ class DocsAndHealthTests {
                 .jsonPath("$.components.schemas.Problem.properties.code")
                 .exists()
                 .jsonPath("$.components.schemas.LoginResponse.properties.expires_at")
+                .exists()
+                .jsonPath("$.components.schemas.ActorsRequest.properties.rider_capacity")
                 .exists();
     }
 
