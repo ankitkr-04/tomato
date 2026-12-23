@@ -3,12 +3,11 @@ package com.indiaai.tomato.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.support.BlockedStatement;
 import com.indiaai.tomato.support.BrokenTable;
 import com.indiaai.tomato.support.TestUsers;
 import java.sql.Connection;
 import java.sql.Statement;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
@@ -155,7 +154,7 @@ class UserCreationTests {
                                     .returnResult()
                                     .getStatus()
                                     .value());
-            waitUntilAnInsertIsBlocked();
+            BlockedStatement.await(jdbc, "INSERT INTO accounts");
             other.commit();
             other.setAutoCommit(true);
 
@@ -179,21 +178,6 @@ class UserCreationTests {
                     .doesNotContain("planted", "SQL", "Exception", "riders");
         }
         assertThat(accountsNamed("halfway")).isZero();
-    }
-
-    private void waitUntilAnInsertIsBlocked() throws InterruptedException {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(10));
-        while (jdbc.sql(
-                                """
-                                SELECT count(*) FROM pg_stat_activity
-                                WHERE wait_event_type = 'Lock' AND query LIKE 'INSERT INTO accounts%'
-                                """)
-                        .query(Integer.class)
-                        .single()
-                == 0) {
-            assertThat(Instant.now()).as("the request never waited").isBefore(deadline);
-            Thread.sleep(10);
-        }
     }
 
     private int accountsNamed(String username) {
