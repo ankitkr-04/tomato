@@ -22,6 +22,9 @@ repositories {
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.flywaydb:flyway-database-postgresql'
@@ -29,10 +32,15 @@ dependencies {
 
 	// Not managed by Spring Boot, so the versions are pinned here.
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
+	// Argon2PasswordEncoder needs Bouncy Castle at run time.
+	runtimeOnly 'org.bouncycastle:bcprov-jdk18on:1.87'
 
+	// Describes our own settings, so that editors and ConfigurationFilesTests know them.
+	annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 	errorprone 'com.google.errorprone:error_prone_core:2.54.0'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-resttestclient'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -86,8 +94,6 @@ tasks.register('fastTest', Test) {
 	testClassesDirs = sourceSets.test.output.classesDirs
 	classpath = sourceSets.test.runtimeClasspath
 	useJUnitPlatform { includeTags 'fast' }
-	// The first of these tests comes with the first settings of our own.
-	failOnNoDiscoveredTests = false
 }
 
 tasks.named('test') {

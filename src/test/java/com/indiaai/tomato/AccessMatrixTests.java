@@ -1,0 +1,115 @@
+package com.indiaai.tomato;
+
+import static com.indiaai.tomato.auth.Role.ADMIN;
+import static com.indiaai.tomato.auth.Role.CUSTOMER;
+import static com.indiaai.tomato.auth.Role.RESTAURANT;
+import static com.indiaai.tomato.auth.Role.RIDER;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.indiaai.tomato.auth.Role;
+import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.support.TestUsers;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+@ApiTest
+class AccessMatrixTests {
+
+    /**
+     * Routes for logged-in callers, with the roles that may use them. A new endpoint must be added
+     * here.
+     */
+    private static final Map<String, Set<Role>> PROTECTED =
+            Map.of(
+                    "GET /api/me", EnumSet.allOf(Role.class),
+                    "POST /api/users", EnumSet.of(ADMIN));
+
+    private static final Set<String> OPEN =
+            Set.of("POST /api/auth/login", "GET /docs", "GET /v3/api-docs");
+
+    /** Other registrations of springdoc, and the error page that only forwarded failures reach. */
+    private static final Set<String> NOT_ENDPOINTS =
+            Set.of("ANY /error", "GET /v3/api-docs.yaml", "GET /v3/api-docs/swagger-config");
+
+    @Autowired private RequestMappingHandlerMapping requestMappingHandlerMapping;
+    @Autowired private RestTestClient client;
+    @Autowired private TestUsers users;
+
+    @Test
+    void everyRegisteredRouteIsListed() {
+        Set<String> registered = new TreeSet<>();
+        requestMappingHandlerMapping
+                .getHandlerMethods()
+                .keySet()
+                .forEach(route -> {
+                    Set<RequestMethod> methods = route.getMethodsCondition().getMethods();
+                    for (String path : route.getPatternValues()) {
+                        if (methods.isEmpty()) {
+                            registered.add("ANY " + path);
+                        }
+                        methods.forEach(method -> registered.add(method + " " + path));
+                    }
+                });
+
+        Set<String> listed = new TreeSet<>(PROTECTED.keySet());
+        listed.addAll(OPEN);
+        listed.addAll(NOT_ENDPOINTS);
+        assertThat(registered).isEqualTo(listed);
+    }
+
+    @Test
+    void protectedRoutesRefuseCallersWithoutToken() {
+        PROTECTED
+                .keySet()
+                .forEach(route -> assertThat(status(route, null)).as(route).isEqualTo(401));
+    }
+
+    @Test
+    void eachRoleReachesExactlyItsRoutes() {
+        Map<Role, String> tokens = new TreeMap<>();
+        for (Role role : Set.of(CUSTOMER, RESTAURANT, RIDER, ADMIN)) {
+            tokens.put(role, users.create(role).token());
+        }
+        PROTECTED.forEach((route, allowed) ->
+                tokens.forEach((role, token) -> {
+                    int status = status(route, token);
+                    if (allowed.contains(role)) {
+                        assertThat(status).as(route + " as " + role).isNotIn(401, 403);
+                    } else {
+                        assertThat(status).as(route + " as " + role).isEqualTo(403);
+                    }
+                }));
+    }
+
+    @Test
+    void openRoutesNeedNoTokenAndIgnoreABrokenOne() {
+        for (String route : OPEN) {
+            assertThat(status(route, null)).as(route).isNotIn(401, 403, 404);
+            assertThat(status(route, "expired-or-broken")).as(route).isNotIn(401, 403, 404);
+        }
+    }
+
+    /** An empty JSON object is enough: access is decided before the body is read. */
+    private int status(String route, String token) {
+        String[] parts = route.split(" ", 2);
+        RestTestClient.RequestBodySpec request =
+                client.method(HttpMethod.valueOf(parts[0])).uri(parts[1]);
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        if (parts[0].equals("POST")) {
+            request.contentType(MediaType.APPLICATION_JSON).body("{}");
+        }
+        return request.exchange().returnResult().getStatus().value();
+    }
+}

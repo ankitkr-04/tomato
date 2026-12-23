@@ -1,0 +1,6 @@
+# Laid over application.yaml by tests that use @ApiTest. None of these values is used anywhere else.
+tomato:
+  auth:
+    jwt-secret: test-secret-with-more-than-32-bytes
+    admin-username: root.admin
+    admin-password: correct horse battery

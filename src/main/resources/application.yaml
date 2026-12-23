@@ -10,3 +10,27 @@ spring:
     deserialization:
       # Otherwise a capacity of 2.5 would silently become 2.
       accept-float-as-int: false
+
+management:
+  endpoint:
+    health:
+      # Otherwise the public answer also lists its internal groups.
+      probes:
+        enabled: false
+  endpoints:
+    web:
+      discovery:
+        enabled: false
+      exposure:
+        include: health
+
+springdoc:
+  swagger-ui:
+    path: /docs
+
+tomato:
+  auth:
+    jwt-secret: ${TOMATO_JWT_SECRET:}
+    token-lifetime: 24h
+    admin-username: ${TOMATO_ADMIN_USERNAME:}
+    admin-password: ${TOMATO_ADMIN_PASSWORD:}
