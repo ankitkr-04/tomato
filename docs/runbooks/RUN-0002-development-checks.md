@@ -50,6 +50,7 @@ Both hooks check a copy of the staged or pushed files in `.git/checked-tree`, no
 |---|---|---|---|---|
 | google-java-format 2.0 | palantir-java-format 2.103 | Nicer line breaks in long call chains | Fails on Java 27: it uses a compiler class that was removed (`EndPosTable`) | A version supports Java 27 |
 | Error Prone and `-Xlint` with `-Werror` | Checkstyle, PMD | Many style rules | Spotless settles the style; Error Prone finds real bugs while compiling, without a second analysis | A rule is needed that Error Prone lacks |
+| The commit hook refuses wrong formatting | The hook repairs the files and commits them | No second attempt | The commit would contain text that nobody looked at, and staging a repaired file again would also commit edits in it that were left out on purpose | Refusals happen often enough to cost time |
 | Tests before a push | All tests before every commit | Earliest warning | Starting PostgreSQL and the application each time would tempt people to skip the hook | The suite takes only a few seconds |
 | Check a copy of the staged files | Check the working folder | Simpler script | Unstaged edits could hide an error | No reason expected |
 | Check a copy of the staged files | Stash unstaged edits during the check | No second folder | An interrupted hook could leave work in the stash | No reason expected |
