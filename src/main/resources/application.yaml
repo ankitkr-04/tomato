@@ -5,6 +5,9 @@ spring:
     url: jdbc:postgresql://${TOMATO_DB_HOST:localhost}:${TOMATO_DB_PORT:5433}/${TOMATO_DB_NAME:tomato}
     username: ${TOMATO_DB_USER:tomato}
     password: ${TOMATO_DB_PASSWORD:}
+    hikari:
+      # Without a limit, a request behind a locked row would hold its server thread for ever.
+      connection-init-sql: SET lock_timeout = '3s'
   jackson:
     property-naming-strategy: SNAKE_CASE
     deserialization:

@@ -17,7 +17,7 @@ public enum ErrorCode {
     PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The request body is too large."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send the body as application/json."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side."),
-    BUSY(HttpStatus.SERVICE_UNAVAILABLE, "Too many logins at once. Try again shortly.");
+    BUSY(HttpStatus.SERVICE_UNAVAILABLE, "The server is busy. Try again shortly.");
 
     private final HttpStatus status;
     private final String detail;

@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -33,6 +34,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             headers.set(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
         }
         return respond(exception.problem(), headers);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handleDatabaseFailure(DataAccessException exception) {
+        return SqlState.isLockFailure(exception)
+                ? handleExpected(new ApiException(ErrorCode.BUSY))
+                : handleUnexpected(exception);
     }
 
     @ExceptionHandler

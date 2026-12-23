@@ -87,7 +87,7 @@ Every failure is `application/problem+json`:
 | 405, 406, 413, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | As named |
 | 409 | `USERNAME_TAKEN` | The username exists |
 | 500 | `INTERNAL_ERROR` | Unexpected failure; the cause is only in the log |
-| 503 | `BUSY` | Too many logins at once; has `Retry-After` |
+| 503 | `BUSY` | Too many logins at once, or a row that another request holds for too long (SPEC-0002); has `Retry-After` |
 
 # Preconditions and validation
 
@@ -196,3 +196,4 @@ None for M1.
 - 2026-12-23: contract and test plan approved by the owner.
 - 2026-12-23: rejected alternatives added; the contract is unchanged.
 - 2026-12-23: implemented.
+- 2026-12-23: `BUSY` also covers a row that is locked for too long, approved with SPEC-0002.
