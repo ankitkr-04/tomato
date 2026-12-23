@@ -2,7 +2,7 @@
 id: ADR-0002
 title: PostgreSQL 19 as single source of truth, no Redis in v1
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Orders, offers, rider load, payments, idempotency keys, events and the job queue all live in PostgreSQL. Redis is left out of the first version.
 code: [docker-compose.yml]
@@ -45,3 +45,4 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-22: owner confirmed the first version without Redis; benchmarks decide whether it is ever added. The rest is still proposed.
+- 2026-12-23: approved by the owner, with the benchmark as the condition for ever adding Redis.

@@ -2,7 +2,7 @@
 id: SPEC-0008
 title: Evaluation test hooks
 type: spec
-status: proposed
+status: approved
 visibility: public
 summary: Exact contract of the endpoints and fields that automated tests rely on, and the rules of the hook that creates test actors.
 code: []
@@ -82,3 +82,4 @@ All planned, over HTTP on PostgreSQL 19:
 
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: defaults, limits, positions and test plan of the actor hook proposed. Not approved yet.
+- 2026-12-23: the actor hook and its test plan approved by the owner. Seeded rider positions are still open and belong to SPEC-0003.

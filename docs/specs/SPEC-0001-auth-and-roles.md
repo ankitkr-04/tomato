@@ -2,7 +2,7 @@
 id: SPEC-0001
 title: Authentication, roles, validation and errors (M1)
 type: spec
-status: proposed
+status: approved
 visibility: public
 summary: Signed tokens for four roles, a small password login, who may call what, input validation, and one error format for every failure.
 code: []
@@ -172,3 +172,4 @@ None for M1.
 
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: the owner agreed to 24-hour tokens, a small password login, and 404 for an order the caller may not see. Full contract and test plan proposed. Not approved yet.
+- 2026-12-23: contract and test plan approved by the owner.

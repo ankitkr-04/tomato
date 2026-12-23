@@ -2,7 +2,7 @@
 id: ADR-0001
 title: One deployable modular monolith
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Build one Spring Boot deployable with clear internal modules instead of separate services.
 code: []
@@ -45,3 +45,4 @@ We propose one deployable with the modules auth, orders, payments, dispatch, rid
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-23: approved by the owner.

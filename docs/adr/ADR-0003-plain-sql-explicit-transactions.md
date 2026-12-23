@@ -2,7 +2,7 @@
 id: ADR-0003
 title: Plain SQL with JdbcClient and explicit transactions
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Use Spring JdbcClient, records and TransactionTemplate instead of JPA and proxy-based transactions, so that locks and transaction boundaries are visible in code.
 code: []
@@ -45,3 +45,4 @@ None.
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-23: approved by the owner.
