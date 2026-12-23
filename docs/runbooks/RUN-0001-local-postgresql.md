@@ -4,7 +4,7 @@ title: Local PostgreSQL 19 and demo users for development
 type: runbook
 status: draft
 visibility: public
-summary: Start, stop, inspect and reset the development database container, and fill it with demo users.
+summary: Start, stop, inspect and reset the development database container, and fill it with demo users and orders.
 code: [docker-compose.yml, docker/postgres/init/01-extensions.sql, .env.example, scripts/seed.sh]
 tests: []
 related: [ADR-0002, RUN-0002]
@@ -34,7 +34,7 @@ One PostgreSQL 19 container for local development. The application runs on the h
 
 Set `TOMATO_ADMIN_USERNAME`, `TOMATO_ADMIN_PASSWORD` and `TOMATO_SEED_PASSWORD` in `.env`, start the application with `./gradlew bootRun`, then run `scripts/seed.sh`. It needs `curl` and `jq`.
 
-It creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` (carries 2 orders) and `rider2` (carries 1), all with the password `TOMATO_SEED_PASSWORD`. It can be repeated and only talks to this machine.
+It creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` (carries 2 orders) and `rider2` (carries 1), all with the password `TOMATO_SEED_PASSWORD`. It also places two orders of `customer1` at `restaurant1`, one of them cancelled, and prints their IDs. It can be repeated and only talks to this machine.
 
 # Verification
 
@@ -73,3 +73,4 @@ The init script in `docker/postgres/init` only adds `pg_stat_statements` for the
 
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: demo users added.
+- 2026-12-23: demo orders added.

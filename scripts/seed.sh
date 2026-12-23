@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates demo users for local development through the API of the running application.
+# Creates demo users and orders for local development through the API of the running application.
 # Safe to repeat: existing users stay as they are. Settings: TOMATO_ADMIN_* and TOMATO_SEED_PASSWORD in .env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -60,3 +60,24 @@ create RESTAURANT restaurant1 '{"location": {"lat": 12.9716, "lng": 77.5946}}'
 create RESTAURANT restaurant2 '{"location": {"lat": 12.9790, "lng": 77.6000}}'
 create RIDER rider1 '{"capacity": 2}'
 create RIDER rider2 '{"capacity": 1}'
+
+# Usage: order KEY JSON. Prints the order ID. The fixed key makes a second run find the same order.
+order() {
+    local answer status
+    answer=$(curl -s -w '\n%{http_code}' "$API/orders" -H "Authorization: Bearer $customer_token" \
+        -H "Idempotency-Key: $1" --json "$2")
+    status=${answer##*$'\n'}
+    [[ $status == 200 || $status == 201 ]] || fail "order $1 was refused with status $status: ${answer%$'\n'*}"
+    jq -r '"\(.id) \(.status)"' <<<"${answer%$'\n'*}"
+}
+
+customer_token=$(login customer1 "$seed_password")
+restaurant_id=$(curl -s "$API/me" -H "Authorization: Bearer $(login restaurant1 "$seed_password")" | jq -r .id)
+placed=$(order seed-placed "{\"restaurant_id\": \"$restaurant_id\", \"total\": 250}")
+printf '%-12s %s\n' ORDER "$placed"
+cancelled=$(order seed-cancelled "{\"restaurant_id\": \"$restaurant_id\", \"total\": 120}")
+if [[ $cancelled == *PLACED ]]; then
+    cancelled=$(curl -s "$API/orders/${cancelled% *}/status" -H "Authorization: Bearer $customer_token" \
+        --json '{"status": "CANCELLED", "reason": "CHANGED_MIND"}' | jq -r '"\(.id) \(.status)"')
+fi
+printf '%-12s %s\n' ORDER "$cancelled"
