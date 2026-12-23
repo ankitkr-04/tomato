@@ -7,7 +7,7 @@ visibility: public
 summary: Import the Postman collection, log in as each role, and run all requests from the command line.
 code: [postman, scripts/run-postman.sh]
 tests: []
-related: [RUN-0001, SPEC-0001, SPEC-0008]
+related: [RUN-0001, SPEC-0001, SPEC-0002, SPEC-0008]
 supersedes: []
 superseded_by: []
 ---
@@ -33,7 +33,8 @@ Needs the running application and the demo users of RUN-0001.
 - 401 on a request that worked before: tokens are valid for 24 hours. Send the login again.
 - Login gives 400 or 401: a password of the environment is missing or wrong.
 - The evaluation hook gives 401: it is off, see `TOMATO_EVAL_ENABLED`.
-- Each run adds users. `docker compose down -v` empties the database, with everything in it.
+- An order request gives 400 for `restaurant_id`: send "Who am I, as restaurant" in the folder Auth once. It saves the ID.
+- Each run adds users and orders. `docker compose down -v` empties the database, with everything in it.
 
 # Alternatives rejected
 
