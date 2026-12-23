@@ -1,6 +1,6 @@
 ---
 id: SPEC-0002
-title: Orders: creation, status and reading (M2)
+title: "Orders: creation, status and reading (M2)"
 type: spec
 status: proposed
 visibility: public
