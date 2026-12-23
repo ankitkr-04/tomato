@@ -5,8 +5,8 @@ type: adr
 status: approved
 visibility: public
 summary: Orders, offers, rider load, payments, idempotency keys, events and the job queue all live in PostgreSQL. Redis is left out of the first version.
-code: [docker-compose.yml]
-tests: []
+code: [docker-compose.yml, src/main/resources/db/migration/V1__accounts.sql]
+tests: [src/test/java/com/indiaai/tomato/support/TestDatabase.java]
 related: [ADR-0011, ADR-0003, ADR-0004, ADR-0006, DOM-0003]
 supersedes: []
 superseded_by: []

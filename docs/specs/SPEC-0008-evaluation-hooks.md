@@ -5,8 +5,8 @@ type: spec
 status: approved
 visibility: public
 summary: Exact contract of the endpoints and fields that automated tests rely on, and the rules of the hook that creates test actors.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/evaluation, src/main/resources/application.yaml]
+tests: [src/test/java/com/indiaai/tomato/evaluation]
 related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0006]
 supersedes: []
 superseded_by: []
@@ -62,9 +62,19 @@ One call creates all actors or none, in one transaction with batched inserts. To
 
 A warning at startup when the hook is enabled. Each call logs the counts, never the tokens.
 
+# Alternatives rejected
+
+| Choice made | Rejected option | What it does better | Why it lost here | Reconsider when |
+|---|---|---|---|---|
+| The endpoint does not exist when disabled | It exists and answers 403 | The caller learns what is wrong | Tells strangers that the hook exists, and depends on a check at run time | No reason expected |
+| One SQL statement per role for all actors | One insert per actor | Simplest code | Hundreds of round trips for a call with 450 actors | No reason expected |
+| One transaction for the whole call | One transaction per role | Shorter transactions | A failure would leave half of the actors behind | No reason expected |
+| Positions scattered within 2 km | All actors exactly at `near` | Fully predictable | Every distance and arrival time would be zero | The tests turn out to need the exact point |
+| Same token code as the login | Special test tokens | Can be told apart | The tests would exercise a path that real users never take | No reason expected |
+
 # Acceptance tests
 
-All planned, over HTTP on PostgreSQL 19:
+Over HTTP on PostgreSQL 19:
 
 1. The brief's own request returns exactly the named fields, and no others, for each actor.
 2. 100 riders, 50 restaurants and 300 customers in one call; all IDs differ.
@@ -83,3 +93,5 @@ All planned, over HTTP on PostgreSQL 19:
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: defaults, limits, positions and test plan of the actor hook proposed. Not approved yet.
 - 2026-12-23: the actor hook and its test plan approved by the owner. Seeded rider positions are still open and belong to SPEC-0003.
+- 2026-12-23: rejected alternatives added; the contract is unchanged.
+- 2026-12-23: implemented.

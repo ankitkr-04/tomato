@@ -5,7 +5,7 @@ type: adr
 status: approved
 visibility: public
 summary: Build one Spring Boot deployable with clear internal modules instead of separate services.
-code: []
+code: [src/main/java/com/indiaai/tomato]
 tests: []
 related: [ADR-0011, ADR-0002, ADR-0004, ADR-0007]
 supersedes: []
@@ -26,6 +26,7 @@ We propose one deployable with the modules auth, orders, payments, dispatch, rid
 |---|---|---|
 | Separate services | Independent scaling and deployment | Network failure modes, distributed transactions and more operations, with no benefit at 50,000 orders a day |
 | Monolith without module boundaries | Fastest start | Hard to review and explain; dispatch rules would leak everywhere |
+| Packages by technical layer (`controller`, `service`, `repository`) | Familiar; all controllers in one folder | Every service and repository would have to be `public`, so any code could change a rider's load without holding the locks. By module, the compiler refuses that |
 
 # Consequences
 
@@ -46,3 +47,4 @@ We propose one deployable with the modules auth, orders, payments, dispatch, rid
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-23: approved by the owner.
+- 2026-12-23: packages by module confirmed by the owner; the alternative by layer recorded.

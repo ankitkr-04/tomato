@@ -7,7 +7,7 @@ visibility: public
 summary: Start, stop, inspect and reset the development database container.
 code: [docker-compose.yml, docker/postgres/init/01-extensions.sql, .env.example]
 tests: []
-related: [ADR-0002]
+related: [ADR-0002, RUN-0002]
 supersedes: []
 superseded_by: []
 ---
@@ -25,7 +25,7 @@ One PostgreSQL 19 container for local development. The application runs on the h
 
 # Steps
 
-1. `cp .env.example .env`, then set `TOMATO_DB_PASSWORD`. `.env` is git-ignored.
+1. `cp .env.example .env`, then set `TOMATO_DB_PASSWORD` and `TOMATO_JWT_SECRET`. `.env` is git-ignored.
 2. `docker compose up -d --wait`. The container reports healthy in about 10 seconds on first start.
 3. JDBC URL: `jdbc:postgresql://localhost:5433/tomato`, with user and password from `.env`.
 4. `docker compose stop` stops it and keeps the data.
@@ -41,6 +41,8 @@ One PostgreSQL 19 container for local development. The application runs on the h
 - Who blocks whom: `select pid, pg_blocking_pids(pid), state, query from pg_stat_activity where cardinality(pg_blocking_pids(pid)) > 0;`
 
 `fsync` and `synchronous_commit` stay on, so commit behaviour matches production.
+
+The init script in `docker/postgres/init` only adds `pg_stat_statements` for these queries. Tables come from Flyway when the application starts.
 
 # Rollback and recovery
 

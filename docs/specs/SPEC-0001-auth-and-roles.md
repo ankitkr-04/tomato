@@ -5,8 +5,8 @@ type: spec
 status: approved
 visibility: public
 summary: Signed tokens for four roles, a small password login, who may call what, input validation, and one error format for every failure.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/auth, src/main/java/com/indiaai/tomato/common, src/main/resources/db/migration/V1__accounts.sql, src/main/resources/application.yaml]
+tests: [src/test/java/com/indiaai/tomato/auth, src/test/java/com/indiaai/tomato/AccessMatrixTests.java, src/test/java/com/indiaai/tomato/ErrorFormatTests.java, src/test/java/com/indiaai/tomato/DocsAndHealthTests.java]
 related: [ADR-0001, ADR-0003, DOM-0001, DOM-0003, SPEC-0002, SPEC-0008]
 supersedes: []
 superseded_by: []
@@ -84,7 +84,7 @@ Every failure is `application/problem+json`:
 | 401 | `INVALID_CREDENTIALS` | Login failed; the same answer for an unknown user and a wrong password |
 | 403 | `FORBIDDEN` | The caller may not use this endpoint |
 | 404 | `NOT_FOUND` | Unknown route, or a resource the caller may not see |
-| 405, 413, 415 | `METHOD_NOT_ALLOWED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | As named |
+| 405, 406, 413, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | As named |
 | 409 | `USERNAME_TAKEN` | The username exists |
 | 500 | `INTERNAL_ERROR` | Unexpected failure; the cause is only in the log |
 | 503 | `BUSY` | Too many logins at once; has `Retry-After` |
@@ -149,9 +149,30 @@ The ownership condition is part of the SQL query that reads the order, so a miss
 
 Failed logins and refused tokens are logged with the reason, never with the token, the password or the username that was typed. There are no sessions and no cookies, so no protection against cross-site request forgery is needed.
 
+# Alternatives rejected
+
+| Choice made | Rejected option | What it does better | Why it lost here | Reconsider when |
+|---|---|---|---|---|
+| Signed JWT, no lookup | Random token stored in the database | Can be ended at once | The brief asks for JWT; one more query on every request, including frequent location pings | Users must be suspended at once |
+| 24 hours, one token | Token of 5 to 15 minutes with a refresh token | A stolen token is useful only briefly | The evaluation hook returns one token and has no refresh flow | Real users and a client application |
+| HS256, one secret | RS256 or ES256 key pair | Others can check tokens without being able to issue them | The same application issues and checks | A second service must check tokens |
+| Spring Security's resource server | Own filter that parses the JWT | Fewer layers to explain | Parsing and algorithm checks are easy to get wrong in security code | No reason expected |
+| Two filter chains: open routes, everything else | One chain with exceptions | One place to read | In one chain, an expired token sent along with a login or webhook request is refused before the open route is reached | No reason expected |
+| One list of public routes in the security configuration | Each module declares its own public routes | The evaluation route would live next to its code | No single place showed all open doors, which is the first thing a reviewer looks for | No reason expected |
+| Role rules in one list in the security configuration | `@PreAuthorize` on each controller method | The rule sits next to the code | All rules readable in one place, controllers stay clean. The access matrix test covers the risk of forgetting one | The list becomes long |
+| Account ID is also the rider or restaurant ID | A separate restaurant ID and staff table | Several logins per restaurant | Not required; one more join and one more check everywhere | Restaurants need staff accounts |
+| One account table plus one table per role | One wide table with empty columns | No joins | Constraints such as "a rider has a capacity" could not be `NOT NULL` | No reason expected |
+| Argon2id, 2 at a time | bcrypt | No extra library, little memory | Weaker against graphics cards, and it handles at most 72 bytes | The memory limit is a problem |
+| 503 when too many logins run | Let logins queue | No refused login | Waiting requests would hold server threads during a burst | Logins get their own thread pool |
+| `ON CONFLICT DO NOTHING`, then 409 | Look for the username first, then insert | Simple to read | Two requests can both find it free; the constraint would then surface as a 500 | No reason expected |
+| A filter that counts the bytes of a request body | The size limit of the JSON reader | One line of configuration | It also limited JSON that we read ourselves, such as answers of other services; a test failed because of it | No reason expected |
+| A filter that counts the bytes of a request body | Check the `Content-Length` header | Refuses before reading anything | A chunked request has no such header | No reason expected |
+| Own `Problem` record | Spring's `ProblemDetail` | Ready-made | Filters write errors before Spring MVC runs, and extra fields sit in an untyped map. One record gives one shape and a documented schema | No reason expected |
+| Documentation text in an interface per controller, shared responses added centrally | Annotations in the controllers | One file fewer | They would bury the few lines that matter | No reason expected |
+
 # Acceptance tests
 
-All planned. They run over HTTP against the full application on PostgreSQL 19, unless marked *unit*.
+They run over HTTP against the full application on PostgreSQL 19, unless marked *unit*.
 
 1. **Access matrix:** every endpoint against no token and each of the four roles. The test reads the registered routes and fails when an endpoint is missing from the matrix, so a new endpoint cannot be forgotten.
 2. **Bad tokens:** changed payload, other key, `alg` set to `none`, expired, wrong `iss`, wrong `aud`, missing `exp`, unknown role, `sub` that is not a UUID, not a JWT at all. Each gives 401 `UNAUTHENTICATED`.
@@ -173,3 +194,5 @@ None for M1.
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: the owner agreed to 24-hour tokens, a small password login, and 404 for an order the caller may not see. Full contract and test plan proposed. Not approved yet.
 - 2026-12-23: contract and test plan approved by the owner.
+- 2026-12-23: rejected alternatives added; the contract is unchanged.
+- 2026-12-23: implemented.

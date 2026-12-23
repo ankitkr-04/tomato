@@ -5,8 +5,8 @@ type: adr
 status: approved
 visibility: public
 summary: Use Spring JdbcClient, records and TransactionTemplate instead of JPA and proxy-based transactions, so that locks and transaction boundaries are visible in code.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/auth/AccountRepository.java, src/main/java/com/indiaai/tomato/auth/AccountService.java, src/main/java/com/indiaai/tomato/evaluation/ActorService.java, src/main/resources/db/migration/V1__accounts.sql]
+tests: [src/test/java/com/indiaai/tomato/auth/UserCreationTests.java]
 related: [ADR-0002, ADR-0004, DOM-0003]
 supersedes: []
 superseded_by: []
