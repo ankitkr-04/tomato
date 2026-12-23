@@ -47,3 +47,4 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 |---|---|
 | [RUN-0001: Local PostgreSQL 19 and demo users for development](runbooks/RUN-0001-local-postgresql.md) | draft |
 | [RUN-0002: Formatting, linting and Git hooks](runbooks/RUN-0002-development-checks.md) | draft |
+| [RUN-0003: Trying the API with Postman](runbooks/RUN-0003-postman.md) | draft |
