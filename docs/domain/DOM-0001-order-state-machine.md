@@ -4,10 +4,10 @@ title: Order state machine
 type: domain
 status: proposed
 visibility: public
-summary: Legal order statuses and transitions, who may trigger them, and proposed cancellation rules.
+summary: Legal order statuses and transitions, who may trigger them, and the cancellation rules.
 code: []
 tests: []
-related: [ADR-0011, DOM-0002, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0006]
+related: [ADR-0011, ADR-0012, DOM-0002, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0006]
 supersedes: []
 superseded_by: []
 ---
@@ -40,7 +40,7 @@ superseded_by: []
 | ACCEPTED | CANCELLED | The order's restaurant, admin | Refund question |
 | READY | CANCELLED | Admin | Live offer ended, slot released; the worker discards the job when it finds the order is no longer READY |
 
-**Why cancellation narrows:** before payment nothing is lost. After payment the restaurant is cooking, so the customer can no longer cancel alone. Once food is ready a rider may be on the way, so only an admin decides. After pickup nobody cancels.
+**Why cancellation narrows:** before payment nothing is lost. After payment the restaurant is cooking, so the customer can no longer cancel alone. Once food is ready a rider may be on the way, so only an admin decides. After pickup nobody cancels. ADR-0012 has the rejected options and says how to change these rules.
 
 **Repeating the current status** changes nothing and writes no event. It answers 200 to a caller who may set that status, and 403 to others. For ACCEPTED these are the order's restaurant and an admin, so a restaurant may confirm an order that payment has already accepted.
 
@@ -68,3 +68,4 @@ superseded_by: []
 - 2026-12-22: owner reviewed the cancellation rows and found them mostly right; not a final approval.
 - 2026-12-23: planned test for rule 3 aligned with SPEC-0001: an order the rider may not see answers 404.
 - 2026-12-23: proposed with SPEC-0002: admin rights, nobody but a payment accepts an order, repeating a status is harmless, legal pairs also checked by the database. Not approved yet.
+- 2026-12-23: owner approved the three CANCELLED rows (ADR-0012). The rest of this document still waits for approval.

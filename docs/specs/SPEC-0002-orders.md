@@ -7,7 +7,7 @@ visibility: public
 summary: Idempotent order creation, status changes by permitted callers, the order JSON, and an event for every change.
 code: []
 tests: []
-related: [ADR-0003, ADR-0011, DOM-0001, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0006]
+related: [ADR-0003, ADR-0011, ADR-0012, DOM-0001, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0006]
 supersedes: []
 superseded_by: []
 ---
@@ -113,7 +113,7 @@ A parallel request with the same key waits in step 1 until the first transaction
 **Change** is one transaction:
 
 1. Read the order with `FOR NO KEY UPDATE`, with the visibility rule in the same query. No row: 404.
-2. Decide with the transition table.
+2. Decide with the transition table. For CANCELLED it asks the cancellation rules, which have their own class (ADR-0012).
 3. `UPDATE ... WHERE id = ? AND status = <status read in step 1>`, then insert the event.
 
 The lock comes first because later steps also lock an offer and a rider, always after the order (DOM-0003 rule 7). It also makes the event numbers of one order follow the order of its changes, which tracking relies on.
@@ -177,7 +177,7 @@ All planned. Over HTTP on PostgreSQL 19, unless marked *SQL*.
 9. **Payment step:** moves PLACED to ACCEPTED with an event that names no user; does nothing to an order that is not PLACED.
 10. **Two changes in parallel, forced:** cancel and READY from ACCEPTED. The first holds the lock, the second is seen waiting, the first commits, the second gets 409. Run in both orders. The same change twice gives 200 twice and one event.
 11. **All or nothing:** a failure while the event is inserted leaves the status unchanged, and leaves no order behind on creation.
-12. **Database backstop** (*SQL*): direct updates for every illegal pair, a new order that is not PLACED, and PICKED_UP without a rider all fail. The pairs in the database equal those in Java.
+12. **Database backstop** (*SQL*): direct updates for every illegal pair, a new order that is not PLACED, and PICKED_UP without a rider all fail. The pairs in the database equal those in Java, cancellation included.
 13. **Blocked order:** a lock held longer than the limit gives 503 with `Retry-After`. The test uses a shorter limit.
 14. **Access matrix:** the three endpoints join the matrix of SPEC-0001.
 
@@ -191,3 +191,4 @@ None beyond the choices that wait for approval here and in DOM-0001.
 
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: full contract, rejected alternatives and test plan proposed. Not approved yet.
+- 2026-12-23: cancellation rules moved to their own class and approved separately (ADR-0012). The rest still waits for approval.

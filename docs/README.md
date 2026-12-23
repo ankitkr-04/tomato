@@ -19,6 +19,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
 | [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | approved |
 | [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
+| [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | approved |
 
 ## Domain rules
 
