@@ -1,11 +1,11 @@
 ---
 id: RUN-0001
-title: Local PostgreSQL 19 for development
+title: Local PostgreSQL 19 and demo users for development
 type: runbook
 status: draft
 visibility: public
-summary: Start, stop, inspect and reset the development database container.
-code: [docker-compose.yml, docker/postgres/init/01-extensions.sql, .env.example]
+summary: Start, stop, inspect and reset the development database container, and fill it with demo users.
+code: [docker-compose.yml, docker/postgres/init/01-extensions.sql, .env.example, scripts/seed.sh]
 tests: []
 related: [ADR-0002, RUN-0002]
 supersedes: []
@@ -30,6 +30,12 @@ One PostgreSQL 19 container for local development. The application runs on the h
 3. JDBC URL: `jdbc:postgresql://localhost:5433/tomato`, with user and password from `.env`.
 4. `docker compose stop` stops it and keeps the data.
 
+## Demo users
+
+Set `TOMATO_ADMIN_USERNAME`, `TOMATO_ADMIN_PASSWORD` and `TOMATO_SEED_PASSWORD` in `.env`, start the application with `./gradlew bootRun`, then run `scripts/seed.sh`. It needs `curl` and `jq`.
+
+It creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` (carries 2 orders) and `rider2` (carries 1), all with the password `TOMATO_SEED_PASSWORD`. It can be repeated and only talks to this machine.
+
 # Verification
 
 `docker exec tomato-pgsql19 sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "select version()"'` prints PostgreSQL 19.
@@ -46,7 +52,7 @@ The init script in `docker/postgres/init` only adds `pg_stat_statements` for the
 
 # Rollback and recovery
 
-`docker compose down -v` **permanently deletes the development data**. The next start creates an empty database.
+`docker compose down -v` **permanently deletes the development data**. The next start creates an empty database; run `scripts/seed.sh` again for the demo users.
 
 # Troubleshooting
 
@@ -54,6 +60,16 @@ The init script in `docker/postgres/init` only adds `pg_stat_statements` for the
 - A changed password or init script has no effect: both are applied only when the volume is first created.
 - Transactions left idle for 30 seconds are ended by the server. When pausing in a debugger, expect that.
 
+# Alternatives rejected
+
+| Choice made | Rejected option | What it does better | Why it lost here | Reconsider when |
+|---|---|---|---|---|
+| A script that creates demo users through the API | A Flyway migration with the users | Runs by itself | It would also run on the server and create accounts with a known password there | No reason expected |
+| A script that creates demo users through the API | A class that inserts them at startup in the `local` profile | No extra step | Code for demo accounts would be part of the deployed application, one wrong profile away from running | No reason expected |
+| A script that creates demo users through the API | An SQL file | Fast, no running application needed | It needs ready-made password hashes and skips the rules of the application, so it can create impossible data | Large amounts of data are needed, as for a benchmark |
+| A script that creates demo users through the API | Only the evaluation hook | Exists already | Its users have no username or password, and new ones appear on each call | No reason expected |
+
 # History
 
 - 2026-12-22: drafted. Not approved.
+- 2026-12-23: demo users added.
