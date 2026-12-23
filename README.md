@@ -11,8 +11,8 @@ In development. Nothing is deployed yet.
 | Login, roles, validation, one error format | Done |
 | Evaluation hook that creates test actors | Done |
 | API page, Postman collection, demo users | Done, grows with each part |
-| Orders: creation without duplicates, status changes | Next |
-| Payment webhook | Pending |
+| Orders: creation without duplicates, status changes, cancellation | Done |
+| Payment webhook | Next |
 | Rider locations | Pending |
 | Dispatch: offers to nearby riders | Pending |
 | Live tracking with arrival time | Pending |
