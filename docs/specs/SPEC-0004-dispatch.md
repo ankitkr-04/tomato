@@ -27,7 +27,7 @@ An eligible rider is online, within the radius, below capacity, and allowed by t
 
 # Postconditions and state transitions
 
-DOM-0002. On accept, the order records its rider and stays READY.
+DOM-0002. On accept, the order records its rider and stays READY. The slot is released when the order is DELIVERED, CANCELLED or DELIVERY_FAILED.
 
 # Invariants
 

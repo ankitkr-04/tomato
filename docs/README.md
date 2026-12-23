@@ -2,7 +2,7 @@
 
 Tomato Live is an order dispatch and live tracking backend. These documents describe its decisions, rules and behaviour.
 
-**Status:** only documents marked `approved` are settled. `proposed` and `draft` decisions, rules and specifications describe intent, not implemented behaviour. The runbooks describe what exists. The [README](../README.md) shows what is built.
+**Status:** only documents marked `approved` are settled, and a `deprecated` one was replaced. `proposed` and `draft` decisions, rules and specifications describe intent, not implemented behaviour. The runbooks describe what exists. The [README](../README.md) shows what is built.
 
 ## Decisions
 
@@ -19,13 +19,14 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
 | [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | approved |
 | [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
-| [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | approved |
+| [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | deprecated, replaced by ADR-0013 |
+| [ADR-0013: Whoever causes an order to end early bears the loss](adr/ADR-0013-ending-an-order-early.md) | approved |
 
 ## Domain rules
 
 | Document | Status |
 |---|---|
-| [DOM-0001: Order state machine](domain/DOM-0001-order-state-machine.md) | proposed |
+| [DOM-0001: Order state machine](domain/DOM-0001-order-state-machine.md) | approved |
 | [DOM-0002: Offer lifecycle](domain/DOM-0002-offer-lifecycle.md) | proposed |
 | [DOM-0003: Core invariants and where they are enforced](domain/DOM-0003-core-invariants.md) | proposed |
 
@@ -34,7 +35,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | Document | Status |
 |---|---|
 | [SPEC-0001: Authentication, roles, validation and errors (M1)](specs/SPEC-0001-auth-and-roles.md) | approved |
-| [SPEC-0002: Orders (M2)](specs/SPEC-0002-orders.md) | proposed |
+| [SPEC-0002: Orders (M2)](specs/SPEC-0002-orders.md) | approved |
 | [SPEC-0003: Rider location ingestion (M3)](specs/SPEC-0003-rider-locations.md) | draft |
 | [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | draft |
 | [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | draft |

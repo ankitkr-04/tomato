@@ -18,7 +18,7 @@ A rider may carry only `capacity` orders. Several orders can be dispatched to th
 
 # Decision
 
-We keep a `load` counter on the rider row, with `CHECK (load <= capacity)`. Creating an offer runs a conditional update that adds one only while `load < capacity`. The worker reserves one rider per transaction and never holds two rider rows (DOM-0003, rule 7). Accepting an offer does not change the load; expiry, decline, cancellation and delivery each release the slot exactly once.
+We keep a `load` counter on the rider row, with `CHECK (load <= capacity)`. Creating an offer runs a conditional update that adds one only while `load < capacity`. The worker reserves one rider per transaction and never holds two rider rows (DOM-0003, rule 7). Accepting an offer does not change the load; expiry, decline, cancellation, delivery and a failed delivery each release the slot exactly once.
 
 # Alternatives considered
 
@@ -48,3 +48,4 @@ None.
 
 - 2026-12-22: proposed.
 - 2026-12-22: approved by the owner for the first version: the slot is reserved at offer time. The dispatch implementation still needs its own approved contract and test plan.
+- 2026-12-23: a failed delivery added to the endings that release the slot (ADR-0013). The decision is unchanged.

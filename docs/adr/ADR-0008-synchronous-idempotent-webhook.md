@@ -32,7 +32,7 @@ We propose to verify the HMAC-SHA256 signature over `<t>.<raw body>` in constant
 
 - After a 200 response the order is visibly accepted.
 - The controller must read the raw bytes before JSON parsing.
-- A valid event for a cancelled order needs a defined outcome.
+- A valid event for a cancelled order is recorded and marked as a refund that is due (ADR-0013).
 
 # Enforcement and verification
 

@@ -7,7 +7,7 @@ visibility: public
 summary: Answer order questions from real data through tools, and classify delay reasons for operations. Stub.
 code: []
 tests: []
-related: [ADR-0009, DOM-0003, SPEC-0001, SPEC-0005]
+related: [ADR-0009, ADR-0013, DOM-0003, SPEC-0001, SPEC-0005]
 supersedes: []
 superseded_by: []
 ---
@@ -45,6 +45,8 @@ No database transaction is open during a model call. Concurrent model calls are 
 Tools return only orders the caller may see. Delay classifications across orders are for admins.
 
 # Side effects and observability
+
+Why an order ended early is stored with it (ADR-0013), so the answer can name the reason and whether a refund is due.
 
 The question and minimal order facts go to the model provider: no names, tokens or exact addresses. Count fallbacks.
 

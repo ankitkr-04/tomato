@@ -2,15 +2,17 @@
 id: ADR-0012
 title: Cancelling gets harder as more work is lost, and the rules live in one class
 type: adr
-status: approved
+status: deprecated
 visibility: public
 summary: Who may cancel an order at each status, why, which other rules were rejected, and how to change the rules later.
 code: []
 tests: []
 related: [ADR-0011, DOM-0001, DOM-0003, SPEC-0002, SPEC-0004, SPEC-0006]
 supersedes: []
-superseded_by: []
+superseded_by: [ADR-0013]
 ---
+
+**Replaced by ADR-0013 on 2026-12-23, before it was implemented.** It did not say who bears the loss, and an order whose customer does not answer could never end.
 
 # Context
 
@@ -84,3 +86,4 @@ None.
 # History
 
 - 2026-12-23: approved by the owner: the recommended rules, kept in their own Java file so that they can change later. Not implemented yet.
+- 2026-12-23: replaced by ADR-0013 on the same day.

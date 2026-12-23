@@ -7,7 +7,7 @@ visibility: public
 summary: Verify and apply signed payment events exactly once; an order is accepted only after payment. Stub.
 code: []
 tests: []
-related: [ADR-0011, ADR-0008, DOM-0001, DOM-0003]
+related: [ADR-0011, ADR-0013, ADR-0008, DOM-0001, DOM-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -31,7 +31,7 @@ Valid signature, compared in constant time; timestamp within 300 seconds; known 
 
 # Postconditions and state transitions
 
-Payment recorded and order PLACED to ACCEPTED, together.
+Payment recorded and order PLACED to ACCEPTED, together. If the order was cancelled meanwhile, the payment is recorded, the order stays CANCELLED and gets `refund_due` (ADR-0013); the answer is 200.
 
 # Invariants
 
@@ -59,7 +59,7 @@ Planned: valid, forged, altered body, missing or malformed header, stale, duplic
 
 # Open questions
 
-- Response to a duplicate event, and to a payment for a cancelled order.
+- Response to a duplicate event.
 - Whether an event with a new ID for an already paid order is accepted as a no-op.
 
 # History
