@@ -2,6 +2,8 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.2.1'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'com.diffplug.spotless' version '8.12.0'
+	id 'net.ltgt.errorprone' version '5.2.0'
 }
 
 group = 'com.indiaai'
@@ -19,8 +21,54 @@ repositories {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter'
+
+	errorprone 'com.google.errorprone:error_prone_core:2.54.0'
+
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	// "processing" only reports annotations that no processor claims, which is every Spring annotation.
+	// "serial" concerns Java serialization, which this application never uses.
+	options.compilerArgs.addAll(['-Xlint:all,-processing,-serial', '-Werror', '-parameters'])
+}
+
+spotless {
+	lineEndings = 'UNIX'
+	java {
+		target 'src/*/java/**/*.java'
+		googleJavaFormat('2.0.0').aosp().reflowLongStrings(false)
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+	format 'text', {
+		// Not docker-compose.yml: the PostgreSQL log prefix there ends with a space that matters.
+		target 'src/**/*.sql', 'src/**/*.yaml', '*.gradle', '.githooks/*'
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+}
+
+tasks.withType(Test).configureEach {
+	// Print the message of a failure without its long stack trace, which is in the report. The hooks
+	// run Gradle with --quiet, and that level has settings of its own.
+	[testLogging, testLogging.quiet].each { log ->
+		log.events 'failed'
+		log.exceptionFormat = 'full'
+		log.showStackTraces = false
+	}
+}
+
+tasks.register('fastTest', Test) {
+	description = 'Runs the tests that need neither Docker nor a started application. The commit hook uses it.'
+	group = 'verification'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform { includeTags 'fast' }
+	// The first of these tests comes with the first settings.
+	failOnNoDiscoveredTests = false
 }
 
 tasks.named('test') {

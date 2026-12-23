@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Refuses a commit with private files, wrong formatting, compiler warnings, Error Prone findings, or
+# configuration files that are broken or contain unknown settings.
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+private=$(git diff --cached --name-only --diff-filter=d |
+    grep -E '(^|/)\.env($|\.)|^docs/private/|^\.agents/|^\.claude/|^(AGENTS|CLAUDE)(\.local)?\.md$' |
+    grep -vE '(^|/)\.env\.example$' || true)
+if [[ -n $private ]]; then
+    printf 'Commit refused, these files are private:\n%s\n' "$private" >&2
+    exit 1
+fi
+if git diff --cached -U0 | grep -qE '^\+.*-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
+    echo 'Commit refused, it contains a private key.' >&2
+    exit 1
+fi
+
+if ! git diff --cached --name-only | grep -qE '\.(java|sql|ya?ml|gradle|properties)$|^gradle|^\.githooks/'; then
+    exit 0
+fi
+
+# Check exactly what is staged. The working tree may hold unstaged edits that hide an error.
+tree=$(git rev-parse --absolute-git-dir)/checked-tree
+mkdir -p "$tree"
+# Build output stays, so that the next check is incremental.
+find "$tree" -mindepth 1 -maxdepth 1 ! -name build ! -name .gradle -exec rm -rf {} +
+git checkout-index --all --prefix="$tree/"
+
+compose_changed=$(git diff --cached --name-only -- docker-compose.yml)
+cd "$tree"
+if ! ./gradlew --quiet --console=plain spotlessCheck testClasses fastTest; then
+    echo 'Commit refused, see above. Formatting is repaired by ./gradlew spotlessApply; stage the result.' >&2
+    exit 1
+fi
+
+if [[ -n $compose_changed ]]; then
+    if ! command -v docker >/dev/null; then
+        echo 'Docker not found: docker-compose.yml was not checked.' >&2
+    elif ! TOMATO_DB_PASSWORD=check docker compose --file docker-compose.yml config --quiet; then
+        echo 'Commit refused, docker-compose.yml is not valid.' >&2
+        exit 1
+    fi
+fi

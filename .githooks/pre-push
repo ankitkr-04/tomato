@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs the full build with all tests on each commit that is about to be pushed. Needs Docker for PostgreSQL.
+set -euo pipefail
+
+tree=$(git rev-parse --absolute-git-dir)/checked-tree
+while read -r _ commit _ _; do
+    # A deleted branch is announced with a commit ID of zeros.
+    [[ $commit =~ ^0+$ ]] && continue
+    mkdir -p "$tree"
+    find "$tree" -mindepth 1 -maxdepth 1 ! -name build ! -name .gradle -exec rm -rf {} +
+    git archive "$commit" | tar -x -C "$tree"
+    if ! (cd "$tree" && ./gradlew --quiet --console=plain check </dev/null); then
+        echo "Push refused, the checks failed for commit $commit." >&2
+        exit 1
+    fi
+done
