@@ -4,11 +4,22 @@ Backend for order dispatch and live tracking: customers order, restaurants prepa
 
 ## Status
 
+In development. Nothing is deployed yet.
+
 | Part | State |
 |---|---|
 | Login, roles, validation, one error format | Done |
 | Evaluation hook that creates test actors | Done |
-| Orders, payments, rider locations, dispatch, live tracking, AI support | Planned, see the [specifications](docs/README.md) |
+| API page, Postman collection, demo users | Done, grows with each part |
+| Orders: creation without duplicates, status changes | Next |
+| Payment webhook | Pending |
+| Rider locations | Pending |
+| Dispatch: offers to nearby riders | Pending |
+| Live tracking with arrival time | Pending |
+| AI support | Pending |
+| Simulator and public deployment | Pending |
+
+The plan for each part is in the [specifications](docs/README.md#specifications).
 
 ## Run it
 

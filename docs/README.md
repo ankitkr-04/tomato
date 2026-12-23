@@ -2,7 +2,7 @@
 
 Tomato Live is an order dispatch and live tracking backend. These documents describe its decisions, rules and behaviour.
 
-**Status:** only documents marked `approved` are settled. `proposed` and `draft` documents describe intent, not implemented behaviour.
+**Status:** only documents marked `approved` are settled. `proposed` and `draft` decisions, rules and specifications describe intent, not implemented behaviour. The runbooks describe what exists. The [README](../README.md) shows what is built.
 
 ## Decisions
 
