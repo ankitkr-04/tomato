@@ -1,0 +1,10 @@
+# For ./gradlew bootRun on a laptop. A server runs without a profile.
+spring:
+  config:
+    # The same file that Docker Compose reads.
+    import: optional:file:.env[.properties]
+logging:
+  level:
+    com.indiaai.tomato: DEBUG
+    # Shows every SQL statement, but not its values.
+    org.springframework.jdbc.core.JdbcTemplate: DEBUG
