@@ -5,3 +5,8 @@ spring:
     url: jdbc:postgresql://${TOMATO_DB_HOST:localhost}:${TOMATO_DB_PORT:5433}/${TOMATO_DB_NAME:tomato}
     username: ${TOMATO_DB_USER:tomato}
     password: ${TOMATO_DB_PASSWORD:}
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      # Otherwise a capacity of 2.5 would silently become 2.
+      accept-float-as-int: false

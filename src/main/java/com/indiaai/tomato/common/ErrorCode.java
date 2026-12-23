@@ -1,0 +1,51 @@
+package com.indiaai.tomato.common;
+
+import org.springframework.http.HttpStatus;
+
+/** Stable codes for programs that read our errors. Renaming one breaks clients. */
+public enum ErrorCode {
+    MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "The request could not be read."),
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "The request is not valid."),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "A valid bearer token is required."),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "The username or password is wrong."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "You may not do this."),
+    NOT_FOUND(HttpStatus.NOT_FOUND, "Not found."),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "This method is not supported here."),
+    NOT_ACCEPTABLE(
+            HttpStatus.NOT_ACCEPTABLE, "None of the accepted response formats is available."),
+    USERNAME_TAKEN(HttpStatus.CONFLICT, "This username is already in use."),
+    PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The request body is too large."),
+    UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send the body as application/json."),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side."),
+    BUSY(HttpStatus.SERVICE_UNAVAILABLE, "Too many logins at once. Try again shortly.");
+
+    private final HttpStatus status;
+    private final String detail;
+
+    ErrorCode(HttpStatus status, String detail) {
+        this.status = status;
+        this.detail = detail;
+    }
+
+    public HttpStatus status() {
+        return status;
+    }
+
+    public String detail() {
+        return detail;
+    }
+
+    /** The general code for a status that the web framework chose itself. */
+    static ErrorCode forStatus(int status) {
+        return switch (status) {
+            case 401 -> UNAUTHENTICATED;
+            case 403 -> FORBIDDEN;
+            case 404 -> NOT_FOUND;
+            case 405 -> METHOD_NOT_ALLOWED;
+            case 406 -> NOT_ACCEPTABLE;
+            case 413 -> PAYLOAD_TOO_LARGE;
+            case 415 -> UNSUPPORTED_MEDIA_TYPE;
+            default -> status >= 400 && status < 500 ? MALFORMED_REQUEST : INTERNAL_ERROR;
+        };
+    }
+}
