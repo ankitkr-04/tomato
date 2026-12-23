@@ -23,7 +23,7 @@ Once per clone: `git config core.hooksPath .githooks`
 | When | What runs | Command to run it by hand |
 |---|---|---|
 | `git commit` | Refuses private files and private keys. If code, SQL or build files are staged: formatting, compiler warnings as errors, Error Prone, unknown or invalid settings in the YAML files. A changed `docker-compose.yml` is checked by Docker Compose | `./gradlew spotlessCheck testClasses fastTest` |
-| `git push` | Everything above and all tests, for each pushed commit | `./gradlew check` |
+| `git push` | Everything above and all tests, on the newest commit of each pushed branch | `./gradlew check` |
 
 Fix formatting with `./gradlew spotlessApply`.
 
@@ -60,3 +60,4 @@ Both hooks check a copy of the staged or pushed files in `.git/checked-tree`, no
 # History
 
 - 2026-12-23: drafted. Not approved.
+- 2026-12-23: corrected: the push hook tests the newest commit of a branch, not every commit in it.
