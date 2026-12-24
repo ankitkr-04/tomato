@@ -7,7 +7,7 @@ visibility: public
 summary: Keep one latest position per rider in an unlogged table separate from the rider row; decide freshness when reading.
 code: []
 tests: []
-related: [ADR-0011, ADR-0002, DOM-0003, SPEC-0003, SPEC-0004]
+related: [ADR-0011, ADR-0002, ADR-0014, BENCH-0001, DOM-0003, SPEC-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
 ---
@@ -18,14 +18,14 @@ Each rider sends a ping every 5 seconds. Only the latest position matters for di
 
 # Decision
 
-We propose an `UNLOGGED` table with one row per rider, updated in place, separate from the rider's capacity row so that pings never wait for dispatch locks. A rider is online if the last ping is at most 60 seconds old, judged by database time when read. One SQL query combines distance, freshness and free capacity.
+We propose an `UNLOGGED` table with one row per rider, updated in place, separate from the rider's capacity row so that pings never wait for dispatch locks. A rider is online if the last ping is at most 60 seconds old, judged by database time when read. A ping may carry the time of the phone; it only decides which of two pings is newer, never who is online. One SQL query combines distance, freshness and free capacity (ADR-0014). The coordinates have no index and the table keeps free space in its pages (`fillfactor`), so a ping changes only its own row.
 
 # Alternatives considered
 
 | Option | Benefits | Why not chosen |
 |---|---|---|
-| Redis GEO | Fast writes, automatic expiry | A second store (ADR-0002) |
-| PostGIS | Real spatial index | Extra image and extension; a bounding box and distance formula suffice for one city |
+| Redis GEO | Fast writes | A second store (ADR-0002), and it has no expiry for a single rider |
+| PostGIS | Real spatial index, faster search | Every ping would also change that index. ADR-0014 has the comparison, also with hexagons |
 | Position columns on the rider row | One table | Pings would contend with capacity updates |
 | Scheduled job that marks riders offline | Explicit status | Always slightly wrong between runs |
 
@@ -39,11 +39,13 @@ We propose an `UNLOGGED` table with one row per rider, updated in place, separat
 
 - Planned: a rider whose last ping is 61 seconds old is never offered an order.
 - Planned: an older ping arriving late does not replace a newer one.
+- Measured: with these settings every ping left all indexes untouched and the table did not grow (BENCH-0001).
 
 # Open questions
 
-- Whether pings carry a client timestamp, or arrival order decides.
+None.
 
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-24: question of the clock answered by the owner. Reasons against PostGIS corrected after measuring it. Not approved yet.
