@@ -2,7 +2,7 @@
 id: BENCH-0001
 title: Nearest rider search with plain numbers and with PostGIS
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: PostGIS finds the nearest rider 4 to 10 times faster, plain numbers make pings cheaper and the table never grows. At our load both are far within the target, so speed does not decide.
 code: [scripts/benchmarks/nearest-rider.sh]
@@ -95,3 +95,4 @@ Both are hundreds of times faster than the target of 1 second, so **speed does n
 
 - 2026-12-24: measured.
 - 2026-12-24: the query of the application added, later again with free places and the lock.
+- 2026-12-24: approved by the owner.

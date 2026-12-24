@@ -2,7 +2,7 @@
 id: RUN-0001
 title: Local PostgreSQL 19 and demo users for development
 type: runbook
-status: draft
+status: approved
 visibility: public
 summary: Start, stop, inspect and reset the development database container, and fill it with demo users and orders.
 code: [docker-compose.yml, docker/postgres/init/01-extensions.sql, .env.example, scripts/seed.sh]
@@ -75,3 +75,4 @@ The init script in `docker/postgres/init` only adds `pg_stat_statements` for the
 - 2026-12-23: demo users added.
 - 2026-12-23: demo orders added.
 - 2026-12-24: a paid demo order added.
+- 2026-12-24: approved by the owner.

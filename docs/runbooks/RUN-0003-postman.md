@@ -2,7 +2,7 @@
 id: RUN-0003
 title: Trying the API with Postman
 type: runbook
-status: draft
+status: approved
 visibility: public
 summary: Import the Postman collections, log in as each role, and run all requests from the command line.
 code: [postman, scripts/run-postman.sh]
@@ -54,3 +54,4 @@ Needs the running application and the demo users of RUN-0001.
 - 2026-12-24: rider locations added.
 - 2026-12-24: offers added; one story now goes from the order to the door.
 - 2026-12-24: live tracking added; the story ends with the live view.
+- 2026-12-24: approved by the owner.

@@ -48,17 +48,17 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 
 | Document | Status |
 |---|---|
-| [RUN-0001: Local PostgreSQL 19 and demo users for development](runbooks/RUN-0001-local-postgresql.md) | draft |
-| [RUN-0002: Formatting, linting and Git hooks](runbooks/RUN-0002-development-checks.md) | draft |
-| [RUN-0003: Trying the API with Postman](runbooks/RUN-0003-postman.md) | draft |
+| [RUN-0001: Local PostgreSQL 19 and demo users for development](runbooks/RUN-0001-local-postgresql.md) | approved |
+| [RUN-0002: Formatting, linting and Git hooks](runbooks/RUN-0002-development-checks.md) | approved |
+| [RUN-0003: Trying the API with Postman](runbooks/RUN-0003-postman.md) | approved |
 
 ## Benchmarks
 
 | Document | Status |
 |---|---|
-| [BENCH-0001: Nearest rider search with plain numbers and with PostGIS](benchmarks/BENCH-0001-nearest-rider-search.md) | draft |
-| [BENCH-0002: Can hexagon steps replace a real distance?](benchmarks/BENCH-0002-hexagon-steps-as-distance.md) | draft |
-| [BENCH-0003: Rider pings through the whole application](benchmarks/BENCH-0003-rider-pings-over-http.md) | draft |
-| [BENCH-0004: Dispatch under load](benchmarks/BENCH-0004-dispatch-under-load.md) | draft |
-| [BENCH-0005: A request that gets no database connection](benchmarks/BENCH-0005-no-free-connection.md) | draft |
-| [BENCH-0006: Live tracking with many open streams](benchmarks/BENCH-0006-live-tracking.md) | draft |
+| [BENCH-0001: Nearest rider search with plain numbers and with PostGIS](benchmarks/BENCH-0001-nearest-rider-search.md) | approved |
+| [BENCH-0002: Can hexagon steps replace a real distance?](benchmarks/BENCH-0002-hexagon-steps-as-distance.md) | approved |
+| [BENCH-0003: Rider pings through the whole application](benchmarks/BENCH-0003-rider-pings-over-http.md) | approved |
+| [BENCH-0004: Dispatch under load](benchmarks/BENCH-0004-dispatch-under-load.md) | approved |
+| [BENCH-0005: A request that gets no database connection](benchmarks/BENCH-0005-no-free-connection.md) | approved |
+| [BENCH-0006: Live tracking with many open streams](benchmarks/BENCH-0006-live-tracking.md) | approved |

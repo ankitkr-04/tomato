@@ -2,7 +2,7 @@
 id: RUN-0002
 title: Formatting, linting and Git hooks
 type: runbook
-status: draft
+status: approved
 visibility: public
 summary: Which checks run before a commit and before a push, how to enable them, and why these tools were chosen.
 code: [.githooks, build.gradle, gradle.properties]
@@ -61,3 +61,4 @@ Both hooks check a copy of the staged or pushed files in `.git/checked-tree`, no
 
 - 2026-12-23: drafted. Not approved.
 - 2026-12-23: corrected: the push hook tests the newest commit of a branch, not every commit in it.
+- 2026-12-24: approved by the owner.

@@ -2,7 +2,7 @@
 id: BENCH-0006
 title: Live tracking with many open streams
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: Events arrive 1.0 second after a ping at the 95th percentile, with 300 streams and with 2,000. A stream costs 55 to 100 KB of heap, more than expected. Reading once a second stays.
 code: [scripts/benchmarks/tracking.sh, scripts/benchmarks/tracking.py, src/main/java/com/indiaai/tomato/tracking]
@@ -88,3 +88,4 @@ The 95th percentile is 1.0 second and hardly grows from 300 to 2,000 streams, fa
 # History
 
 - 2026-12-24: expectation written, measured, plan of the slower query checked, one minute with 300 streams added.
+- 2026-12-24: approved by the owner.

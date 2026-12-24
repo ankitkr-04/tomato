@@ -2,7 +2,7 @@
 id: BENCH-0002
 title: Can hexagon steps replace a real distance?
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: No. With H3 cells of 531 m edge, counting steps picked a rider who was not the nearest in 83.5 % of searches. A hexagon grid still needs the exact distance at the end.
 code: [scripts/benchmarks/hexagon-distance.py]
@@ -60,3 +60,4 @@ As expected, a step count is not a distance. What is equal in a hexagon grid is 
 # History
 
 - 2026-12-24: measured.
+- 2026-12-24: approved by the owner.

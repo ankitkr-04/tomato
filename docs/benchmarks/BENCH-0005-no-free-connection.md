@@ -2,7 +2,7 @@
 id: BENCH-0005
 title: A request that gets no database connection
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: 15,000 orders in three bursts never caused it. One locked order or a stopped database did, 500 after 30 seconds. With a limit of 3 seconds the caller gets 503 and other requests stay usable.
 code: [scripts/benchmarks/connection-limit.sh, scripts/benchmarks/connection-limit.js, src/main/java/com/indiaai/tomato/common/ApiExceptionHandler.java, src/main/resources/application.yaml]
@@ -78,3 +78,4 @@ Load alone does not cause it, an outage or a stuck lock does. So a request waits
 # History
 
 - 2026-12-24: expectation written, measured, changed, measured again.
+- 2026-12-24: approved by the owner.

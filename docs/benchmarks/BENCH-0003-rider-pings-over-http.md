@@ -2,7 +2,7 @@
 id: BENCH-0003
 title: Rider pings through the whole application
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: On a laptop the endpoint answers 500 pings a second, a whole city, with 95 of 100 under 6 ms and no errors. From about 1,500 a second on, answers become irregular. A freshly started application is slow for its first seconds.
 code: [scripts/benchmarks/rider-pings.sh, scripts/benchmarks/rider-pings.js]
@@ -84,3 +84,4 @@ Measure again together with dispatch, and on the server.
 # History
 
 - 2026-12-24: measured with the code of the commit that adds this document.
+- 2026-12-24: approved by the owner.

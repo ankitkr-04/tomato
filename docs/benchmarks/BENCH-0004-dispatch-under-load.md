@@ -2,7 +2,7 @@
 id: BENCH-0004
 title: Dispatch under load
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: 100 riders and 300 orders in 2 minutes, no rule broken in any run. First offer after 0.11 s, 95 of 100 within 0.20 s. A thousand orders waiting where no rider is delayed new ones by 4.4 s; with waits that double it is 0.5 s.
 code: [scripts/benchmarks/dispatch.sh, scripts/benchmarks/dispatch.js]
@@ -115,3 +115,4 @@ No rule was broken: all seven checks 0 in each round, 1,802 orders.
 
 - 2026-12-24: expectation written, then measured.
 - 2026-12-24: second run with waits that double.
+- 2026-12-24: approved by the owner.
