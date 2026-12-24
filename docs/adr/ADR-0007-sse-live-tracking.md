@@ -4,7 +4,7 @@ title: Server-Sent Events for live tracking
 type: adr
 status: proposed
 visibility: public
-summary: Stream order status, rider position and ETA over SSE, with subscribe-then-snapshot and bounded buffers per subscriber.
+summary: Stream order status, rider position and ETA over SSE. One reader fetches the state of all watched orders once a second, so nothing can be missed and no buffer can grow.
 code: []
 tests: []
 related: [ADR-0001, SPEC-0005]
@@ -18,7 +18,7 @@ Customers watch an order live. Data flows only from server to client. A slow cli
 
 # Decision
 
-We propose SSE on `GET /api/orders/{id}/track`. The server registers the subscriber first and then sends a snapshot, so no event falls in between. Each subscriber has a bounded buffer in which a newer position replaces an unsent older one, while status changes are never dropped. Heartbeats detect dead connections, and shutdown closes streams cleanly.
+We propose SSE on `GET /api/orders/{id}/track`. Once a second one query reads the state of all orders that somebody watches, and each stream sends what is newer than its last event. So nothing can fall between loading the state and joining the stream, and no stream needs a buffer. A client that does not read is disconnected. Heartbeats detect dead connections, and shutdown closes streams cleanly. Details in SPEC-0005.
 
 # Alternatives considered
 
@@ -26,16 +26,18 @@ We propose SSE on `GET /api/orders/{id}/track`. The server registers the subscri
 |---|---|---|
 | WebSocket | Two-way | Not needed; more protocol and authentication handling |
 | Client polling | Simplest | Not realtime |
+| SSE, with every change pushed by the code that makes it | About half a second faster | Needs a subscription before the snapshot, a buffer for each stream and a call in every place that changes something. This was the first version of this proposal |
 
 # Consequences
 
 - Works with plain HTTP tools and reconnects natively in browsers.
-- Subscribers live in one process. Several application instances would need a shared notification channel.
+- A change arrives after half a second on average, at most about one second. Positions come only every five seconds.
+- Streams live in one process, but each process reads the state itself, so several instances would work without a shared channel.
 - The reverse proxy must not buffer the stream.
 
 # Enforcement and verification
 
-- Planned: an event published between subscribe and snapshot is delivered.
+- Planned: a status change while the stream opens is delivered.
 - Planned: a subscriber that stops reading does not delay others or grow memory without limit.
 
 # Open questions
@@ -46,3 +48,4 @@ None. Browsers cannot send the header with `EventSource`; they use `fetch`. A ti
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: the owner agreed to use only the `Authorization` header. Not approved yet.
+- 2026-12-24: reading once a second instead of pushing proposed, with SPEC-0005. Not approved yet.
