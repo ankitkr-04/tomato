@@ -200,3 +200,4 @@ None.
 - 2026-12-23: contract and test plan approved by the owner, with the reason, the refund mark and DELIVERY_FAILED added (ADR-0013).
 - 2026-12-23: implemented. Test 13 uses the real limit of 3 seconds.
 - 2026-12-23: wording of test 10 corrected: it named 409 for both orders, but by the approved table a restaurant that cancels after READY gets 403. The contract is unchanged.
+- 2026-12-24: the internal payment step (test 9) is now `OrderPayments` and is tested through the webhook of SPEC-0006. The contract is unchanged.

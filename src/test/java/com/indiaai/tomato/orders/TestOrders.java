@@ -10,17 +10,17 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /** One customer, restaurant, rider and admin, and orders between them in any status. */
-class TestOrders {
+public class TestOrders {
 
-    final User customer;
-    final User restaurant;
-    final User rider;
-    final User admin;
+    public final User customer;
+    public final User restaurant;
+    public final User rider;
+    public final User admin;
 
     private final RestTestClient client;
     private final JdbcClient jdbc;
 
-    TestOrders(RestTestClient client, JdbcClient jdbc, TestUsers users) {
+    public TestOrders(RestTestClient client, JdbcClient jdbc, TestUsers users) {
         this.client = client;
         this.jdbc = jdbc;
         customer = users.createComplete(Role.CUSTOMER);
@@ -30,7 +30,7 @@ class TestOrders {
     }
 
     /** Walks the legal path in SQL. From READY on the order has its rider. */
-    UUID orderWith(OrderStatus status) {
+    public UUID orderWith(OrderStatus status) {
         UUID id =
                 jdbc.sql(
                                 """
@@ -71,15 +71,15 @@ class TestOrders {
         return id;
     }
 
-    RestTestClient.ResponseSpec changeStatus(User caller, UUID order, String fields) {
+    public RestTestClient.ResponseSpec changeStatus(User caller, UUID order, String fields) {
         return post("/api/orders/" + order + "/status", caller, null, fields);
     }
 
-    RestTestClient.ResponseSpec create(User caller, String key, String fields) {
+    public RestTestClient.ResponseSpec create(User caller, String key, String fields) {
         return post("/api/orders", caller, key, fields);
     }
 
-    RestTestClient.ResponseSpec get(User caller, UUID order) {
+    public RestTestClient.ResponseSpec get(User caller, UUID order) {
         return client.get()
                 .uri("/api/orders/" + order)
                 .header("Authorization", "Bearer " + caller.token())
@@ -97,11 +97,11 @@ class TestOrders {
                 .exchange();
     }
 
-    static int statusOf(RestTestClient.ResponseSpec response) {
+    public static int statusOf(RestTestClient.ResponseSpec response) {
         return response.returnResult().getStatus().value();
     }
 
-    String status(UUID order) {
+    public String status(UUID order) {
         return jdbc.sql("SELECT status FROM orders WHERE id = :id")
                 .param("id", order)
                 .query(String.class)
@@ -109,7 +109,7 @@ class TestOrders {
     }
 
     /** Each event as "from>to by actor", oldest first. */
-    List<String> events(UUID order) {
+    public List<String> events(UUID order) {
         return jdbc.sql(
                         """
                         SELECT concat(from_status, '>', to_status, ' by ', coalesce(actor_id::text, 'system'))

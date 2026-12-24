@@ -28,11 +28,14 @@ class SecurityConfig {
     // depend on it.
     private static final String EVALUATION_HOOK = "/api/eval/actors";
     private static final String ORDERS = "/api/orders";
+    private static final String PAYMENT_WEBHOOK = "/api/payments/webhook";
 
     @Bean
     PublicRoutes publicRoutes(@Value("${tomato.evaluation.enabled}") boolean evaluationEnabled) {
         List<Route> routes = new ArrayList<>();
         routes.add(new Route(HttpMethod.POST, AuthController.LOGIN_PATH));
+        // Signed by the provider instead, see SPEC-0006.
+        routes.add(new Route(HttpMethod.POST, PAYMENT_WEBHOOK));
         routes.add(new Route(HttpMethod.GET, "/actuator/health"));
         routes.add(new Route(HttpMethod.GET, "/docs"));
         routes.add(new Route(HttpMethod.GET, "/swagger-ui/**"));

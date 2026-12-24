@@ -18,7 +18,10 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 /** Runs without a profile, like the server, so it also proves that the hook is off by default. */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "tomato.auth.jwt-secret=" + ApiTest.SECRET)
+        properties = {
+            "tomato.auth.jwt-secret=" + ApiTest.SECRET,
+            "tomato.payments.webhook-secret=" + ApiTest.WEBHOOK_SECRET
+        })
 @AutoConfigureRestTestClient
 @Import({TestDatabase.class, TestUsers.class})
 class ActorHookDisabledTests {

@@ -128,6 +128,16 @@ class OrderRepository {
                 .single();
     }
 
+    void markRefundDue(UUID id) {
+        jdbc.sql(
+                        """
+                        UPDATE orders SET refund_due = true, updated_at = clock_timestamp()
+                        WHERE id = :id AND status = 'CANCELLED'
+                        """)
+                .param("id", id)
+                .update();
+    }
+
     void insertEvent(UUID orderId, OrderStatus fromOrNull, OrderStatus to, UUID actorOrNull) {
         jdbc.sql(
                         """

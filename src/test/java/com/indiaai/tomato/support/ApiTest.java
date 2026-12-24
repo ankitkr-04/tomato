@@ -18,8 +18,9 @@ import org.springframework.test.context.ActiveProfiles;
 @Import({TestDatabase.class, TestUsers.class})
 public @interface ApiTest {
 
-    // The values of application-test.yaml, for tests that sign tokens or log in themselves.
+    // The values of application-test.yaml, for tests that sign something or log in themselves.
     String SECRET = "test-secret-with-more-than-32-bytes";
+    String WEBHOOK_SECRET = "test-webhook-secret";
     String ADMIN = "root.admin";
     String ADMIN_PASSWORD = "correct horse battery";
 }

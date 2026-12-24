@@ -12,8 +12,8 @@ In development. Nothing is deployed yet.
 | Evaluation hook that creates test actors | Done |
 | API page, Postman collection, demo users | Done, grows with each part |
 | Orders: creation without duplicates, status changes, cancellation | Done |
-| Payment webhook | Next |
-| Rider locations | Pending |
+| Payment webhook: signed events, each applied once | Done |
+| Rider locations | Next |
 | Dispatch: offers to nearby riders | Pending |
 | Live tracking with arrival time | Pending |
 | AI support | Pending |
@@ -29,7 +29,7 @@ Needs JDK 27 and Docker with Compose.
 cp .env.example .env
 ```
 
-In `.env`, set `TOMATO_DB_PASSWORD`, and set `TOMATO_JWT_SECRET` to the output of `openssl rand -base64 48`. Then:
+In `.env`, set `TOMATO_DB_PASSWORD`, set `TOMATO_JWT_SECRET` to the output of `openssl rand -base64 48`, and choose a `TOMATO_PAYMENT_WEBHOOK_SECRET`. Then:
 
 ```sh
 docker compose up -d --wait
@@ -42,7 +42,7 @@ docker compose up -d --wait
 ## Try it
 
 - [Demo users for each role](docs/runbooks/RUN-0001-local-postgresql.md#demo-users), created by `scripts/seed.sh`
-- [Postman collection](docs/runbooks/RUN-0003-postman.md) with every endpoint
+- [Postman collections](docs/runbooks/RUN-0003-postman.md) with every endpoint and a few whole stories
 - `POST /api/eval/actors` returns test actors with tokens. It exists only with `TOMATO_EVAL_ENABLED=true`
 
 ## Test it

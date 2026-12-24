@@ -89,22 +89,6 @@ class OrderService {
         });
     }
 
-    /**
-     * Accepts a paid order. False when it is no longer PLACED. Joins the transaction of the caller,
-     * so that the payment and the order change together.
-     */
-    boolean acceptPaid(UUID id) {
-        return transaction.execute(_ -> {
-            Order order = orders.lock(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
-            if (order.status() != OrderStatus.PLACED) {
-                return false;
-            }
-            orders.updateStatus(id, OrderStatus.PLACED, OrderStatus.ACCEPTED, null, false);
-            orders.insertEvent(id, OrderStatus.PLACED, OrderStatus.ACCEPTED, null);
-            return true;
-        });
-    }
-
     /** Whether the change is possible comes before who asks, see SPEC-0002. */
     private static void checkAllowed(Caller caller, Order order, OrderStatus to) {
         if (!OrderTransitions.isLegal(order.status(), to)

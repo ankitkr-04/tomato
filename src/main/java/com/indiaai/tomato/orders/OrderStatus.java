@@ -1,7 +1,7 @@
 package com.indiaai.tomato.orders;
 
 /** See DOM-0001. */
-enum OrderStatus {
+public enum OrderStatus {
     PLACED,
     ACCEPTED,
     READY,

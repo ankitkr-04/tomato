@@ -37,7 +37,6 @@ class OrderStatusTests {
     @Autowired private JdbcClient jdbc;
     @Autowired private TestUsers users;
     @Autowired private DataSource dataSource;
-    @Autowired private OrderService service;
 
     private TestOrders orders;
 
@@ -177,19 +176,6 @@ class OrderStatusTests {
         expectCode(
                 orders.changeStatus(orders.admin, order, "'status': 'PICKED_UP'"),
                 "ILLEGAL_TRANSITION");
-    }
-
-    @Test
-    void paymentAcceptsAPlacedOrderOnce() {
-        UUID order = orders.orderWith(OrderStatus.PLACED);
-        assertThat(service.acceptPaid(order)).isTrue();
-        assertThat(service.acceptPaid(order)).isFalse();
-        assertThat(orders.status(order)).isEqualTo("ACCEPTED");
-        assertThat(orders.events(order)).containsExactly("PLACED>ACCEPTED by system");
-
-        UUID cancelled = orders.orderWith(OrderStatus.CANCELLED);
-        assertThat(service.acceptPaid(cancelled)).isFalse();
-        assertThat(orders.status(cancelled)).isEqualTo("CANCELLED");
     }
 
     @Test

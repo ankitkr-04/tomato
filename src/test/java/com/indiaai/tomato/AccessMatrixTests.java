@@ -45,6 +45,9 @@ class AccessMatrixTests {
                     "GET /docs",
                     "GET /v3/api-docs");
 
+    /** Open for everyone, but useless without a signature. {@code PaymentTests} has the details. */
+    private static final String SIGNED = "POST /api/payments/webhook";
+
     /** Other registrations of springdoc, and the error page that only forwarded failures reach. */
     private static final Set<String> NOT_ENDPOINTS =
             Set.of("ANY /error", "GET /v3/api-docs.yaml", "GET /v3/api-docs/swagger-config");
@@ -71,6 +74,7 @@ class AccessMatrixTests {
 
         Set<String> listed = new TreeSet<>(PROTECTED.keySet());
         listed.addAll(OPEN);
+        listed.add(SIGNED);
         listed.addAll(NOT_ENDPOINTS);
         assertThat(registered).isEqualTo(listed);
     }
