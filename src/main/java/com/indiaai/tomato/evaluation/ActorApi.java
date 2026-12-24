@@ -11,8 +11,9 @@ interface ActorApi {
             summary = "Create test riders, restaurants and customers with tokens",
             description =
                     """
-                    Every call creates new actors. Missing counts mean 0, a missing `rider_capacity` means 2. Restaurants and \
-                    customers are placed within 2 km of `near`.\
+                    Every call creates new actors. Missing counts mean 0, a missing `rider_capacity` means 2. Everyone is \
+                    placed within 2 km of `near`. For riders this counts as the first ping, so they are online for 60 \
+                    seconds.\
                     """)
     ActorController.ActorsResponse create(ActorController.ActorsRequest request);
 }

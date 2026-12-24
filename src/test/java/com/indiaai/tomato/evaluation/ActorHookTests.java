@@ -2,9 +2,11 @@ package com.indiaai.tomato.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.indiaai.tomato.common.GeoPoint;
 import com.indiaai.tomato.evaluation.ActorController.Actor;
 import com.indiaai.tomato.evaluation.ActorController.ActorsResponse;
 import com.indiaai.tomato.evaluation.ActorController.RiderActor;
+import com.indiaai.tomato.riders.LocationStore;
 import com.indiaai.tomato.support.ApiTest;
 import com.indiaai.tomato.support.BrokenTable;
 import java.util.ArrayList;
@@ -31,6 +33,7 @@ class ActorHookTests {
 
     @Autowired private RestTestClient client;
     @Autowired private JdbcClient jdbc;
+    @Autowired private LocationStore locations;
 
     @Test
     void answersInExactlyTheShapeOfTheBrief() {
@@ -129,12 +132,31 @@ class ActorHookTests {
     }
 
     @Test
-    void failureHalfwayCreatesNoActors() {
-        int before = accounts();
-        try (BrokenTable _ = new BrokenTable(jdbc, "customers")) {
+    void newRidersAreOnlineWithinTwoKilometres() {
+        GeoPoint centre = new GeoPoint(-33.8688, 151.2093);
+        ActorsResponse actors =
+                create("{\"riders\": 200, \"near\": {\"lat\": -33.8688, \"lng\": 151.2093}}");
+
+        List<LocationStore.NearbyRider> online = locations.findNearestOnline(centre, 2005, 1000);
+
+        assertThat(online)
+                .extracting(LocationStore.NearbyRider::riderId)
+                .containsExactlyInAnyOrderElementsOf(
+                        actors.riders().stream().map(RiderActor::id).toList());
+        assertThat(online).anyMatch(rider -> rider.metres() > 1000);
+    }
+
+    /** Riders and their positions are written before the customers. */
+    @ParameterizedTest
+    @ValueSource(strings = {"rider_locations", "customers"})
+    void failureHalfwayCreatesNoActors(String broken) {
+        int accountsBefore = accounts();
+        int positionsBefore = positions();
+        try (BrokenTable _ = new BrokenTable(jdbc, broken)) {
             post(BRIEF_REQUEST).expectStatus().isEqualTo(500);
         }
-        assertThat(accounts()).isEqualTo(before);
+        assertThat(accounts()).isEqualTo(accountsBefore);
+        assertThat(positions()).isEqualTo(positionsBefore);
     }
 
     private void expectOwner(String token, UUID id, String role) {
@@ -161,6 +183,10 @@ class ActorHookTests {
                 .param("ids", actors.stream().map(Actor::id).toList())
                 .query(Double.class)
                 .list();
+    }
+
+    private int positions() {
+        return jdbc.sql("SELECT count(*) FROM rider_locations").query(Integer.class).single();
     }
 
     private int accounts() {

@@ -2,6 +2,7 @@ package com.indiaai.tomato.evaluation;
 
 import com.indiaai.tomato.auth.AccountRepository;
 import com.indiaai.tomato.auth.TokenService;
+import com.indiaai.tomato.riders.LocationStore;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -29,9 +30,10 @@ class EvaluationConfig {
     @Bean
     ActorService actorService(
             AccountRepository accounts,
+            LocationStore locations,
             TokenService tokens,
             TransactionTemplate transaction,
             EvaluationProperties properties) {
-        return new ActorService(accounts, tokens, transaction, properties);
+        return new ActorService(accounts, locations, tokens, transaction, properties);
     }
 }

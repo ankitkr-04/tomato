@@ -9,9 +9,12 @@ import com.indiaai.tomato.evaluation.ActorController.Actor;
 import com.indiaai.tomato.evaluation.ActorController.ActorsRequest;
 import com.indiaai.tomato.evaluation.ActorController.ActorsResponse;
 import com.indiaai.tomato.evaluation.ActorController.RiderActor;
+import com.indiaai.tomato.riders.LocationStore;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,16 +27,19 @@ class ActorService {
     private record Ids(List<UUID> riders, List<UUID> restaurants, List<UUID> customers) {}
 
     private final AccountRepository accounts;
+    private final LocationStore locations;
     private final TokenService tokens;
     private final TransactionTemplate transaction;
     private final EvaluationProperties properties;
 
     ActorService(
             AccountRepository accounts,
+            LocationStore locations,
             TokenService tokens,
             TransactionTemplate transaction,
             EvaluationProperties properties) {
         this.accounts = accounts;
+        this.locations = locations;
         this.tokens = tokens;
         this.transaction = transaction;
         this.properties = properties;
@@ -47,11 +53,19 @@ class ActorService {
         List<GeoPoint> customers = scatter(request.customers(), centre);
 
         Ids ids =
-                transaction.execute(status ->
-                        new Ids(
-                                accounts.insertRiders(orZero(request.riders()), capacity),
-                                accounts.insertRestaurants(restaurants),
-                                accounts.insertCustomers(customers)));
+                transaction.execute(_ -> {
+                    List<UUID> riders = accounts.insertRiders(orZero(request.riders()), capacity);
+                    locations.storeFirst(
+                            riders.stream()
+                                    .collect(
+                                            Collectors.toMap(
+                                                    Function.identity(),
+                                                    _ -> randomPoint(centre))));
+                    return new Ids(
+                            riders,
+                            accounts.insertRestaurants(restaurants),
+                            accounts.insertCustomers(customers));
+                });
 
         log.info(
                 "Created {} riders, {} restaurants and {} customers for evaluation",
@@ -71,10 +85,11 @@ class ActorService {
     }
 
     private List<GeoPoint> scatter(Integer count, GeoPoint centre) {
-        return Stream.generate(() ->
-                        centre.randomNearby(properties.spreadKm(), ThreadLocalRandom.current()))
-                .limit(orZero(count))
-                .toList();
+        return Stream.generate(() -> randomPoint(centre)).limit(orZero(count)).toList();
+    }
+
+    private GeoPoint randomPoint(GeoPoint centre) {
+        return centre.randomNearby(properties.spreadKm(), ThreadLocalRandom.current());
     }
 
     private String token(UUID id, Role role) {

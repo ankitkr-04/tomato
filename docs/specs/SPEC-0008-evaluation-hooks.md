@@ -38,8 +38,8 @@ The brief does not state a status code for the hook. 200 is our choice.
 # Postconditions and state transitions
 
 - All actors exist and their tokens work at once. Tokens are the same as from a login (SPEC-0001).
-- Restaurants and customers get a random position within 2 km of `near` (configurable), so that distances and arrival times are realistic.
-- Riders get a position in the same way when rider locations exist (SPEC-0003). That position counts as their first ping, so they are online for 60 seconds.
+- Riders, restaurants and customers get a random position within 2 km of `near` (configurable), so that distances and arrival times are realistic.
+- The position of a rider counts as the first ping (SPEC-0003), so new riders are online for 60 seconds.
 - All three lists are always present, empty if nothing was requested.
 
 # Invariants
@@ -80,7 +80,7 @@ Over HTTP on PostgreSQL 19:
 2. 100 riders, 50 restaurants and 300 customers in one call; all IDs differ.
 3. Every returned token works on `GET /api/me` and shows the right ID and role; none can create accounts.
 4. Omitted fields get the defaults. Counts of -1 and 1001, and a capacity of 0 and 11, give 400 and create nothing.
-5. Stored positions are within 2 km of `near`.
+5. Stored positions are within 2 km of `near`, and new riders are online at once.
 6. A failure in the middle of the inserts leaves no actor behind.
 7. With the setting absent: 401 without a token and 404 with one, the same bodies as for an unknown route.
 
@@ -97,3 +97,4 @@ None.
 - 2026-12-23: implemented.
 - 2026-12-24: the payment webhook exists (SPEC-0006).
 - 2026-12-24: the owner agreed that the position of a new rider counts as the first ping. Built with SPEC-0003.
+- 2026-12-24: new riders have a position, as agreed (SPEC-0003).
