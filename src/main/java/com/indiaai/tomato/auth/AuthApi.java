@@ -1,5 +1,7 @@
 package com.indiaai.tomato.auth;
 
+import com.indiaai.tomato.common.ErrorCode;
+import com.indiaai.tomato.common.Refusals;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -12,6 +14,7 @@ interface AuthApi {
             description =
                     "Returns a token that is valid for 24 hours. "
                             + "Send it as `Authorization: Bearer <token>`.")
+    @Refusals(ErrorCode.INVALID_CREDENTIALS)
     AuthController.LoginResponse login(AuthController.LoginRequest request);
 
     @Operation(summary = "Show who the token belongs to")

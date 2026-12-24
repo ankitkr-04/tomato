@@ -185,7 +185,7 @@ They run over HTTP against the full application on PostgreSQL 19, unless marked 
 7. **Same username at the same moment:** a second connection holds an uncommitted account with that username, the request is seen waiting on it, the first commits, the request gets 409, and one account exists.
 8. **All or nothing:** a failure while inserting the rider row leaves no account behind.
 9. **Startup** (*unit*): refused with a missing or short secret, or with half of the admin settings. The admin is created once over two starts.
-10. **Documentation and health:** `/docs` opens without a token and describes the bearer token; health shows no details; other management endpoints are not reachable.
+10. **Documentation and health:** `/docs` opens without a token and describes the bearer token. For every endpoint it lists exactly the possible answers, compared with a list written by hand; a new endpoint fails until it is added. 405, 406, 413, 415 and 500 are named once for all; health shows no details; other management endpoints are not reachable.
 11. **No free connection:** all connections of the pool are taken. A request with a transaction and one without get 503 `BUSY` with `Retry-After` long before 30 seconds, and work again afterwards.
 
 # Open questions
@@ -201,3 +201,4 @@ None for M1.
 - 2026-12-23: implemented.
 - 2026-12-23: `BUSY` also covers a row that is locked for too long, approved with SPEC-0002.
 - 2026-12-24: `BUSY` also covers a request that gets no database connection within 3 seconds, before that 500 after 30 seconds. Asked for by the owner after BENCH-0005; test 11 added.
+- 2026-12-24: the API page lists all answers of each endpoint, such as 201 and 409; before, only the shared ones. Test 10 extended. The answers themselves are unchanged.

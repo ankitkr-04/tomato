@@ -1,5 +1,7 @@
 package com.indiaai.tomato.payments;
 
+import com.indiaai.tomato.common.ErrorCode;
+import com.indiaai.tomato.common.Refusals;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -28,6 +30,13 @@ interface PaymentApi {
                     to another order (409 `EVENT_ID_REUSED`), an unknown order (404), and an amount that is not the total \
                     of the order (422 `AMOUNT_MISMATCH`).\
                     """)
+    @Refusals({
+        ErrorCode.INVALID_SIGNATURE,
+        ErrorCode.NOT_FOUND,
+        ErrorCode.EVENT_REPLAYED,
+        ErrorCode.EVENT_ID_REUSED,
+        ErrorCode.AMOUNT_MISMATCH
+    })
     PaymentController.Answer receive(
             @Parameter(required = true) String signature,
             @RequestBody(

@@ -1,6 +1,8 @@
 package com.indiaai.tomato.riders;
 
 import com.indiaai.tomato.auth.Caller;
+import com.indiaai.tomato.common.ErrorCode;
+import com.indiaai.tomato.common.Refusals;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
@@ -23,6 +25,7 @@ interface RiderLocationApi {
                     `result` in the answer is `STORED`, or `OUTDATED` when we already have a newer position; nothing \
                     changes then.\
                     """)
+    @Refusals(ErrorCode.FORBIDDEN)
     RiderLocationController.Answer ping(
             Caller caller, UUID id, RiderLocationController.PingRequest request);
 }

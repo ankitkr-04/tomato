@@ -13,17 +13,24 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import java.util.Arrays;
+import java.util.List;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import tools.jackson.databind.PropertyNamingStrategies;
 
 /**
- * Adds what all endpoints share, so that controllers carry no documentation annotations: the bearer
- * token and the common error responses.
+ * Adds the bearer token and the error responses, so that controllers carry no documentation
+ * annotations.
  */
 @Configuration(proxyBeanMethods = false)
 class OpenApiConfig {
@@ -38,7 +45,8 @@ class OpenApiConfig {
                                 .title("Tomato Live")
                                 .version("v1")
                                 .description(
-                                        "Order dispatch and live tracking. Every error has the Problem format."))
+                                        "Order dispatch and live tracking. Every error has the Problem format. Not listed for each endpoint:"
+                                                + " 405, 406, 413, 415 and 500."))
                 .components(
                         new Components()
                                 .addSecuritySchemes(
@@ -63,6 +71,25 @@ class OpenApiConfig {
     }
 
     @Bean
+    OperationCustomizer ownRefusals() {
+        return (operation, method) -> {
+            Refusals refusals = method.getMethodAnnotation(Refusals.class);
+            if (refusals != null) {
+                Arrays.stream(refusals.value())
+                        .collect(Collectors.groupingBy(ErrorCode::status))
+                        .forEach((status, codes) -> addError(operation, status, textOf(codes)));
+            }
+            return operation;
+        };
+    }
+
+    private static String textOf(List<ErrorCode> codes) {
+        return codes.stream()
+                .map(code -> "`" + code + "`: " + code.detail())
+                .collect(Collectors.joining(" "));
+    }
+
+    @Bean
     OpenApiCustomizer sharedResponses(PublicRoutes publicRoutes) {
         return api -> {
             ModelConverters.getInstance()
@@ -81,28 +108,40 @@ class OpenApiConfig {
     }
 
     private static void describe(Operation operation, boolean isPublic) {
-        if (operation.getRequestBody() != null) {
+        if (takesInput(operation)) {
             addError(
                     operation,
-                    ErrorCode.VALIDATION_FAILED,
-                    "The body is malformed or breaks a rule");
+                    HttpStatus.BAD_REQUEST,
+                    "The body or an ID is malformed or breaks a rule");
+            addError(
+                    operation,
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Busy. Nothing was changed, repeat after the seconds in `Retry-After`");
         }
         if (!isPublic) {
             operation.addSecurityItem(new SecurityRequirement().addList(BEARER));
             addError(
-                    operation,
-                    ErrorCode.UNAUTHENTICATED,
-                    "The token is missing, invalid or expired");
-            addError(operation, ErrorCode.FORBIDDEN, "The caller's role may not do this");
+                    operation, HttpStatus.UNAUTHORIZED, "The token is missing, invalid or expired");
         }
+        ApiResponses sorted = new ApiResponses();
+        new TreeMap<>(operation.getResponses()).forEach(sorted::addApiResponse);
+        operation.setResponses(sorted);
     }
 
-    private static void addError(Operation operation, ErrorCode code, String description) {
+    /** Endpoints without input answer from the token alone and never ask the database. */
+    private static boolean takesInput(Operation operation) {
+        return operation.getRequestBody() != null
+                || (operation.getParameters() != null
+                        && operation.getParameters().stream()
+                                .anyMatch(parameter -> "path".equals(parameter.getIn())));
+    }
+
+    private static void addError(Operation operation, HttpStatus status, String description) {
         Schema<?> problem = new Schema<>().$ref("#/components/schemas/Problem");
         operation
                 .getResponses()
                 .addApiResponse(
-                        String.valueOf(code.status().value()),
+                        String.valueOf(status.value()),
                         new ApiResponse()
                                 .description(description)
                                 .content(

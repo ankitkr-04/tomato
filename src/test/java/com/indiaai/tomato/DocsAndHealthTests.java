@@ -1,10 +1,16 @@
 package com.indiaai.tomato;
 
+import static java.util.Map.entry;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.indiaai.tomato.support.ApiTest;
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.JsonNode;
 
 @ApiTest
 class DocsAndHealthTests {
@@ -43,6 +49,60 @@ class DocsAndHealthTests {
                 .exists()
                 .jsonPath("$.components.schemas.ActorsRequest.properties.rider_capacity")
                 .exists();
+    }
+
+    /** Written by hand from the specifications. A new endpoint fails until it is added here. */
+    @Test
+    void descriptionListsEveryStatusOfEveryEndpoint() {
+        Map<String, String> expected =
+                Map.ofEntries(
+                        entry("post /api/auth/login", "200 400 401 503"),
+                        entry("get /api/me", "200 401"),
+                        entry("post /api/users", "201 400 401 403 409 503"),
+                        entry("post /api/eval/actors", "200 400 503"),
+                        entry("post /api/orders", "200 201 400 401 403 422 503"),
+                        entry("get /api/orders/{id}", "200 400 401 404 503"),
+                        entry("post /api/orders/{id}/status", "200 400 401 403 404 409 503"),
+                        entry("post /api/payments/webhook", "200 400 401 404 409 422 503"),
+                        entry("post /api/riders/{id}/location", "200 400 401 403 503"),
+                        entry("get /api/riders/{id}/offers", "200 400 401 403 503"),
+                        entry(
+                                "post /api/riders/{id}/offers/{offerId}/accept",
+                                "200 400 401 403 404 409 503"));
+
+        Map<String, String> described = new HashMap<>();
+        readDescription()
+                .path("paths")
+                .forEachEntry((path, methods) ->
+                        methods.forEachEntry((method, operation) ->
+                                described.put(
+                                        method + " " + path,
+                                        String.join(
+                                                " ",
+                                                operation.path("responses").propertyNames()))));
+
+        assertThat(described).containsExactlyInAnyOrderEntriesOf(expected);
+    }
+
+    @Test
+    void descriptionNamesTheCodesAndTheBodyOfAnAnswer() {
+        JsonNode paths = readDescription().path("paths");
+        assertThat(
+                        paths.at(
+                                        "/~1api~1riders~1{id}~1offers~1{offerId}~1accept/post/responses/409/description")
+                                .asString())
+                .contains("`OFFER_EXPIRED`", "`OFFER_UNAVAILABLE`");
+        assertThat(paths.at("/~1api~1orders/post/responses/201/content").findValuesAsString("$ref"))
+                .containsExactly("#/components/schemas/Order");
+    }
+
+    private JsonNode readDescription() {
+        return client.get()
+                .uri("/v3/api-docs")
+                .exchange()
+                .expectBody(JsonNode.class)
+                .returnResult()
+                .getResponseBody();
     }
 
     @Test
