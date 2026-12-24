@@ -5,8 +5,8 @@ type: adr
 status: approved
 visibility: public
 summary: Use Spring JdbcClient, records and TransactionTemplate instead of JPA and proxy-based transactions, so that locks and transaction boundaries are visible in code.
-code: [src/main/java/com/indiaai/tomato/auth/AccountRepository.java, src/main/java/com/indiaai/tomato/auth/AccountService.java, src/main/java/com/indiaai/tomato/evaluation/ActorService.java, src/main/java/com/indiaai/tomato/orders/OrderRepository.java, src/main/java/com/indiaai/tomato/orders/OrderService.java, src/main/resources/db/migration/V1__accounts.sql, src/main/resources/db/migration/V2__orders.sql]
-tests: [src/test/java/com/indiaai/tomato/auth/UserCreationTests.java, src/test/java/com/indiaai/tomato/orders]
+code: [src/main/java/com/indiaai/tomato/auth/AccountRepository.java, src/main/java/com/indiaai/tomato/auth/AccountService.java, src/main/java/com/indiaai/tomato/evaluation/ActorService.java, src/main/java/com/indiaai/tomato/orders/OrderRepository.java, src/main/java/com/indiaai/tomato/orders/OrderService.java, src/main/java/com/indiaai/tomato/payments/PaymentRepository.java, src/main/java/com/indiaai/tomato/payments/PaymentService.java, src/main/resources/db/migration/V1__accounts.sql, src/main/resources/db/migration/V2__orders.sql, src/main/resources/db/migration/V3__payments.sql]
+tests: [src/test/java/com/indiaai/tomato/auth/UserCreationTests.java, src/test/java/com/indiaai/tomato/orders, src/test/java/com/indiaai/tomato/payments]
 related: [ADR-0002, ADR-0004, DOM-0003]
 supersedes: []
 superseded_by: []

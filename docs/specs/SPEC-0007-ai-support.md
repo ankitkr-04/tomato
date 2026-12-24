@@ -22,7 +22,7 @@ Answer "where is my order?" and "why is it late?" truthfully, and give operation
 
 **Late** means: past the arrival time that was promised when the order was accepted. Reasons come only from what is recorded; the first that fits is named.
 
-**Flow:** code collects the facts through read-only tools and gives them to the model, one call writes the answer, code checks it. A fixed text built from the same facts is the backup, so the endpoint works without a provider.
+**Flow:** code collects the facts through read-only tools and gives them to the model, one call writes the answer, code checks it. If a fact is missing, the model may ask for one more read-only tool, at most once. A fixed text built from the same facts is the backup, so the endpoint works without a provider.
 
 # Preconditions and validation
 
