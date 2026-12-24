@@ -15,8 +15,8 @@ In development. Nothing is deployed yet.
 | Payment webhook: signed events, each applied once | Done |
 | Rider locations: pings, offline after 60 seconds, search for the nearest rider | Done |
 | Dispatch: offers to the nearest free rider, 30 seconds each | Done |
-| Live tracking with arrival time | Next |
-| AI support | Pending |
+| Live tracking: status, rider and arrival time as server-sent events | Done |
+| AI support | Next |
 | Simulator and public deployment | Pending |
 
 The plan for each part is in the [specifications](docs/README.md#specifications).
@@ -43,6 +43,7 @@ docker compose up -d --wait
 
 - [Demo users for each role](docs/runbooks/RUN-0001-local-postgresql.md#demo-users), created by `scripts/seed.sh`
 - [Postman collections](docs/runbooks/RUN-0003-postman.md) with every endpoint and a few whole stories
+- Follow an order live: `curl -N localhost:8080/api/orders/{id}/track -H "Authorization: Bearer <token>"`, see [SPEC-0005](docs/specs/SPEC-0005-live-tracking.md)
 - `POST /api/eval/actors` returns test actors with tokens. It exists only with `TOMATO_EVAL_ENABLED=true`
 
 ## Test it

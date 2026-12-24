@@ -7,6 +7,9 @@ tomato:
   dispatch:
     # Tests run each step themselves. Workers would do it at a moment that no test controls.
     workers: 0
+  tracking:
+    # Tests start each refresh themselves, for the same reason.
+    refresh-every: 0s
   payments:
     webhook-secret: test-webhook-secret
   evaluation:

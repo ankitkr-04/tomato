@@ -1,6 +1,7 @@
 package com.indiaai.tomato.riders;
 
 import com.indiaai.tomato.common.GeoPoint;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Map;
@@ -15,11 +16,16 @@ public interface LocationStore {
 
     record NearbyRider(UUID riderId, double metres) {}
 
+    record LastPosition(GeoPoint point, Instant receivedAt, boolean online) {}
+
     /** False when the phone recorded this position before the stored one; nothing changes then. */
     boolean store(UUID riderId, GeoPoint position, OffsetDateTime recordedAtOrNull);
 
     /** The first ping of riders who have just been created, in the transaction of the caller. */
     void storeFirst(Map<UUID, GeoPoint> positions);
+
+    /** Riders without a stored position are missing in the answer. */
+    Map<UUID, LastPosition> findLast(Collection<UUID> riderIds);
 
     /**
      * The nearest rider who is online, has a free place and is at most {@code radiusMetres} away in

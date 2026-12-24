@@ -38,6 +38,7 @@ class AccessMatrixTests {
                     "POST /api/orders", EnumSet.of(CUSTOMER),
                     "GET /api/orders/{id}", EnumSet.allOf(Role.class),
                     "POST /api/orders/{id}/status", EnumSet.allOf(Role.class),
+                    "GET /api/orders/{id}/track", EnumSet.of(CUSTOMER, RESTAURANT, ADMIN),
                     "POST /api/riders/{id}/location", EnumSet.of(RIDER),
                     "GET /api/riders/{id}/offers", EnumSet.of(RIDER, ADMIN),
                     "POST /api/riders/{id}/offers/{offerId}/accept", EnumSet.of(RIDER));

@@ -28,6 +28,8 @@ public enum ErrorCode {
             HttpStatus.UNPROCESSABLE_CONTENT,
             "This Idempotency-Key was already used for a different request."),
     AMOUNT_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "The amount is not the total of the order."),
+    TOO_MANY_STREAMS(
+            HttpStatus.TOO_MANY_REQUESTS, "You have too many open streams. Close one first."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side."),
     BUSY(HttpStatus.SERVICE_UNAVAILABLE, "The server is busy. Try again shortly.");
 

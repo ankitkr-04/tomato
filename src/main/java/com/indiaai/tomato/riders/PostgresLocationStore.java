@@ -3,6 +3,7 @@ package com.indiaai.tomato.riders;
 import com.indiaai.tomato.common.GeoPoint;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,6 +64,29 @@ class PostgresLocationStore implements LocationStore {
                 .param("lats", positions.values().stream().mapToDouble(GeoPoint::lat).toArray())
                 .param("lngs", positions.values().stream().mapToDouble(GeoPoint::lng).toArray())
                 .update();
+    }
+
+    @Override
+    public Map<UUID, LastPosition> findLast(Collection<UUID> riderIds) {
+        Map<UUID, LastPosition> found = new HashMap<>();
+        jdbc.sql(
+                        """
+                        SELECT rider_id, lat, lng, received_at,
+                               received_at >= statement_timestamp() - make_interval(secs => :onlineSeconds) AS online
+                        FROM rider_locations
+                        WHERE rider_id = ANY (CAST(:riderIds AS uuid[]))
+                        """)
+                .param("onlineSeconds", onlineSeconds)
+                .param("riderIds", toArray(riderIds))
+                .query(row -> {
+                    found.put(
+                            row.getObject("rider_id", UUID.class),
+                            new LastPosition(
+                                    new GeoPoint(row.getDouble("lat"), row.getDouble("lng")),
+                                    row.getObject("received_at", OffsetDateTime.class).toInstant(),
+                                    row.getBoolean("online")));
+                });
+        return found;
     }
 
     /**

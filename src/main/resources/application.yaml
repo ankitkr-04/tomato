@@ -33,6 +33,13 @@ management:
       exposure:
         include: health
 
+server:
+  tomcat:
+    # Also ends a write to a client that has stopped reading a tracking stream.
+    connection-timeout: 10s
+    # Would otherwise follow the value above and close idle connections sooner than before.
+    keep-alive-timeout: 20s
+
 springdoc:
   swagger-ui:
     path: /docs
@@ -69,6 +76,23 @@ tomato:
       max-delay: 10s
     # For an order whose step failed with an error, so that it does not hold up the others.
     pause-after-error: 5s
+  tracking:
+    # How often the watched orders are read. 0 switches it off, then no stream gets an event.
+    refresh-every: 1s
+    # Proxies cut a connection that is silent for a minute, and only a write finds a dead one.
+    keepalive-every: 15s
+    # For the whole server, then 503.
+    max-streams: 2000
+    # For one account, then 429. The test of the brief has 300 orders, maybe of one customer.
+    max-streams-per-user: 300
+    # Then the client has to connect again, with a valid token.
+    max-duration: 2h
+    # Assumptions for the arrival time: roads are longer than the straight line, city traffic, kitchen.
+    road-factor: 1.4
+    speed-kmh: 20
+    preparation: 15m
+    # Without a new ping, a changed arrival time is sent only when it has moved by this much.
+    resend-arrival-after: 30s
   payments:
     webhook-secret: ${TOMATO_PAYMENT_WEBHOOK_SECRET:}
   evaluation:

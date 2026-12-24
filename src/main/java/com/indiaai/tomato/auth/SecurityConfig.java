@@ -28,6 +28,7 @@ class SecurityConfig {
     // depend on it.
     private static final String EVALUATION_HOOK = "/api/eval/actors";
     private static final String ORDERS = "/api/orders";
+    private static final String TRACK_ORDER = "/api/orders/*/track";
     private static final String RIDER_LOCATION = "/api/riders/*/location";
     private static final String RIDER_OFFERS = "/api/riders/*/offers";
     private static final String ACCEPT_OFFER = "/api/riders/*/offers/*/accept";
@@ -83,6 +84,11 @@ class SecurityConfig {
                                 .hasRole(Role.ADMIN.name())
                                 .requestMatchers(HttpMethod.POST, ORDERS)
                                 .hasRole(Role.CUSTOMER.name())
+                                .requestMatchers(HttpMethod.GET, TRACK_ORDER)
+                                .hasAnyRole(
+                                        Role.CUSTOMER.name(),
+                                        Role.RESTAURANT.name(),
+                                        Role.ADMIN.name())
                                 .requestMatchers(HttpMethod.POST, RIDER_LOCATION, ACCEPT_OFFER)
                                 .hasRole(Role.RIDER.name())
                                 .requestMatchers(HttpMethod.GET, RIDER_OFFERS)

@@ -10,6 +10,14 @@ public enum OrderStatus {
     CANCELLED,
     DELIVERY_FAILED;
 
+    /** The last status of an order. */
+    public boolean isFinal() {
+        return switch (this) {
+            case PLACED, ACCEPTED, READY, PICKED_UP -> false;
+            case DELIVERED, CANCELLED, DELIVERY_FAILED -> true;
+        };
+    }
+
     boolean endsEarly() {
         return this == CANCELLED || this == DELIVERY_FAILED;
     }

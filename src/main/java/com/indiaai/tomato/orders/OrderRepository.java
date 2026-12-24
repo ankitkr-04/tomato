@@ -3,10 +3,16 @@ package com.indiaai.tomato.orders;
 import com.indiaai.tomato.auth.Caller;
 import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.common.GeoPoint;
+import com.indiaai.tomato.orders.OrderTracking.Progress;
+import com.indiaai.tomato.orders.OrderTracking.StatusEvent;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -95,6 +101,41 @@ class OrderRepository {
      */
     Optional<Order> lockVisible(UUID id, Caller caller) {
         return selectVisible(id, caller, "FOR NO KEY UPDATE");
+    }
+
+    /** Status and events in one statement, so they always fit together. */
+    List<Progress> findProgress(Collection<UUID> ids) {
+        return jdbc.sql(
+                        """
+                        SELECT orders.id, orders.status, orders.rider_id, orders.lat, orders.lng,
+                               restaurants.lat AS restaurant_lat, restaurants.lng AS restaurant_lng,
+                               events.accepted_at, events.numbers, events.statuses,
+                               statement_timestamp() AS read_at
+                        FROM orders
+                        JOIN restaurants ON restaurants.id = orders.restaurant_id
+                        CROSS JOIN LATERAL (
+                            SELECT coalesce(array_agg(number ORDER BY number), '{}') AS numbers,
+                                   coalesce(array_agg(to_status ORDER BY number), '{}') AS statuses,
+                                   max(created_at) FILTER (WHERE to_status = 'ACCEPTED') AS accepted_at
+                            FROM order_events
+                            WHERE order_id = orders.id
+                        ) AS events
+                        WHERE orders.id = ANY (CAST(:ids AS uuid[]))
+                        """)
+                .param("ids", ids.stream().map(UUID::toString).toArray(String[]::new))
+                .query((row, _) ->
+                        new Progress(
+                                row.getObject("id", UUID.class),
+                                OrderStatus.valueOf(row.getString("status")),
+                                row.getObject("rider_id", UUID.class),
+                                new GeoPoint(
+                                        row.getDouble("restaurant_lat"),
+                                        row.getDouble("restaurant_lng")),
+                                new GeoPoint(row.getDouble("lat"), row.getDouble("lng")),
+                                instantOrNull(row, "accepted_at"),
+                                toEvents(row),
+                                instantOrNull(row, "read_at")))
+                .list();
     }
 
     /** For changes made by the system, which has no caller. */
@@ -187,6 +228,21 @@ class OrderRepository {
                 .param("to", to.name())
                 .param("actor", actorOrNull)
                 .update();
+    }
+
+    private static List<StatusEvent> toEvents(ResultSet row) throws SQLException {
+        Long[] numbers = (Long[]) row.getArray("numbers").getArray();
+        String[] statuses = (String[]) row.getArray("statuses").getArray();
+        List<StatusEvent> events = new ArrayList<>();
+        for (int i = 0; i < numbers.length; i++) {
+            events.add(new StatusEvent(numbers[i], OrderStatus.valueOf(statuses[i])));
+        }
+        return List.copyOf(events);
+    }
+
+    private static Instant instantOrNull(ResultSet row, String column) throws SQLException {
+        OffsetDateTime time = row.getObject(column, OffsetDateTime.class);
+        return time == null ? null : time.toInstant();
     }
 
     private static Order toOrder(ResultSet row) throws SQLException {

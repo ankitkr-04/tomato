@@ -16,9 +16,23 @@ public record GeoPoint(
 
     private static final String LAT = "must be between -90 and 90";
     private static final String LNG = "must be between -180 and 180";
+    private static final double EARTH_RADIUS_KM = 6371;
     private static final double KM_PER_DEGREE = 111.195;
     // Exactly at a pole the real factor is 0, and we divide by it.
     private static final double MIN_SHRINK = 0.01;
+
+    /** In a straight line over the ground. */
+    public double kilometresTo(GeoPoint other) {
+        double halfLat = Math.toRadians(other.lat - lat) / 2;
+        double halfLng = Math.toRadians(other.lng - lng) / 2;
+        double haversine =
+                Math.pow(Math.sin(halfLat), 2)
+                        + Math.cos(Math.toRadians(lat))
+                                * Math.cos(Math.toRadians(other.lat))
+                                * Math.pow(Math.sin(halfLng), 2);
+        // Rounding can give slightly more than 1 for two opposite points.
+        return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(Math.min(1, haversine)));
+    }
 
     /** A random point at most {@code radiusKm} away, spread evenly over the circle. */
     public GeoPoint randomNearby(double radiusKm, RandomGenerator random) {

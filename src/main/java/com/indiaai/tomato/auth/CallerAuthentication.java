@@ -21,7 +21,8 @@ class CallerAuthentication extends AbstractAuthenticationToken {
         return new CallerAuthentication(
                 new Caller(
                         UUID.fromString(token.getSubject()),
-                        Role.valueOf(token.getClaimAsString(TokenConfig.ROLE_CLAIM))));
+                        Role.valueOf(token.getClaimAsString(TokenConfig.ROLE_CLAIM)),
+                        token.getExpiresAt()));
     }
 
     @Override
