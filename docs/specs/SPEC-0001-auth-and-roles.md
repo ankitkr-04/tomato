@@ -7,7 +7,7 @@ visibility: public
 summary: Signed tokens for four roles, a small password login, who may call what, input validation, and one error format for every failure.
 code: [src/main/java/com/indiaai/tomato/auth, src/main/java/com/indiaai/tomato/common, src/main/resources/db/migration/V1__accounts.sql, src/main/resources/application.yaml]
 tests: [src/test/java/com/indiaai/tomato/auth, src/test/java/com/indiaai/tomato/AccessMatrixTests.java, src/test/java/com/indiaai/tomato/ErrorFormatTests.java, src/test/java/com/indiaai/tomato/DocsAndHealthTests.java]
-related: [ADR-0001, ADR-0003, DOM-0001, DOM-0003, SPEC-0002, SPEC-0008]
+related: [ADR-0001, ADR-0003, DOM-0001, DOM-0003, SPEC-0002, SPEC-0005, SPEC-0008]
 supersedes: []
 superseded_by: []
 ---
@@ -141,7 +141,8 @@ A role check alone is not enough: "is a restaurant" does not mean "owns this ord
 | Resource | Customer | Restaurant | Rider | Admin |
 |---|---|---|---|---|
 | Order | Own | Own | While offered or assigned | All |
-| Rider location and offers | Only by tracking an own order | No | Own | All |
+| Rider location | Only by tracking an own order | Only by tracking an own order | Own | All |
+| Offers | No | No | Own | All |
 
 The ownership condition is part of the SQL query that reads the order, so a missing check is visible in the code.
 
@@ -202,3 +203,4 @@ None for M1.
 - 2026-12-23: `BUSY` also covers a row that is locked for too long, approved with SPEC-0002.
 - 2026-12-24: `BUSY` also covers a request that gets no database connection within 3 seconds, before that 500 after 30 seconds. Asked for by the owner after BENCH-0005; test 11 added.
 - 2026-12-24: the API page lists all answers of each endpoint, such as 201 and 409; before, only the shared ones. Test 10 extended. The answers themselves are unchanged.
+- 2026-12-24: a restaurant sees the position of the rider who has accepted one of its orders, by tracking that order. Before, the table said no. It helps with the handover, and SPEC-0005 already planned it. Changed by the owner with the approval of SPEC-0005. Offers stay hidden from restaurants.
