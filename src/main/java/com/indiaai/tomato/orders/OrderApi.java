@@ -31,14 +31,15 @@ interface OrderApi {
     @Operation(
             summary = "Read an order",
             description =
-                    "For its customer, its restaurant, its rider and admins. Everyone else gets 404.")
+                    "For its customer, its restaurant, its rider and admins, and for a rider while the order is offered to"
+                            + " them. Everyone else gets 404.")
     Order get(Caller caller, UUID id);
 
     @Operation(
             summary = "Change the status of an order",
             description =
                     """
-                    Restaurant: `READY`. Assigned rider: `PICKED_UP`, `DELIVERED`, `DELIVERY_FAILED`. Customer and \
+                    Restaurant: `READY`, which starts the search for a rider. Assigned rider: `PICKED_UP`, `DELIVERED`, `DELIVERY_FAILED`. Customer and \
                     restaurant: `CANCELLED` until the food is ready. Admin: all of these, and `CANCELLED` until pickup. \
                     `ACCEPTED` is set only by a payment.
 

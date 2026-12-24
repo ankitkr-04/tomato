@@ -5,8 +5,8 @@ type: spec
 status: approved
 visibility: public
 summary: Background workers offer each READY order to the nearest free rider, for 30 seconds at a time, with no double assignment and no rider above capacity.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/dispatch, src/main/java/com/indiaai/tomato/orders/OrderAssignments.java, src/main/java/com/indiaai/tomato/orders/OrderFollowUp.java, src/main/java/com/indiaai/tomato/riders/RiderPlaces.java, src/main/resources/db/migration/V5__dispatch.sql, src/main/resources/application.yaml]
+tests: [src/test/java/com/indiaai/tomato/dispatch, src/test/java/com/indiaai/tomato/riders/NearestRiderTests.java, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
 related: [ADR-0011, ADR-0014, ADR-0004, ADR-0005, ADR-0006, DOM-0001, DOM-0002, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0003]
 supersedes: []
 superseded_by: []
@@ -143,7 +143,7 @@ Each step is one short transaction without any call to another system. Locks are
 ## Tables (migration V5)
 
 - `riders.load`: starts at 0, check `load BETWEEN 0 AND capacity`. A place released twice is therefore an error and not silently a wrong number.
-- `offers`: ID (`uuidv7()`), order, rider, status, created, `expires_at`, ended. Unique `order_id` where the status is PENDING or ACCEPTED. Index on the rider for PENDING.
+- `offers`: ID (`uuidv7()`), order, rider, status, created, `expires_at`, accepted, ended. The status DECLINED of DOM-0002 is not allowed yet, because nothing can decline. Unique `order_id` where the status is PENDING or ACCEPTED. Index on the rider for PENDING.
 - `dispatch_jobs`: the order as primary key, so an order has one job; ready since, due at, number of tries. Index on due at.
 - Orders that are READY already get a job.
 
@@ -154,13 +154,13 @@ Each step is one short transaction without any call to another system. Locks are
 
 # Side effects and observability
 
-- A log line when a job has been overdue for more than 5 seconds: the sign of workers that no longer run.
+- A warning when a job has been overdue for more than 5 seconds, at most every 10 seconds: the workers cannot keep up. Workers that do not run at all cannot write it.
 - Time from READY to the first offer, and offers per order, can be read from the tables with SQL.
 
 # Code structure
 
 - `dispatch` holds the workers, offers and the two endpoints.
-- `orders` declares a small interface with two calls, "order is ready" and "order has ended". `dispatch` implements it, and both calls run in the transaction of the status change. So `orders` does not depend on `dispatch`.
+- `orders` declares a small interface with one call, "the status has changed". `dispatch` implements it, and the call runs in the transaction of the status change. So `orders` does not depend on `dispatch`.
 - `orders` gives `dispatch` a small class with only what it needs: lock an order, set its rider. `OrderPayments` is the model.
 - `riders` picks and reserves the rider and releases the place, because it owns positions and load.
 
@@ -182,6 +182,7 @@ Each step is one short transaction without any call to another system. Locks are
 | One job per order, also for the expiry | A separate job that ends offers | Each does one thing | Two processes would compete for the same offer | No reason expected |
 | Pick and lock in one query | Read candidates first, then lock one of them | Works with positions stored outside PostgreSQL | Candidates are out of date when they are locked, and near riders are often full in a burst | Redis positions are added as an option (ADR-0002) |
 | An interface that `orders` calls | Spring application events | No interface | Who reacts, and in which transaction, cannot be seen in the calling code | Many modules need to react |
+| One call for every status change | Two calls, "ready" and "ended" | Names exactly what dispatch needs | `orders` would have to know which statuses matter to dispatch | No reason expected |
 | 409 for a pickup before accepting | 403 | The rider is not assigned yet | The right rider asks too early. 403 means that repeating never helps, but after accepting the same request works | No reason expected |
 | Admin may read offers | Admin may accept for a rider | A way out when a rider's phone fails | The order would belong to somebody who never agreed | An admin can move an order to another rider |
 
@@ -225,3 +226,5 @@ None.
 - 2026-12-24: radius, offers list, decline, test riders and the later parts answered by the owner.
 - 2026-12-24: full contract, rejected alternatives and test plan proposed. The owner asked for the wait before asking a rider again and for the retry delay as settings, and agreed that an admin cannot accept for a rider.
 - 2026-12-24: contract, default values and test plan approved by the owner, with 409 for a pickup before accepting.
+- 2026-12-24: implemented, tests 1 to 15. Two details differ from the plan and are corrected above: one call for every status change instead of two, and what the warning about overdue jobs can show. The contract is unchanged.
+- 2026-12-24: tests 16 and 17 done (BENCH-0004, BENCH-0001). No rule broken. A thousand orders without a rider delay new ones by more than 4 seconds, so other retry defaults are proposed there; not decided.

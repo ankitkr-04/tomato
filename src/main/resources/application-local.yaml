@@ -6,5 +6,5 @@ spring:
 logging:
   level:
     com.indiaai.tomato: DEBUG
-    # Shows every SQL statement, but not its values.
-    org.springframework.jdbc.core.JdbcTemplate: DEBUG
+    # DEBUG shows every SQL statement without its values, also ten a second from the dispatch workers.
+    org.springframework.jdbc.core.JdbcTemplate: INFO

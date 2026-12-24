@@ -20,6 +20,8 @@ public enum ErrorCode {
     ORDER_NOT_PAID(HttpStatus.CONFLICT, "The order is accepted once it has been paid."),
     EVENT_REPLAYED(HttpStatus.CONFLICT, "This request was received before."),
     EVENT_ID_REUSED(HttpStatus.CONFLICT, "This event ID belongs to the payment of another order."),
+    OFFER_EXPIRED(HttpStatus.CONFLICT, "The time to accept this offer is over."),
+    OFFER_UNAVAILABLE(HttpStatus.CONFLICT, "This offer is no longer available."),
     PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The request body is too large."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send the body as application/json."),
     IDEMPOTENCY_KEY_REUSED(

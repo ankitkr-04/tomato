@@ -4,6 +4,9 @@ tomato:
     jwt-secret: test-secret-with-more-than-32-bytes
     admin-username: root.admin
     admin-password: correct horse battery
+  dispatch:
+    # Tests run each step themselves. Workers would do it at a moment that no test controls.
+    workers: 0
   payments:
     webhook-secret: test-webhook-secret
   evaluation:

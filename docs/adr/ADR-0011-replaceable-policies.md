@@ -5,8 +5,8 @@ type: adr
 status: proposed
 visibility: public
 summary: Rules likely to change each live in one place behind a narrow interface or configuration value, while the core invariants stay fixed.
-code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/OrderTransitions.java, src/main/java/com/indiaai/tomato/riders/LocationStore.java]
-tests: [src/test/java/com/indiaai/tomato/orders/CancellationRulesTests.java, src/test/java/com/indiaai/tomato/riders/NearestRiderTests.java]
+code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/OrderTransitions.java, src/main/java/com/indiaai/tomato/riders/LocationStore.java, src/main/java/com/indiaai/tomato/dispatch/DispatchProperties.java]
+tests: [src/test/java/com/indiaai/tomato/orders/CancellationRulesTests.java, src/test/java/com/indiaai/tomato/riders/NearestRiderTests.java, src/test/java/com/indiaai/tomato/dispatch/DispatchPropertiesTests.java]
 related: [ADR-0001, ADR-0002, ADR-0006, ADR-0008, DOM-0001, DOM-0002, DOM-0003, SPEC-0004, SPEC-0006, ADR-0013]
 supersedes: []
 superseded_by: []
@@ -64,3 +64,4 @@ None.
 - 2026-12-24: the payment rules got theirs.
 - 2026-12-24: the location store exists.
 - 2026-12-24: dispatch settings named, as proposed in SPEC-0004.
+- 2026-12-24: the dispatch settings exist.

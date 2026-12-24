@@ -5,8 +5,8 @@ type: adr
 status: approved
 visibility: public
 summary: One job row per waiting order, claimed with FOR UPDATE SKIP LOCKED; each step of a job is one short transaction.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/dispatch/Dispatcher.java, src/main/java/com/indiaai/tomato/dispatch/DispatchWorkers.java, src/main/java/com/indiaai/tomato/dispatch/JobRepository.java, src/main/resources/db/migration/V5__dispatch.sql]
+tests: [src/test/java/com/indiaai/tomato/dispatch/DispatchRaceTests.java, src/test/java/com/indiaai/tomato/dispatch/DispatchWorkersTests.java]
 related: [ADR-0002, ADR-0005, DOM-0002, DOM-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
@@ -41,8 +41,9 @@ An order has one job, which lives until a rider has accepted or the order has en
 
 # Enforcement and verification
 
-- Planned: two workers held at a barrier claim different jobs.
-- Planned: a transaction aborted after the offer insert leaves no offer, no load change and a claimable job.
+- Two workers held at a barrier make one offer for one order; four workers at once fill every place exactly once (`DispatchRaceTests`).
+- A step that fails after the offer is inserted leaves no offer, no load change and a job that is due again; a broken job does not hold up the others (`DispatchRaceTests`).
+- Under load: BENCH-0004.
 
 # Open questions
 
@@ -52,3 +53,4 @@ None. Poll interval, retry delay and number of workers are settings (SPEC-0004).
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: one job per order for offers and expiry, and configurable delays, with SPEC-0004. Approved by the owner on 2026-12-24.
+- 2026-12-24: implemented. The decision is unchanged.

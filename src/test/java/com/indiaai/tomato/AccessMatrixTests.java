@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.support.ApiTest;
 import com.indiaai.tomato.support.TestUsers;
+import com.indiaai.tomato.support.TestUsers.User;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -37,7 +38,9 @@ class AccessMatrixTests {
                     "POST /api/orders", EnumSet.of(CUSTOMER),
                     "GET /api/orders/{id}", EnumSet.allOf(Role.class),
                     "POST /api/orders/{id}/status", EnumSet.allOf(Role.class),
-                    "POST /api/riders/{id}/location", EnumSet.of(RIDER));
+                    "POST /api/riders/{id}/location", EnumSet.of(RIDER),
+                    "GET /api/riders/{id}/offers", EnumSet.of(RIDER, ADMIN),
+                    "POST /api/riders/{id}/offers/{offerId}/accept", EnumSet.of(RIDER));
 
     private static final Set<String> OPEN =
             Set.of(
@@ -89,13 +92,13 @@ class AccessMatrixTests {
 
     @Test
     void eachRoleReachesExactlyItsRoutes() {
-        Map<Role, String> tokens = new TreeMap<>();
+        Map<Role, User> callers = new TreeMap<>();
         for (Role role : Set.of(CUSTOMER, RESTAURANT, RIDER, ADMIN)) {
-            tokens.put(role, users.create(role).token());
+            callers.put(role, users.create(role));
         }
         PROTECTED.forEach((route, allowed) ->
-                tokens.forEach((role, token) -> {
-                    int status = status(route, token);
+                callers.forEach((role, caller) -> {
+                    int status = status(route, caller.token(), caller.id());
                     if (allowed.contains(role)) {
                         assertThat(status).as(route + " as " + role).isNotIn(401, 403);
                     } else {
@@ -112,12 +115,21 @@ class AccessMatrixTests {
         }
     }
 
-    /** An empty JSON object is enough: access is decided before the body is read. */
     private int status(String route, String token) {
+        return status(route, token, UUID.randomUUID());
+    }
+
+    /**
+     * An empty JSON object is enough: access is decided before the body is read. The first ID in
+     * the path is the caller's own, because riders may use no other.
+     */
+    private int status(String route, String token, UUID id) {
         String[] parts = route.split(" ", 2);
         RestTestClient.RequestBodySpec request =
                 client.method(HttpMethod.valueOf(parts[0]))
-                        .uri(parts[1].replace("{id}", UUID.randomUUID().toString()));
+                        .uri(
+                                parts[1].replace("{id}", id.toString())
+                                        .replace("{offerId}", UUID.randomUUID().toString()));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }

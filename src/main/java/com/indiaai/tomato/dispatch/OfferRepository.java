@@ -1,0 +1,133 @@
+package com.indiaai.tomato.dispatch;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class OfferRepository {
+
+    /** Exactly the two fields of the brief. */
+    record OpenOffer(UUID offerId, UUID orderId) {}
+
+    record LiveOffer(UUID id, UUID riderId, OfferStatus status, OffsetDateTime expiresAt) {}
+
+    /** {@code secondsAgo} counts from the end of the last offer to this rider. */
+    record AskedRider(UUID riderId, double secondsAgo) {}
+
+    private final JdbcClient jdbc;
+
+    OfferRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    List<OpenOffer> findOpen(UUID riderId) {
+        return jdbc.sql(
+                        """
+                        SELECT id AS offer_id, order_id FROM offers
+                        WHERE rider_id = :riderId AND status = 'PENDING' AND expires_at > statement_timestamp()
+                        ORDER BY id
+                        """)
+                .param("riderId", riderId)
+                .query(OpenOffer.class)
+                .list();
+    }
+
+    /** Without a lock, because the order has to be locked before the offer. See DOM-0003. */
+    Optional<UUID> findOrder(UUID offerId, UUID riderId) {
+        return jdbc.sql("SELECT order_id FROM offers WHERE id = :id AND rider_id = :riderId")
+                .param("id", offerId)
+                .param("riderId", riderId)
+                .query(UUID.class)
+                .optional();
+    }
+
+    List<AskedRider> findAsked(UUID orderId) {
+        return jdbc.sql(
+                        """
+                        SELECT rider_id, extract(epoch FROM clock_timestamp() - max(ended_at)) AS seconds_ago
+                        FROM offers WHERE order_id = :orderId AND status = 'EXPIRED'
+                        GROUP BY rider_id
+                        """)
+                .param("orderId", orderId)
+                .query(AskedRider.class)
+                .list();
+    }
+
+    /** Returns when the offer ends. */
+    OffsetDateTime insert(UUID orderId, UUID riderId, Duration validFor) {
+        return jdbc.sql(
+                        // One reading of the clock, so that the offer has exactly its length.
+                        """
+                        INSERT INTO offers (order_id, rider_id, created_at, expires_at)
+                        SELECT :orderId, :riderId, time, time + make_interval(secs => :seconds)
+                        FROM clock_timestamp() AS time
+                        RETURNING expires_at
+                        """)
+                .param("orderId", orderId)
+                .param("riderId", riderId)
+                .param("seconds", validFor.toMillis() / 1000.0)
+                .query(OffsetDateTime.class)
+                .single();
+    }
+
+    OfferStatus lock(UUID offerId) {
+        return jdbc.sql("SELECT status FROM offers WHERE id = :id FOR NO KEY UPDATE")
+                .param("id", offerId)
+                .query(OfferStatus.class)
+                .single();
+    }
+
+    Optional<LiveOffer> lockLive(UUID orderId) {
+        return jdbc.sql(
+                        """
+                        SELECT id, rider_id, status, expires_at FROM offers
+                        WHERE order_id = :orderId AND status IN ('PENDING', 'ACCEPTED')
+                        FOR NO KEY UPDATE
+                        """)
+                .param("orderId", orderId)
+                .query(LiveOffer.class)
+                .optional();
+    }
+
+    /**
+     * False when the offer is over or was answered. Call it only with the offer locked: if this
+     * statement had to wait itself, PostgreSQL might not look at the clock again. See DOM-0002.
+     */
+    boolean accept(UUID offerId) {
+        return jdbc.sql(
+                                """
+                                UPDATE offers SET status = 'ACCEPTED', accepted_at = clock_timestamp()
+                                WHERE id = :id AND status = 'PENDING' AND expires_at > clock_timestamp()
+                                """)
+                        .param("id", offerId)
+                        .update()
+                == 1;
+    }
+
+    /** False while the rider still has time. */
+    boolean expire(UUID offerId) {
+        return jdbc.sql(
+                                """
+                                UPDATE offers SET status = 'EXPIRED', ended_at = expires_at
+                                WHERE id = :id AND status = 'PENDING' AND expires_at <= clock_timestamp()
+                                """)
+                        .param("id", offerId)
+                        .update()
+                == 1;
+    }
+
+    void cancel(UUID offerId) {
+        jdbc.sql(
+                        """
+                        UPDATE offers SET status = 'CANCELLED', ended_at = clock_timestamp()
+                        WHERE id = :id AND status IN ('PENDING', 'ACCEPTED')
+                        """)
+                .param("id", offerId)
+                .update();
+    }
+}

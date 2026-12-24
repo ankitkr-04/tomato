@@ -25,16 +25,19 @@ class OrderService {
 
     private final OrderRepository orders;
     private final OrderProperties properties;
+    private final OrderFollowUp followUp;
     private final TransactionTemplate transaction;
     private final JsonMapper jsonMapper;
 
     OrderService(
             OrderRepository orders,
             OrderProperties properties,
+            OrderFollowUp followUp,
             TransactionTemplate transaction,
             JsonMapper jsonMapper) {
         this.orders = orders;
         this.properties = properties;
+        this.followUp = followUp;
         this.transaction = transaction;
         this.jsonMapper = jsonMapper;
     }
@@ -85,6 +88,7 @@ class OrderService {
                             && CancellationRules.refundDue(order.status(), caller.role(), reason);
             Order changed = orders.updateStatus(id, order.status(), to, reason, refundDue);
             orders.insertEvent(id, order.status(), to, caller.id());
+            followUp.statusChanged(id, to);
             return changed;
         });
     }

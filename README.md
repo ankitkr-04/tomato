@@ -14,8 +14,8 @@ In development. Nothing is deployed yet.
 | Orders: creation without duplicates, status changes, cancellation | Done |
 | Payment webhook: signed events, each applied once | Done |
 | Rider locations: pings, offline after 60 seconds, search for the nearest rider | Done |
-| Dispatch: offers to nearby riders | Next |
-| Live tracking with arrival time | Pending |
+| Dispatch: offers to the nearest free rider, 30 seconds each | Done |
+| Live tracking with arrival time | Next |
 | AI support | Pending |
 | Simulator and public deployment | Pending |
 

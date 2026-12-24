@@ -5,8 +5,8 @@ type: domain
 status: approved
 visibility: public
 summary: States of a rider offer, the 30-second acceptance window, and what a late or repeated accept returns.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/dispatch/OfferStatus.java, src/main/java/com/indiaai/tomato/dispatch/OfferRepository.java, src/main/java/com/indiaai/tomato/dispatch/OfferService.java, src/main/java/com/indiaai/tomato/dispatch/Dispatcher.java, src/main/resources/db/migration/V5__dispatch.sql]
+tests: [src/test/java/com/indiaai/tomato/dispatch/OfferTests.java, src/test/java/com/indiaai/tomato/dispatch/DispatchRaceTests.java]
 related: [ADR-0011, ADR-0004, ADR-0005, DOM-0001, DOM-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
@@ -33,10 +33,10 @@ superseded_by: []
 
 | Rule | Database | Transaction or lock | Application | Verifying test |
 |---|---|---|---|---|
-| 2 | Status check constraint | Conditional update on PENDING | None | Planned: accept against expiry, both orders |
-| 3, 4 | None | Conditional update comparing `expires_at` with `clock_timestamp()`, run after the order and offer locks are held | Rider taken from the token | Planned: accept with a past `expires_at` before the expiry job runs; accept that waits for a lock until after expiry |
-| 5 | None | Read the offer when the update matches nothing | None | Planned: the same accept twice, in sequence and in parallel |
-| 6 | None | Excluded in the rider query | None | Planned: a declined rider is skipped while another is free, and asked again when none is and the wait is over |
+| 2 | Status check constraint | Conditional update on PENDING | None | `DispatchRaceTests`: accept against expiry and against cancellation, both orders |
+| 3, 4 | None | Conditional update comparing `expires_at` with `clock_timestamp()`, run after the order and offer locks are held | Rider taken from the token | `OfferTests`: accept after the end, before and after the expiry step. `DispatchRaceTests`: accept that waits for the order or the offer until after the end |
+| 5 | None | Read the offer when the update matches nothing | None | `OfferTests` in sequence, `DispatchRaceTests` in parallel |
+| 6 | None | Excluded in the rider query | None | `OfferTests`: skipped while another is free, asked again when none is and the wait is over |
 
 # Failure and concurrency considerations
 
@@ -53,3 +53,4 @@ None.
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: the owner agreed that there is no decline endpoint in version 1, so DECLINED is not reached yet, and that the list shows only open offers.
 - 2026-12-24: the wait before asking the same rider again is a setting, as the owner asked; 30 seconds by default. Approved by the owner on 2026-12-24.
+- 2026-12-24: implemented with SPEC-0004, without DECLINED. The rules are unchanged.

@@ -18,7 +18,7 @@ A customer creates an order exactly once, even when the request is repeated. Per
 
 In scope: creating, reading and moving an order, the event log, the internal step that a successful payment will call.
 
-Out of scope: menus and prices, editing an order, lists of orders, paying a refund out (it is only marked). The payment webhook is SPEC-0006. The dispatch job and the release of offers and rider slots are added with SPEC-0004; until then READY only changes the status.
+Out of scope: menus and prices, editing an order, lists of orders, paying a refund out (it is only marked). The payment webhook is SPEC-0006. READY also starts dispatch, and every ending releases the rider's slot, both in the same transaction (SPEC-0004).
 
 # Contract
 
@@ -135,7 +135,7 @@ Connections use `lock_timeout = 3s`, so a blocked request ends with 503 and does
 |---|---|
 | Customer | Own orders |
 | Restaurant | Orders placed with it |
-| Rider | Orders assigned to them. Offered orders follow with SPEC-0004 |
+| Rider | Orders assigned to them, and orders with an open offer to them (SPEC-0004) |
 | Admin | All |
 
 An order the caller may not see answers 404, the same as one that does not exist. An order the caller may see but not change this way answers 403. Whether the change is legal is checked before the role, so an illegal change is 409 for everyone who sees the order.
@@ -201,3 +201,4 @@ None.
 - 2026-12-23: implemented. Test 13 uses the real limit of 3 seconds.
 - 2026-12-23: wording of test 10 corrected: it named 409 for both orders, but by the approved table a restaurant that cancels after READY gets 403. The contract is unchanged.
 - 2026-12-24: the internal payment step (test 9) is now `OrderPayments` and is tested through the webhook of SPEC-0006. The contract is unchanged.
+- 2026-12-24: dispatch reacts to status changes, and riders see offered orders, as announced (SPEC-0004). The contract is unchanged.

@@ -23,6 +23,8 @@ class OrderRepository {
             String idempotencyKey,
             String requestJson) {}
 
+    record Pickup(OrderStatus status, UUID riderIdOrNull, GeoPoint restaurant) {}
+
     /** {@code created} is false when the key already had an order, which is then returned. */
     record Insertion(Order order, boolean created, boolean sameRequest) {}
 
@@ -30,9 +32,15 @@ class OrderRepository {
             " id, status, total, customer_id, restaurant_id, rider_id, lat, lng, reason, refund_due,"
                     + " created_at, updated_at ";
 
-    // An account has one role, so its ID can match only the column of that role.
+    // An account has one role, so its ID can match only the column of that role. A rider also sees
+    // an order while it is offered to them.
     private static final String VISIBLE =
-            " (:isAdmin OR :callerId IN (customer_id, restaurant_id, rider_id)) ";
+            """
+             (:isAdmin OR :callerId IN (customer_id, restaurant_id, rider_id) OR EXISTS (
+                SELECT FROM offers
+                WHERE offers.order_id = orders.id AND offers.rider_id = :callerId
+                  AND offers.status = 'PENDING' AND offers.expires_at > statement_timestamp()))
+            """;
 
     private final JdbcClient jdbc;
 
@@ -95,6 +103,36 @@ class OrderRepository {
                 .param("id", id)
                 .query((row, _) -> toOrder(row))
                 .optional();
+    }
+
+    /** For dispatch, which also needs the way to the restaurant. */
+    Optional<Pickup> lockForDispatch(UUID id) {
+        return jdbc.sql(
+                        """
+                        SELECT orders.status, orders.rider_id, restaurants.lat, restaurants.lng
+                        FROM orders JOIN restaurants ON restaurants.id = orders.restaurant_id
+                        WHERE orders.id = :id
+                        FOR NO KEY UPDATE OF orders
+                        """)
+                .param("id", id)
+                .query((row, _) ->
+                        new Pickup(
+                                OrderStatus.valueOf(row.getString("status")),
+                                row.getObject("rider_id", UUID.class),
+                                new GeoPoint(row.getDouble("lat"), row.getDouble("lng"))))
+                .optional();
+    }
+
+    /** The number of changed orders: 0 when it is not waiting for a rider. */
+    int assignRider(UUID id, UUID riderId) {
+        return jdbc.sql(
+                        """
+                        UPDATE orders SET rider_id = :riderId, updated_at = clock_timestamp()
+                        WHERE id = :id AND status = 'READY' AND rider_id IS NULL
+                        """)
+                .param("id", id)
+                .param("riderId", riderId)
+                .update();
     }
 
     private Optional<Order> selectVisible(UUID id, Caller caller, String lock) {

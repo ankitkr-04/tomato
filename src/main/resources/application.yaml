@@ -45,6 +45,26 @@ tomato:
   riders:
     # A rider whose last ping is older counts as offline.
     online-for: 60s
+  dispatch:
+    # Threads that look for riders. 0 switches dispatch off.
+    workers: 2
+    poll-every: 200ms
+    # Fixed by the brief.
+    offer-valid-for: 30s
+    # The same rider for the same order, and only when nobody else is free.
+    ask-again-after: 30s
+    radius-km: 5
+    wide-radius-km: 10
+    # How long an order is ready before the wide radius applies.
+    widen-after: 30s
+    # Wait before the next search while no rider is free. A multiplier of 1 keeps the wait the same,
+    # 2 doubles it each time up to max-delay.
+    retry:
+      initial-delay: 1s
+      multiplier: 1.0
+      max-delay: 10s
+    # For an order whose step failed with an error, so that it does not hold up the others.
+    pause-after-error: 5s
   payments:
     webhook-secret: ${TOMATO_PAYMENT_WEBHOOK_SECRET:}
   evaluation:

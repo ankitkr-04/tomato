@@ -20,7 +20,9 @@ import org.springframework.test.web.servlet.client.RestTestClient;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
             "tomato.auth.jwt-secret=" + ApiTest.SECRET,
-            "tomato.payments.webhook-secret=" + ApiTest.WEBHOOK_SECRET
+            "tomato.payments.webhook-secret=" + ApiTest.WEBHOOK_SECRET,
+            // It shares the database with other tests, which run each step themselves.
+            "tomato.dispatch.workers=0"
         })
 @AutoConfigureRestTestClient
 @Import({TestDatabase.class, TestUsers.class})

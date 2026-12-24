@@ -29,6 +29,8 @@ class SecurityConfig {
     private static final String EVALUATION_HOOK = "/api/eval/actors";
     private static final String ORDERS = "/api/orders";
     private static final String RIDER_LOCATION = "/api/riders/*/location";
+    private static final String RIDER_OFFERS = "/api/riders/*/offers";
+    private static final String ACCEPT_OFFER = "/api/riders/*/offers/*/accept";
     private static final String PAYMENT_WEBHOOK = "/api/payments/webhook";
 
     @Bean
@@ -81,8 +83,10 @@ class SecurityConfig {
                                 .hasRole(Role.ADMIN.name())
                                 .requestMatchers(HttpMethod.POST, ORDERS)
                                 .hasRole(Role.CUSTOMER.name())
-                                .requestMatchers(HttpMethod.POST, RIDER_LOCATION)
+                                .requestMatchers(HttpMethod.POST, RIDER_LOCATION, ACCEPT_OFFER)
                                 .hasRole(Role.RIDER.name())
+                                .requestMatchers(HttpMethod.GET, RIDER_OFFERS)
+                                .hasAnyRole(Role.RIDER.name(), Role.ADMIN.name())
                                 .anyRequest()
                                 .authenticated())
                 .oauth2ResourceServer(server ->

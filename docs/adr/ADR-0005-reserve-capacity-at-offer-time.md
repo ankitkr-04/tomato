@@ -5,8 +5,8 @@ type: adr
 status: approved
 visibility: public
 summary: An offer takes one capacity slot immediately through a materialised load counter, released on expiry, decline, cancellation or delivery.
-code: []
-tests: []
+code: [src/main/resources/db/migration/V5__dispatch.sql, src/main/java/com/indiaai/tomato/riders/RiderPlaces.java, src/main/java/com/indiaai/tomato/riders/PostgresLocationStore.java, src/main/java/com/indiaai/tomato/dispatch/OrderDispatch.java, src/main/java/com/indiaai/tomato/dispatch/Dispatcher.java]
+tests: [src/test/java/com/indiaai/tomato/dispatch/DispatchRaceTests.java, src/test/java/com/indiaai/tomato/dispatch/OfferTests.java]
 related: [ADR-0004, DOM-0002, DOM-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
@@ -37,8 +37,9 @@ We keep a `load` counter on the rider row, with `CHECK (load <= capacity)`. Crea
 # Enforcement and verification
 
 - The database check constraint is the last line of defence.
-- Planned: two dispatches race for a rider's last slot and exactly one wins.
-- Planned: after every scenario, `load` equals each rider's PENDING offers plus accepted orders not yet delivered.
+- Two dispatches race for a rider's last slot and exactly one wins (`DispatchRaceTests`).
+- Every ending releases one slot (`OfferTests`).
+- After a load test, `load` equals each rider's PENDING offers plus accepted orders not yet delivered, and no rider was above capacity at any moment (BENCH-0004).
 
 # Open questions
 
@@ -49,3 +50,4 @@ None.
 - 2026-12-22: proposed.
 - 2026-12-22: approved by the owner for the first version: the slot is reserved at offer time. The dispatch implementation still needs its own approved contract and test plan.
 - 2026-12-23: a failed delivery added to the endings that release the slot (ADR-0013). The decision is unchanged.
+- 2026-12-24: implemented. The row is locked first and checked for a free slot in the same query, so the update itself needs no condition; the decision is unchanged.
