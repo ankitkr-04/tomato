@@ -68,7 +68,9 @@ They are equal at about 23 searches per second. A peak hour of 50,000 orders a d
 
 ## The query of the application
 
-2026-12-24, the query and table as they were built with SPEC-0003, on the image `postgres:19`: 0.34, 0.62 and 1.00 ms for 1,000, 2,500 and 5,000 riders (middle of three runs). It does not look at free places yet, so it is not comparable with the table above. The plan is one pass over all rows, as intended. Measure again when dispatch adds the free places.
+2026-12-24, the query and table as they were built with SPEC-0003, on the image `postgres:19`: 0.34, 0.62 and 1.00 ms for 1,000, 2,500 and 5,000 riders (middle of three runs). It did not look at free places yet, so it is not comparable with the table above. The plan is one pass over all rows, as intended.
+
+The same day with dispatch (SPEC-0004): only riders with a free place, five riders excluded, and the chosen rider locked. **0.7 to 0.9, 1.2 and 1.9 to 2.3 ms** for 1,000, 2,500 and 5,000 riders (lowest and highest of six runs). Half of the riders had no free place.
 
 # What failed or surprised us
 
@@ -83,7 +85,7 @@ They are equal at about 23 searches per second. A peak hour of 50,000 orders a d
 
 - The laptop is not the server, and one connection shows no waiting between searches and pings.
 - Real riders gather in busy areas and do not jump to random places. Pings came without a pause, hundreds of times faster than the 20 a second we expect in the test, so the growth of the PostGIS table is exaggerated.
-- A radius of 10 km, a real dispatch with its locks and commit, and Redis were not measured.
+- A radius of 10 km and Redis were not measured. A real dispatch is in BENCH-0004.
 
 # Conclusion
 
@@ -92,4 +94,4 @@ Both are hundreds of times faster than the target of 1 second, so **speed does n
 # History
 
 - 2026-12-24: measured.
-- 2026-12-24: the query of the application added.
+- 2026-12-24: the query of the application added, later again with free places and the lock.
