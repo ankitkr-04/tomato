@@ -4,7 +4,7 @@ title: Dispatch queue in PostgreSQL with SKIP LOCKED
 type: adr
 status: proposed
 visibility: public
-summary: Dispatch jobs are rows claimed with FOR UPDATE SKIP LOCKED; claiming, offering and completing a job happen in one short transaction.
+summary: One job row per waiting order, claimed with FOR UPDATE SKIP LOCKED; each step of a job is one short transaction.
 code: []
 tests: []
 related: [ADR-0002, ADR-0005, DOM-0002, DOM-0003, SPEC-0004]
@@ -18,7 +18,9 @@ When an order becomes READY, a worker must offer it to a rider within seconds, o
 
 # Decision
 
-We propose a job table. The transaction that makes an order READY also inserts its dispatch job. Workers claim due jobs with `FOR UPDATE SKIP LOCKED`, choose a rider, create the offer and finish or reschedule the job, all in one short transaction. With no rider available, the job is rescheduled with backoff and never fails for that reason. Offer expiry is a due job as well.
+We propose a job table. The transaction that makes an order READY also inserts its dispatch job. Workers claim due jobs with `FOR UPDATE SKIP LOCKED`, choose a rider, create the offer and reschedule the job, all in one short transaction. With no rider available, the job is due again after a configurable delay (SPEC-0004) and never fails for that reason.
+
+An order has one job, which lives until a rider has accepted or the order has ended. After an offer the job is due when the offer ends, so the same job also handles the expiry. Accepting and cancelling do not touch the job, because they lock the order first and the job comes before the order in the lock order. The worker removes the job when it is next due.
 
 # Alternatives considered
 
@@ -27,11 +29,13 @@ We propose a job table. The transaction that makes an order READY also inserts i
 | In-memory queue | Simple and fast | Jobs vanish on restart |
 | Lease column plus a reaper | Allows long-running jobs | Unneeded: the work is a few statements, and a crash rolls the claim back |
 | External broker | Scales further | See ADR-0002 |
+| A separate job for each expiry | Each job does one thing | Two workers would compete for one offer |
+| `LISTEN/NOTIFY` to wake the workers | Starts milliseconds after READY | Signals are lost on a reconnect, so regular polling is needed anyway |
 
 # Consequences
 
 - A crash at any point leaves either the old state or the complete new state.
-- Workers poll, so there is a small delay. The interval must stay well under a second.
+- Workers poll, so there is a small delay. The interval is 200 ms, so an order waits 100 ms on average.
 - Dead rows build up in the job table, so it needs aggressive vacuuming.
 - Holding the job lock while locking an order means the job must come first in the lock order everywhere (DOM-0003, rule 7).
 
@@ -42,8 +46,9 @@ We propose a job table. The transaction that makes an order READY also inserts i
 
 # Open questions
 
-- Poll interval, backoff steps and worker count.
+None. Poll interval, retry delay and number of workers are settings (SPEC-0004).
 
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-24: one job per order for offers and expiry, and configurable delays, as proposed in SPEC-0004. Not approved yet.

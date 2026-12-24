@@ -38,7 +38,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [SPEC-0001: Authentication, roles, validation and errors (M1)](specs/SPEC-0001-auth-and-roles.md) | approved |
 | [SPEC-0002: Orders (M2)](specs/SPEC-0002-orders.md) | approved |
 | [SPEC-0003: Rider location ingestion (M3)](specs/SPEC-0003-rider-locations.md) | approved |
-| [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | draft |
+| [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | proposed |
 | [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | draft |
 | [SPEC-0006: Payment webhook (M6)](specs/SPEC-0006-payment-webhook.md) | approved |
 | [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | draft |

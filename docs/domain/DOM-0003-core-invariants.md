@@ -41,13 +41,14 @@ Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is th
 | 6 | Unique event ID, and one counting payment per order | Order row lock; event and order in one transaction | HMAC, 300 s window, amount check | Forged, stale, wrong amount, parallel duplicate (`PaymentTests`) |
 | 7 | Deadlock detection as a backstop only | Fixed order, `FOR NO KEY UPDATE` on parents | Review | Opposing flows (accept, cancel, expire) without deadlock; two workers competing for the same two riders |
 | 8 | None | Freshness in the rider query | None | Rider with a 61-second-old ping: not found by the search (`NearestRiderTests`); never offered an order (planned) |
-| 9 | Job row remains | Reschedule with backoff | None | No riders, then one comes online |
+| 9 | Job row remains | Due again after a configurable delay | None | No riders, then one comes online |
 | 10 | None | None | Output check, template fallback | Stubbed model that invents a status |
 
 # Failure and concurrency considerations
 
 - Rule 7 shapes the accept flow. The request names an offer, but the order must be locked before the offer is updated. So: read the offer's order ID without a lock, lock the order, lock the offer, then update the offer conditionally (DOM-0002 explains why the offer is locked by its own statement). Updating the offer first would reverse the order and could deadlock with cancellation.
-- Trying riders one after another inside one transaction breaks rule 7. If the conditional update has to wait for another transaction and then matches no row, PostgreSQL still keeps the lock on that rider until the transaction ends (verified on PostgreSQL 19.0, READ COMMITTED). Moving on to a second rider would then hold two rider rows, and two workers could deadlock. Proposed: select the nearest eligible rider with `FOR NO KEY UPDATE SKIP LOCKED LIMIT 1`, then reserve that one. If nothing is free, end the transaction and reschedule.
+- Trying riders one after another inside one transaction breaks rule 7. If the conditional update has to wait for another transaction and then matches no row, PostgreSQL still keeps the lock on that rider until the transaction ends (verified on PostgreSQL 19.0, READ COMMITTED). Moving on to a second rider would then hold two rider rows, and two workers could deadlock. So the worker selects the nearest eligible rider with `FOR NO KEY UPDATE SKIP LOCKED LIMIT 1` and reserves that one. If nothing is free, it ends the transaction and reschedules. Checked on PostgreSQL 19.0: the query also passes over a rider who became full after it had started.
+- For the same reason, ending an offer and making the next one are two transactions: they concern two riders.
 - `SKIP LOCKED` may pass over the nearest rider while another dispatch holds that row for a few milliseconds. This trades strict "nearest" for freedom from deadlock.
 - With 100 riders of capacity 2 there are 200 slots. A burst of 300 orders depends on rule 9.
 
@@ -61,3 +62,4 @@ None.
 - 2026-12-23: enforcement of rules 4 and 5 aligned with the proposed SPEC-0002; the rules are unchanged.
 - 2026-12-24: enforcement of rule 6 described as proposed in SPEC-0006.
 - 2026-12-24: the answer to repeated payment events is settled in SPEC-0006.
+- 2026-12-24: enforcement of rules 7 and 9 aligned with the proposed SPEC-0004; the rules are unchanged.

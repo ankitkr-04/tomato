@@ -26,8 +26,8 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 | Whether payment accepts the order | `PaymentRules` decides, `OrderPayments` in the orders module carries it out | Accepts it |
 | Transitions and roles | One transition table in the orders module; the database repeats the legal pairs as a backstop (SPEC-0002) | DOM-0001 |
 | Who may cancel, and who gets money back | `CancellationRules` in the orders module | ADR-0013 |
-| Which riders may be offered an order, and when again | Rider eligibility policy | DOM-0002, rule 6 |
-| Radius, growth, offer time, backoff | Configuration values | SPEC-0004 |
+| Which riders may be offered an order | The rider query in the riders module | SPEC-0004, DOM-0002 rule 6 |
+| Radius, offer time, wait before asking a rider again, retry delay and its growth | Settings under `tomato.dispatch` | SPEC-0004 |
 | How the nearest rider is found and positions are stored | `LocationStore` in the riders module | PostgreSQL (ADR-0006, ADR-0014); Redis later as an option that is off by default (ADR-0002) |
 | ETA formula | ETA calculator | Straight line and speed (SPEC-0005) |
 | Model provider | Support wording interface | Template fallback (ADR-0009) |
@@ -63,3 +63,4 @@ None.
 - 2026-12-23: cancellation got its own home (ADR-0013).
 - 2026-12-24: the payment rules got theirs.
 - 2026-12-24: the location store exists.
+- 2026-12-24: dispatch settings named, as proposed in SPEC-0004.
