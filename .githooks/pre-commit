@@ -5,7 +5,7 @@
 set -euo pipefail
 
 private=$(git diff --cached --name-only --diff-filter=d |
-    grep -E '(^|/)\.env($|\.)|^docs/private/|^\.agents/|^\.claude/|^(AGENTS|CLAUDE)(\.local)?\.md$' |
+    grep -E '(^|/)\.env($|\.)|^docs/private/|^\.agents/|^\.claude/|^(AGENTS|CLAUDE)(\.local)?\.md$|^\.mcp\.json$' |
     grep -vE '(^|/)\.env\.example$' || true)
 if [[ -n $private ]]; then
     printf 'Commit refused, these files are private:\n%s\n' "$private" >&2
