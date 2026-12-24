@@ -64,7 +64,7 @@ Without the second condition, a phone whose clock was once an hour ahead would b
 
 # The search
 
-Given a point, a radius and a number, the store returns the nearest online riders inside the circle with their distance, nearest first. Method: ADR-0014. It has no endpoint. SPEC-0004 adds free places, excluded riders and locks to it.
+Given a point, a radius and riders to leave out, the store returns the nearest online rider with a free place inside the circle, with the distance, and locks that rider for dispatch (SPEC-0004). Method: ADR-0014. It has no endpoint.
 
 # Invariants
 
@@ -139,3 +139,4 @@ None.
 - 2026-12-24: contract and test plan approved by the owner, with k6 as the tool for the load test.
 - 2026-12-24: implemented, tests 1 to 9. The load test follows as a benchmark. The refusal of a time without offset or as a number is written down as a rejected alternative.
 - 2026-12-24: test 10 done, both loads are within the target (BENCH-0003).
+- 2026-12-24: the search returns and locks one free rider, as announced, because that is all dispatch needs.

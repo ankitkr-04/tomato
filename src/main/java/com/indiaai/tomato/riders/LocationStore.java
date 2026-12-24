@@ -2,8 +2,9 @@ package com.indiaai.tomato.riders;
 
 import com.indiaai.tomato.common.GeoPoint;
 import java.time.OffsetDateTime;
-import java.util.List;
+import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,11 @@ public interface LocationStore {
     /** The first ping of riders who have just been created, in the transaction of the caller. */
     void storeFirst(Map<UUID, GeoPoint> positions);
 
-    /** Online riders at most {@code radiusMetres} away in a straight line, nearest first. */
-    List<NearbyRider> findNearestOnline(GeoPoint centre, double radiusMetres, int limit);
+    /**
+     * The nearest rider who is online, has a free place and is at most {@code radiusMetres} away in
+     * a straight line. The rider stays locked until the transaction ends, so the place is still
+     * free when the caller takes it. Riders whom another transaction has locked are passed over.
+     */
+    Optional<NearbyRider> lockNearestFree(
+            GeoPoint centre, double radiusMetres, Collection<UUID> excluded);
 }

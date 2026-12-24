@@ -61,7 +61,7 @@ Because speed does not decide here. Both answers come in under 2 ms, and the tar
 
 - Measured in BENCH-0001 and BENCH-0002.
 - The nearest of several riders is found with the right distance; a rider in a corner of the square but outside the circle is not; the square cuts nothing off the circle (`NearestRiderTests`).
-- Planned: a load test of the whole dispatch.
+- The whole dispatch under load: BENCH-0004.
 
 # Open questions
 
@@ -71,3 +71,4 @@ None.
 
 - 2026-12-24: proposed, after both benchmarks. An earlier reason against PostGIS, no image for PostgreSQL 19, no longer holds: one exists.
 - 2026-12-24: approved by the owner.
+- 2026-12-24: the search now also checks for a free place, leaves riders out and locks the one it returns (SPEC-0004). The method is unchanged.

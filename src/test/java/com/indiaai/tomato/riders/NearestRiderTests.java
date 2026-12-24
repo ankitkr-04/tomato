@@ -7,6 +7,7 @@ import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.common.GeoPoint;
 import com.indiaai.tomato.riders.LocationStore.NearbyRider;
 import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.support.NearbyRiders;
 import com.indiaai.tomato.support.TestUsers;
 import java.util.List;
 import java.util.UUID;
@@ -21,7 +22,6 @@ class NearestRiderTests {
 
     private static final GeoPoint RESTAURANT = new GeoPoint(12.9716, 77.5946);
     private static final double RADIUS = 5000;
-    private static final int ALL = 1000;
 
     @Autowired private LocationStore locations;
     @Autowired private JdbcClient jdbc;
@@ -40,7 +40,7 @@ class NearestRiderTests {
         UUID near = riderAt(12.975, 77.605);
         UUID middle = riderAt(12.95, 77.61);
 
-        List<NearbyRider> found = locations.findNearestOnline(RESTAURANT, RADIUS, ALL);
+        List<NearbyRider> found = NearbyRiders.findAll(locations, RESTAURANT, RADIUS);
 
         assertThat(found).extracting(NearbyRider::riderId).containsExactly(near, middle, far);
         assertThat(found.get(0).metres()).isCloseTo(1188.6, within(0.1));
@@ -49,13 +49,17 @@ class NearestRiderTests {
     }
 
     @Test
-    void returnsNoMoreThanAskedFor() {
+    void passesOverFullAndExcludedRiders() {
+        UUID excluded = riderAt(12.972, 77.595);
+        UUID full = riderAt(12.973, 77.596);
+        UUID oneLeft = riderAt(12.975, 77.605);
         riderAt(12.95, 77.61);
-        UUID near = riderAt(12.975, 77.605);
+        jdbc.sql("UPDATE riders SET load = 2 WHERE id = :id").param("id", full).update();
+        jdbc.sql("UPDATE riders SET load = 1 WHERE id = :id").param("id", oneLeft).update();
 
-        assertThat(locations.findNearestOnline(RESTAURANT, RADIUS, 1))
-                .extracting(NearbyRider::riderId)
-                .containsExactly(near);
+        assertThat(locations.lockNearestFree(RESTAURANT, RADIUS, List.of(excluded)))
+                .map(NearbyRider::riderId)
+                .contains(oneLeft);
     }
 
     /** 4.45 km to the north and 4.38 km to the east, together 6.24 km. */
@@ -63,8 +67,8 @@ class NearestRiderTests {
     void aCornerOfTheSquareIsOutsideTheCircle() {
         UUID corner = riderAt(13.0116, 77.635);
 
-        assertThat(locations.findNearestOnline(RESTAURANT, RADIUS, ALL)).isEmpty();
-        assertThat(locations.findNearestOnline(RESTAURANT, 6241, ALL))
+        assertThat(NearbyRiders.findAll(locations, RESTAURANT, RADIUS)).isEmpty();
+        assertThat(NearbyRiders.findAll(locations, RESTAURANT, 6241))
                 .extracting(NearbyRider::riderId)
                 .containsExactly(corner);
     }
@@ -75,7 +79,7 @@ class NearestRiderTests {
         UUID north = riderAt(12.9716 + 0.04496, 77.5946);
         UUID east = riderAt(12.9716, 77.5946 + 0.04613);
 
-        assertThat(locations.findNearestOnline(RESTAURANT, RADIUS, ALL))
+        assertThat(NearbyRiders.findAll(locations, RESTAURANT, RADIUS))
                 .hasSize(2)
                 .allMatch(rider -> rider.metres() > 4990)
                 .extracting(NearbyRider::riderId)
@@ -90,7 +94,7 @@ class NearestRiderTests {
         lastPingWas(online, 59);
         lastPingWas(offline, 61);
 
-        assertThat(locations.findNearestOnline(RESTAURANT, RADIUS, ALL))
+        assertThat(NearbyRiders.findAll(locations, RESTAURANT, RADIUS))
                 .extracting(NearbyRider::riderId)
                 .containsExactly(online);
     }
@@ -98,7 +102,7 @@ class NearestRiderTests {
     /** The square has no sensible width there, but the search must not fail. */
     @Test
     void survivesAPlaceAtThePole() {
-        assertThat(locations.findNearestOnline(new GeoPoint(90.0, 0.0), RADIUS, ALL)).isEmpty();
+        assertThat(NearbyRiders.findAll(locations, new GeoPoint(90.0, 0.0), RADIUS)).isEmpty();
     }
 
     private UUID riderAt(double lat, double lng) {

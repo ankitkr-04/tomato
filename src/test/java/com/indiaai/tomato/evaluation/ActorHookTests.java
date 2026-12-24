@@ -9,6 +9,7 @@ import com.indiaai.tomato.evaluation.ActorController.RiderActor;
 import com.indiaai.tomato.riders.LocationStore;
 import com.indiaai.tomato.support.ApiTest;
 import com.indiaai.tomato.support.BrokenTable;
+import com.indiaai.tomato.support.NearbyRiders;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -137,7 +138,7 @@ class ActorHookTests {
         ActorsResponse actors =
                 create("{\"riders\": 200, \"near\": {\"lat\": -33.8688, \"lng\": 151.2093}}");
 
-        List<LocationStore.NearbyRider> online = locations.findNearestOnline(centre, 2005, 1000);
+        List<LocationStore.NearbyRider> online = NearbyRiders.findAll(locations, centre, 2005);
 
         assertThat(online)
                 .extracting(LocationStore.NearbyRider::riderId)
