@@ -47,8 +47,8 @@ superseded_by: []
 # Open questions
 
 - How long to wait before asking the same rider again.
-- There is no decline endpoint in the brief.
 
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-24: the owner agreed that there is no decline endpoint in version 1, so DECLINED is not reached yet, and that the list shows only open offers.

@@ -22,13 +22,13 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 
 | May change | Its single home | First version |
 |---|---|---|
-| Answer to a duplicate or rejected payment event | Webhook module: a mapping from outcome (applied, duplicate, stale, forged, wrong amount) to HTTP status | Duplicate: 200 without effect |
-| Whether payment accepts the order | One "payment succeeded" step in the orders module | Accepts it |
+| Answer to a duplicate or rejected payment event | `PaymentRules` in the payments module | A copy: 409. A repeat signed anew: 200 without effect (SPEC-0006) |
+| Whether payment accepts the order | `PaymentRules` decides, `OrderPayments` in the orders module carries it out | Accepts it |
 | Transitions and roles | One transition table in the orders module; the database repeats the legal pairs as a backstop (SPEC-0002) | DOM-0001 |
 | Who may cancel, and who gets money back | `CancellationRules` in the orders module | ADR-0013 |
 | Which riders may be offered an order, and when again | Rider eligibility policy | DOM-0002, rule 6 |
 | Radius, growth, offer time, backoff | Configuration values | SPEC-0004 |
-| How the nearest rider is found and positions are stored | Location store interface | PostgreSQL (ADR-0006) |
+| How the nearest rider is found and positions are stored | Location store interface | PostgreSQL (ADR-0006, ADR-0014); Redis later as an option that is off by default (ADR-0002) |
 | ETA formula | ETA calculator | Straight line and speed (SPEC-0005) |
 | Model provider | Support wording interface | Template fallback (ADR-0009) |
 
@@ -50,7 +50,7 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 
 # Enforcement and verification
 
-- Tests per policy, separate from the concurrency tests, so a policy change does not touch the latter. The first one is `CancellationRulesTests`; the others are planned with their features.
+- Tests per policy, separate from the concurrency tests, so a policy change does not touch the latter. `CancellationRulesTests` is one; the payment rules are few and tested over HTTP in `PaymentTests`; the others are planned with their features.
 - Planned: the module boundary test from ADR-0001.
 
 # Open questions
@@ -61,3 +61,4 @@ None.
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-23: cancellation got its own home (ADR-0013).
+- 2026-12-24: the payment rules got theirs.

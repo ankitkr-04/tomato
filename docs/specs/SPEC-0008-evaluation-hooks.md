@@ -39,7 +39,7 @@ The brief does not state a status code for the hook. 200 is our choice.
 
 - All actors exist and their tokens work at once. Tokens are the same as from a login (SPEC-0001).
 - Restaurants and customers get a random position within 2 km of `near` (configurable), so that distances and arrival times are realistic.
-- Riders get a position in the same way when rider locations exist (SPEC-0003). Proposed: that position counts as their first ping, so they are online for 60 seconds.
+- Riders get a position in the same way when rider locations exist (SPEC-0003). That position counts as their first ping, so they are online for 60 seconds.
 - All three lists are always present, empty if nothing was requested.
 
 # Invariants
@@ -86,7 +86,7 @@ Over HTTP on PostgreSQL 19:
 
 # Open questions
 
-- Whether seeded riders count as online before their first ping (needed for M3, not for M1).
+None.
 
 # History
 
@@ -95,3 +95,5 @@ Over HTTP on PostgreSQL 19:
 - 2026-12-23: the actor hook and its test plan approved by the owner. Seeded rider positions are still open and belong to SPEC-0003.
 - 2026-12-23: rejected alternatives added; the contract is unchanged.
 - 2026-12-23: implemented.
+- 2026-12-24: the payment webhook exists (SPEC-0006).
+- 2026-12-24: the owner agreed that the position of a new rider counts as the first ping. Built with SPEC-0003.

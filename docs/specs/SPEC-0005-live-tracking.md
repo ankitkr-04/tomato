@@ -20,7 +20,7 @@ A customer sees status changes and rider movement as they happen. Out of scope: 
 
 `GET /api/orders/{id}/track` returns `text/event-stream`: a snapshot, then status, position and ETA events, with heartbeats. Event names and payloads are still to be defined.
 
-Proposed ETA: straight-line distance × road factor ÷ average speed, plus remaining preparation time before pickup.
+ETA: straight-line distance × 1.4 for the roads ÷ 20 km/h, plus what remains of 15 minutes of preparation before pickup. The three values are assumptions, not measured, and can be configured.
 
 # Preconditions and validation
 
@@ -36,7 +36,7 @@ A position is shown only for the order's assigned rider.
 
 # Failure and retry behaviour
 
-After a reconnect the client gets a fresh snapshot, so missed events need no replay. With a stale position the ETA is marked as uncertain, not invented.
+After a reconnect the client gets a fresh snapshot, so missed events need no replay. A client that reads too slowly is disconnected when its queue is full; it reconnects and has the current state, so no status is lost silently. With a stale position the ETA is marked as uncertain, not invented.
 
 # Transactions and concurrency
 
@@ -44,7 +44,7 @@ Subscribe before reading the snapshot. No database transaction or connection is 
 
 # Authorization and visibility
 
-The order's customer and admins. Restaurant and assigned rider: to decide.
+The normal `Authorization` header, as everywhere. No token in the address, because addresses end up in logs. The order's customer and admins. Restaurant and assigned rider: to decide.
 
 # Side effects and observability
 
@@ -56,8 +56,9 @@ Planned: an event between subscribe and snapshot is not lost; ETA falls as the r
 
 # Open questions
 
-- Token transport for browser clients, road factor and speed values.
+- Names and content of the events. Restaurant and rider as readers.
 
 # History
 
 - 2026-12-22: drafted. Not approved.
+- 2026-12-24: login, slow clients and ETA values answered by the owner. The full contract is still to be written.

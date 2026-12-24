@@ -25,6 +25,8 @@ We propose Spring `JdbcClient` with Java records, Flyway migrations, and explici
 | Option | Benefits | Why not chosen |
 |---|---|---|
 | JPA/Hibernate | Less mapping code | Flush timing, dirty checking and caching hide the statements and locks that matter |
+| `@Query(nativeQuery = true)` of Spring Data JPA | SQL above an empty method, results mapped automatically | The database gets the same SQL, so nothing is faster. But it needs all of Hibernate behind it, and a changing statement (`@Modifying`) returns only a count, while ours return rows (`INSERT ... RETURNING`) |
+| `@Query` with JPQL (`nativeQuery = false`) | Checked at startup, independent of the database | Does not know `ON CONFLICT ... DO SELECT` or `SKIP LOCKED` |
 | `@Transactional` everywhere | Concise | Silently does nothing on self-invocation; the boundary is easy to widen around I/O by accident |
 | jOOQ | Type-safe SQL | Code generation adds a build step for a small schema |
 
@@ -46,3 +48,4 @@ None.
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-23: approved by the owner.
+- 2026-12-24: two alternatives added, because the owner asked about `@Query`. The decision is unchanged.

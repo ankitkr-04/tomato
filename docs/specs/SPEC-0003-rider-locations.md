@@ -7,7 +7,7 @@ visibility: public
 summary: Riders send a ping every 5 seconds; the latest position is stored and riders silent for 60 seconds count as offline. Stub.
 code: []
 tests: []
-related: [ADR-0006, DOM-0003, SPEC-0004, SPEC-0005]
+related: [ADR-0006, ADR-0014, DOM-0003, SPEC-0004, SPEC-0005]
 supersedes: []
 superseded_by: []
 ---
@@ -18,7 +18,7 @@ Store the latest position cheaply and answer "which online riders are nearest". 
 
 # Contract
 
-`POST /api/riders/{id}/location` with coordinates. Proposed: accept `lat` and `lng` directly or inside `location`.
+`POST /api/riders/{id}/location` with `lat` and `lng`, directly or inside `location`. Unknown fields are ignored. Optional: the time of the phone. Its field name is still to be defined.
 
 # Preconditions and validation
 
@@ -26,7 +26,9 @@ Latitude from -90 to 90, longitude from -180 to 180, finite numbers.
 
 # Postconditions and state transitions
 
-The rider is online for the next 60 seconds.
+The rider is online for the next 60 seconds, counted from the moment **we** received the ping. The time of the phone, if sent, only decides which of two pings is newer: an older one that arrives late does not replace a newer one.
+
+The position a test rider gets from the evaluation hook counts as the first ping (SPEC-0008).
 
 # Invariants
 
@@ -54,8 +56,9 @@ Planned: freshness at 59 and 61 seconds using past timestamps; nearest-rider ord
 
 # Open questions
 
-- Whether a client timestamp is accepted.
+- Name of the field for the time of the phone, and the answer to an older ping.
 
 # History
 
 - 2026-12-22: drafted. Not approved.
+- 2026-12-24: body, clock and first ping of test riders answered by the owner. The full contract is still to be written.

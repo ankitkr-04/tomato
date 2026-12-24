@@ -40,8 +40,9 @@ We propose SSE on `GET /api/orders/{id}/track`. The server registers the subscri
 
 # Open questions
 
-- How browsers send the token, since `EventSource` cannot set headers.
+None. Browsers cannot send the header with `EventSource`; they use `fetch`. A ticket for one use would be the addition for a frontend.
 
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-24: the owner agreed to use only the `Authorization` header. Not approved yet.

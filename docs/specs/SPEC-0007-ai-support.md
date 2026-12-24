@@ -20,6 +20,10 @@ Answer "where is my order?" and "why is it late?" truthfully, and give operation
 
 `POST /api/support/ask` with a question and, optionally, an order ID. Body and response fields are still to be defined. Proposed: the response includes the facts used, next to the text.
 
+**Late** means: past the arrival time that was promised when the order was accepted. Reasons come only from what is recorded; the first that fits is named.
+
+**Flow:** code collects the facts through read-only tools and gives them to the model, one call writes the answer, code checks it. A fixed text built from the same facts is the backup, so the endpoint works without a provider.
+
 # Preconditions and validation
 
 Authenticated caller, bounded question length. Without an order ID, use the caller's most recent active order (proposed).
@@ -56,8 +60,9 @@ Planned: a stub model that invents a status; someone else's order; provider down
 
 # Open questions
 
-- Provider, delay categories, and the promised time that defines "late".
+- Provider and names of the delay categories.
 
 # History
 
 - 2026-12-22: drafted. Not approved.
+- 2026-12-24: meaning of "late" and the flow answered by the owner. The owner builds this part last. The full contract is still to be written.
