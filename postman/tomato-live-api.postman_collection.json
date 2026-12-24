@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Tomato Live API",
-    "description": "Every endpoint, one folder per feature.\n\nChoose the environment **Local**, set its two passwords once, start the application, run `scripts/seed.sh`, then send the login requests of the folder Auth.",
+    "description": "Every endpoint, one folder per feature.\n\nChoose the environment **Local**, set its two passwords and the payment secret once, start the application, run `scripts/seed.sh`, then send the login requests of the folder Auth.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
