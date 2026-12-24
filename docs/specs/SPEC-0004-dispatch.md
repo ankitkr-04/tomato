@@ -40,7 +40,7 @@ Paths and the list are fixed by the brief. The list therefore has no extra field
 | 404 | `NOT_FOUND` | No such offer for this rider, also when it belongs to another rider |
 | 409 | `OFFER_EXPIRED` | More than 30 seconds have passed |
 | 409 | `OFFER_UNAVAILABLE` | The offer ended for another reason, such as a cancelled order |
-| 503 | `BUSY` | The order was locked for more than 3 seconds (SPEC-0002) |
+| 503 | `BUSY` | The order was locked, or no database connection was free, for more than 3 seconds (SPEC-0001, SPEC-0002) |
 
 ## Who gets the offer
 
@@ -71,7 +71,7 @@ tomato:
     widen-after: 30s
     retry:                      # while no rider is free
       initial-delay: 1s
-      multiplier: 1.0
+      multiplier: 2.0
       max-delay: 10s
     pause-after-error: 5s
 ```
@@ -80,11 +80,11 @@ The wait before try number n (counted from 0) is `initial-delay × multiplier^n`
 
 | `multiplier` | Name | Waits with the other values above |
 |---|---|---|
-| 1.0 | Fixed delay (default) | 1, 1, 1, 1 seconds |
+| 1.0 | Fixed delay | 1, 1, 1, 1 seconds |
 | 1.5 | Exponential backoff | 1, 1.5, 2.3, 3.4 ... 10 seconds |
-| 2.0 | Exponential backoff | 1, 2, 4, 8, 10 seconds |
+| 2.0 | Exponential backoff (default) | 1, 2, 4, 8, 10 seconds |
 
-**Why fixed by default:** growing waits protect a system that is failing. Here nothing fails, there is only no free rider yet, and a search takes about a millisecond (BENCH-0001). With growing waits the order that has waited longest would ask least often.
+**Why doubling by default:** orders in an area without riders wait for ever and stand in the same line as new ones. With a fixed second, 1,000 of them delayed every new order by 4.4 seconds, with doubling 0.5 (BENCH-0004). The price: the order that has waited longest asks least often. When all riders are full, the last orders get their offer about 3 seconds later.
 
 The application refuses to start with values that make no sense: a multiplier below 1, a `max-delay` below `initial-delay`, a wide radius below the normal one, or a time or radius that is not positive. `workers: 0` switches the workers off; tests use it to run each step themselves.
 
@@ -172,7 +172,8 @@ Each step is one short transaction without any call to another system. Locks are
 | Radius 5 km, then 10 km | Up to 15 km | Fewer orders without a rider | About an hour on the road (15 km × 1.4 at 20 km/h); the food is cold | Areas with few riders |
 | An offer ends after 30 seconds | A decline endpoint | The next rider is asked sooner | The brief has none | Version 2 with a rider app |
 | All riders serve all restaurants | Only riders of the same evaluation call | Riders left from an earlier run cannot delay an order | They are offline after 60 seconds anyway; a rule only for tests changes what is tested | Such riders do delay a run |
-| Fixed retry delay | Exponential backoff | Fewer searches while many orders wait | The longest waiting order would ask least often. Available through `multiplier` | The searches become a measurable load |
+| Wait doubles up to 10 seconds | Fixed wait of one second, our first choice | A freed place is used at once, 3 seconds sooner in a rush | Orders without a rider nearby add up and delay all new ones by seconds (BENCH-0004). Available through `multiplier: 1` | Such orders are ended after some time |
+| Wait doubles up to 10 seconds | New orders always first | No delay for new orders at all | Another rule and index to explain; orders that wait for a full rider could starve | Several thousand orders wait at once |
 | Waiting orders take turns | Strictly the oldest first | Fair at first sight | Old orders in an area without riders would hold up all others | The load test shows orders that wait far longer than the rest |
 | Ask the same rider again after 30 seconds | Never again | Simplest rule | With few riders an order would be stranded for ever | No reason expected |
 | Ask the same rider again after 30 seconds | At once | No pause | A rider who is not looking would hold a place without a break, while other orders need it | No reason expected |
@@ -227,4 +228,5 @@ None.
 - 2026-12-24: full contract, rejected alternatives and test plan proposed. The owner asked for the wait before asking a rider again and for the retry delay as settings, and agreed that an admin cannot accept for a rider.
 - 2026-12-24: contract, default values and test plan approved by the owner, with 409 for a pickup before accepting.
 - 2026-12-24: implemented, tests 1 to 15. Two details differ from the plan and are corrected above: one call for every status change instead of two, and what the warning about overdue jobs can show. The contract is unchanged.
-- 2026-12-24: tests 16 and 17 done (BENCH-0004, BENCH-0001). No rule broken. A thousand orders without a rider delay new ones by more than 4 seconds, so other retry defaults are proposed there; not decided.
+- 2026-12-24: tests 16 and 17 done (BENCH-0004, BENCH-0001). No rule broken. A thousand orders without a rider delay new ones by more than 4 seconds, so other retry defaults are proposed there.
+- 2026-12-24: the owner approved `multiplier: 2.0` as the default. Measured in the second run of BENCH-0004.

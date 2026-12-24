@@ -4,7 +4,7 @@ title: Dispatch under load
 type: benchmark
 status: draft
 visibility: public
-summary: 100 riders and 300 orders in 2 minutes, no rule broken in any run. First offer after 0.11 s, 95 of 100 within 0.20 s. A thousand orders waiting where no rider is delay new ones by more than 4 s.
+summary: 100 riders and 300 orders in 2 minutes, no rule broken in any run. First offer after 0.11 s, 95 of 100 within 0.20 s. A thousand orders waiting where no rider is delayed new ones by 4.4 s; with waits that double it is 0.5 s.
 code: [scripts/benchmarks/dispatch.sh, scripts/benchmarks/dispatch.js]
 tests: []
 related: [SPEC-0004, ADR-0004, ADR-0005, DOM-0002, DOM-0003, BENCH-0001, BENCH-0003]
@@ -90,8 +90,28 @@ The accept times above 30 seconds are the riders who never answer: 30 seconds fo
 
 The task of 100 riders and 300 orders in 2 minutes is met without a single broken rule, and with half of one processor. Workers and pause stay as they are.
 
-By the rule in "Decides", abandoned orders need a remedy. Growing retry delays are the simplest, because they are only a setting: with `multiplier: 2` and at most 10 seconds, 1,000 abandoned orders ask for about 100 searches a second, which is less than the workers manage. The price: a rider who comes online near such an order gets it up to 10 seconds later. Not decided and not measured yet.
+By the rule in "Decides", abandoned orders needed a remedy: see the second run.
+
+# Second run: waits that double
+
+24 December 2026, `multiplier: 2`, so 1, 2, 4, 8 and then always 10 seconds between two searches for an order. Everything else as above, three rounds. The expectation: 1,000 abandoned orders ask for only about 100 searches a second, so the delay disappears, and orders that wait for a full rider get a freed place a little later.
+
+| Seconds from ready to the first offer | Fixed, 1 s | Doubling, up to 10 s |
+|---|---|---|
+| 1,000 abandoned orders: median | 4.38 | **0.54** (0.42 to 0.86) |
+| 95 of 100 within | 4.71 | 3.45 |
+| 300 orders in 10 s, all riders full: median | 0.17 | 0.20 (0.17 to 0.78) |
+| 95 of 100 within | 12.23 | **15.60** |
+
+No rule was broken: all seven checks 0 in each round, 1,802 orders.
+
+- **The delay is much smaller but not gone.** Right after the 1,000 orders arrive, their waits are still short, and they come back in waves.
+- **The price is real:** when all riders are full, the last orders wait about 3 seconds longer, because an order may be asleep when a place becomes free.
+- The burst was the first step after a start this time, so its times in milliseconds are worse than above and cannot be compared. In one round 3 orders were not sent.
+
+**Doubling is now the default.** Orders without any rider nearby never go away by themselves, so on a server that runs for weeks they add up and would slow down everybody. Three seconds more in a rush that fills every rider is the smaller harm. To try the other way: `TOMATO_DISPATCH_RETRY_MULTIPLIER=1`.
 
 # History
 
 - 2026-12-24: expectation written, then measured.
+- 2026-12-24: second run with waits that double.

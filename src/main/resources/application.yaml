@@ -65,7 +65,7 @@ tomato:
     # 2 doubles it each time up to max-delay.
     retry:
       initial-delay: 1s
-      multiplier: 1.0
+      multiplier: 2.0
       max-delay: 10s
     # For an order whose step failed with an error, so that it does not hold up the others.
     pause-after-error: 5s
