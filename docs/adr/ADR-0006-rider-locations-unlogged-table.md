@@ -7,7 +7,7 @@ visibility: public
 summary: Keep one latest position per rider in an unlogged table separate from the rider row; decide freshness when reading.
 code: [src/main/resources/db/migration/V4__rider_locations.sql, src/main/java/com/indiaai/tomato/riders/PostgresLocationStore.java]
 tests: [src/test/java/com/indiaai/tomato/riders]
-related: [ADR-0011, ADR-0002, ADR-0014, BENCH-0001, DOM-0003, SPEC-0003, SPEC-0004]
+related: [ADR-0011, ADR-0002, ADR-0014, BENCH-0001, BENCH-0003, DOM-0003, SPEC-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
 ---
@@ -40,7 +40,7 @@ We propose an `UNLOGGED` table with one row per rider, updated in place, separat
 - A rider whose last ping is 61 seconds old is not found by the search (`NearestRiderTests`). Planned with dispatch: such a rider is never offered an order.
 - An older ping arriving late does not replace a newer one, also when both are the first of a rider and arrive together (`RiderPingTests`).
 - A ping does not wait while dispatch holds the lock on the rider (`RiderPingTests`).
-- Measured: with these settings every ping left all indexes untouched and the table did not grow (BENCH-0001).
+- Measured: with these settings every ping left all indexes untouched and the table did not grow (BENCH-0001). Through the whole application, 500 pings a second on a laptop: 95 of 100 under 6 ms (BENCH-0003).
 
 # Open questions
 

@@ -58,3 +58,4 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 |---|---|
 | [BENCH-0001: Nearest rider search with plain numbers and with PostGIS](benchmarks/BENCH-0001-nearest-rider-search.md) | draft |
 | [BENCH-0002: Can hexagon steps replace a real distance?](benchmarks/BENCH-0002-hexagon-steps-as-distance.md) | draft |
+| [BENCH-0003: Rider pings through the whole application](benchmarks/BENCH-0003-rider-pings-over-http.md) | draft |

@@ -66,12 +66,17 @@ Calculated from the table, for 2,500 riders who send 500 pings a second:
 
 They are equal at about 23 searches per second. A peak hour of 50,000 orders a day has 2 to 3 orders per second. So with a few attempts per order the totals are close, with plain numbers slightly ahead.
 
+## The query of the application
+
+2026-12-24, the query and table as they were built with SPEC-0003, on the image `postgres:19`: 0.34, 0.62 and 1.00 ms for 1,000, 2,500 and 5,000 riders (middle of three runs). It does not look at free places yet, so it is not comparable with the table above. The plan is one pass over all rows, as intended. Measure again when dispatch adds the free places.
+
 # What failed or surprised us
 
 - **The expectation was too optimistic.** At 5,000 riders the plain search takes 1.5 ms, not under 1 ms.
 - **PostGIS finds the nearest rider clearly faster**, 4 to 10 times on a fresh table and still 1.4 to 5 times after many pings. "Plain is faster" would be a wrong argument.
 - **The distance formula costs almost nothing.** Without any distance the same query took 1.29 ms instead of 1.39 ms (one extra run with 5,000 riders). Reading every row is what takes the time, so a simpler formula would not help.
 - A search that hardly depends on the number of riders is the strength of an index. The plain search grows with the fleet.
+- **The first check of the application's query found no riders at all.** The radius was pasted as `5000`, and PostgreSQL divides two whole numbers without decimals: the square became 0 wide. The application always sends a decimal number, so it was never affected. The query now contains `6371000.0`, which is safe either way.
 - Script: a second start while the first was still running failed, because both use the same container name. One of the planned runs was lost that way; the earlier complete one counts instead.
 
 # What this does not show
@@ -87,3 +92,4 @@ Both are hundreds of times faster than the target of 1 second, so **speed does n
 # History
 
 - 2026-12-24: measured.
+- 2026-12-24: the query of the application added.

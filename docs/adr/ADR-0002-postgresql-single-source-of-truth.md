@@ -7,7 +7,7 @@ visibility: public
 summary: Orders, offers, rider load, payments, idempotency keys, events and the job queue all live in PostgreSQL. Redis is left out of the first version.
 code: [docker-compose.yml, src/main/resources/db/migration/V1__accounts.sql]
 tests: [src/test/java/com/indiaai/tomato/support/TestDatabase.java]
-related: [ADR-0011, ADR-0014, ADR-0003, ADR-0004, ADR-0006, DOM-0003]
+related: [BENCH-0003, ADR-0011, ADR-0014, ADR-0003, ADR-0004, ADR-0006, DOM-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -37,6 +37,7 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 # Enforcement and verification
 
 - Integration tests run on real PostgreSQL 19, never an in-memory substitute.
+- Measured without dispatch: 500 pings a second on a laptop, 99 of 100 under 15 ms (BENCH-0003).
 - Planned: a benchmark of location writes while dispatch runs, at the expected 20 pings per second and at ten times that. Redis becomes the default only if PostgreSQL misses its targets. Proposed targets at the higher rate: 99% of pings under 50 ms, and 95% of READY orders offered within 1 second when a rider is free.
 
 # Open questions

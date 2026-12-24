@@ -7,7 +7,7 @@ visibility: public
 summary: Riders send a ping every 5 seconds; the latest position is stored, riders silent for 60 seconds count as offline, and the nearest online rider can be found.
 code: [src/main/java/com/indiaai/tomato/riders, src/main/resources/db/migration/V4__rider_locations.sql, src/main/resources/application.yaml]
 tests: [src/test/java/com/indiaai/tomato/riders, src/test/java/com/indiaai/tomato/evaluation/ActorHookTests.java, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
-related: [ADR-0002, ADR-0006, ADR-0011, ADR-0014, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0008]
+related: [BENCH-0003, ADR-0002, ADR-0006, ADR-0011, ADR-0014, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0008]
 supersedes: []
 superseded_by: []
 ---
@@ -125,7 +125,7 @@ Over HTTP on PostgreSQL 19, unless marked *SQL*.
 7. **Never waits for dispatch, forced:** the capacity row is locked by another transaction and a ping still succeeds.
 8. **Parallel first pings of one rider, forced:** both succeed, one row.
 9. **Test riders:** online directly after the hook, within 2 km of `near`; a failure in the hook leaves no position behind.
-10. **Load,** documented as a benchmark: 100 riders with 20 pings a second and 2,500 riders with 500 a second through the real endpoint. Expected: no errors, 95 of 100 pings under 50 ms.
+10. **Load,** documented as a benchmark: 100 riders with 20 pings a second and 2,500 riders with 500 a second through the real endpoint. Expected: no errors, 95 of 100 pings under 50 ms. Result: BENCH-0003.
 
 # Open questions
 
@@ -138,3 +138,4 @@ None.
 - 2026-12-24: full contract, rejected alternatives and test plan proposed. Not approved yet.
 - 2026-12-24: contract and test plan approved by the owner, with k6 as the tool for the load test.
 - 2026-12-24: implemented, tests 1 to 9. The load test follows as a benchmark. The refusal of a time without offset or as a number is written down as a rejected alternative.
+- 2026-12-24: test 10 done, both loads are within the target (BENCH-0003).
