@@ -2,7 +2,7 @@
 id: DOM-0003
 title: Core invariants and where they are enforced
 type: domain
-status: proposed
+status: approved
 visibility: public
 summary: The ten rules that must hold under any interleaving, with the enforcing layer and the planned test for each.
 code: [src/main/resources/db/migration/V2__orders.sql, src/main/resources/db/migration/V3__payments.sql, src/main/java/com/indiaai/tomato/orders/OrderService.java, src/main/java/com/indiaai/tomato/payments/PaymentService.java, src/main/java/com/indiaai/tomato/riders/PostgresLocationStore.java]
@@ -62,4 +62,4 @@ None.
 - 2026-12-23: enforcement of rules 4 and 5 aligned with the proposed SPEC-0002; the rules are unchanged.
 - 2026-12-24: enforcement of rule 6 described as proposed in SPEC-0006.
 - 2026-12-24: the answer to repeated payment events is settled in SPEC-0006.
-- 2026-12-24: enforcement of rules 7 and 9 aligned with the proposed SPEC-0004; the rules are unchanged.
+- 2026-12-24: enforcement of rules 7 and 9 aligned with SPEC-0004; the rules are unchanged. Approved by the owner with SPEC-0004.

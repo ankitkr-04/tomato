@@ -2,7 +2,7 @@
 id: SPEC-0004
 title: Dispatch and offers (M4)
 type: spec
-status: proposed
+status: approved
 visibility: public
 summary: Background workers offer each READY order to the nearest free rider, for 30 seconds at a time, with no double assignment and no rider above capacity.
 code: []
@@ -150,7 +150,7 @@ Each step is one short transaction without any call to another system. Locks are
 # Authorization and visibility
 
 - A rider sees an order while an open offer for it exists, and after accepting it. When the offer ends unanswered, the order answers 404 again.
-- **Pickup before accepting:** the offered rider sees the order but is not its rider yet. Proposed: 409 `ILLEGAL_TRANSITION` (see "Open questions").
+- **Pickup before accepting:** the offered rider sees the order but is not its rider yet. The answer is 409 `ILLEGAL_TRANSITION`, because the same request works once the rider has accepted. 403 would say "never".
 
 # Side effects and observability
 
@@ -182,6 +182,7 @@ Each step is one short transaction without any call to another system. Locks are
 | One job per order, also for the expiry | A separate job that ends offers | Each does one thing | Two processes would compete for the same offer | No reason expected |
 | Pick and lock in one query | Read candidates first, then lock one of them | Works with positions stored outside PostgreSQL | Candidates are out of date when they are locked, and near riders are often full in a burst | Redis positions are added as an option (ADR-0002) |
 | An interface that `orders` calls | Spring application events | No interface | Who reacts, and in which transaction, cannot be seen in the calling code | Many modules need to react |
+| 409 for a pickup before accepting | 403 | The rider is not assigned yet | The right rider asks too early. 403 means that repeating never helps, but after accepting the same request works | No reason expected |
 | Admin may read offers | Admin may accept for a rider | A way out when a rider's phone fails | The order would belong to somebody who never agreed | An admin can move an order to another rider |
 
 # Acceptance tests
@@ -216,10 +217,11 @@ Only when all mandatory parts work, and switched off without any effect on them:
 
 # Open questions
 
-- Pickup by the offered rider before accepting: 409 or 403. SPEC-0002 (approved) says 409 when an order has no rider yet. DOM-0001 (approved) names 403 for the planned test of this case. Proposed: 409, and DOM-0001 is corrected.
+None.
 
 # History
 
 - 2026-12-22: drafted. Not approved.
 - 2026-12-24: radius, offers list, decline, test riders and the later parts answered by the owner.
-- 2026-12-24: full contract, rejected alternatives and test plan proposed. The owner asked for the wait before asking a rider again and for the retry delay as settings, and agreed that an admin cannot accept for a rider. Not approved yet.
+- 2026-12-24: full contract, rejected alternatives and test plan proposed. The owner asked for the wait before asking a rider again and for the retry delay as settings, and agreed that an admin cannot accept for a rider.
+- 2026-12-24: contract, default values and test plan approved by the owner, with 409 for a pickup before accepting.

@@ -2,7 +2,7 @@
 id: DOM-0002
 title: Offer lifecycle
 type: domain
-status: proposed
+status: approved
 visibility: public
 summary: States of a rider offer, the 30-second acceptance window, and what a late or repeated accept returns.
 code: []
@@ -52,4 +52,4 @@ None.
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: the owner agreed that there is no decline endpoint in version 1, so DECLINED is not reached yet, and that the list shows only open offers.
-- 2026-12-24: the wait before asking the same rider again is a setting, as the owner asked; 30 seconds proposed. Not approved yet.
+- 2026-12-24: the wait before asking the same rider again is a setting, as the owner asked; 30 seconds by default. Approved by the owner on 2026-12-24.

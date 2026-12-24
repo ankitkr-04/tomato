@@ -54,7 +54,7 @@ superseded_by: []
 | Rule | Database | Transaction or lock | Application | Verifying test |
 |---|---|---|---|---|
 | 1, 2 | Table of legal pairs, checked by a trigger | Order row locked, then `UPDATE ... WHERE status = <expected>` | Transition table with roles | `OrderStatusTests`: every pair for every kind of caller. `OrderDatabaseTests`: direct SQL for every illegal pair |
-| 3 | Check: these statuses need a rider | Same | Caller must be that rider | `OrderStatusTests`: a rider without this order gets 404. Planned with offers: an offered but unassigned rider 403 (SPEC-0001) |
+| 3 | Check: these statuses need a rider | Same | Caller must be that rider | `OrderStatusTests`: a rider without this order gets 404. `OfferTests`: a rider with an open offer who has not accepted gets 409, because the order has no rider yet (SPEC-0002) |
 | 4 | None | Same transaction | None | `OrderStatusTests`: a failure leaves neither |
 | 5 | None | Same | No caller has this transition | `OrderStatusTests`: ACCEPTED requested by every kind of caller |
 | 6 | Check: a reason exactly when the order ended early, a refund mark only then | Same statement as the status | `CancellationRules` | `CancellationRulesTests`: refund by status, caller and reason |
@@ -75,3 +75,4 @@ None.
 - 2026-12-23: planned test for rule 3 aligned with SPEC-0001: an order the rider may not see answers 404.
 - 2026-12-23: proposed with SPEC-0002: admin rights, nobody but a payment accepts an order, repeating a status is harmless, legal pairs also checked by the database. Not approved yet.
 - 2026-12-23: approved by the owner, together with the reason, the refund mark and DELIVERY_FAILED (ADR-0013).
+- 2026-12-24: pickup by an offered rider before accepting answers 409, not 403 as planned here before. Approved by the owner; it is what SPEC-0002 already said.

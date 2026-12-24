@@ -2,7 +2,7 @@
 id: ADR-0004
 title: Dispatch queue in PostgreSQL with SKIP LOCKED
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: One job row per waiting order, claimed with FOR UPDATE SKIP LOCKED; each step of a job is one short transaction.
 code: []
@@ -18,7 +18,7 @@ When an order becomes READY, a worker must offer it to a rider within seconds, o
 
 # Decision
 
-We propose a job table. The transaction that makes an order READY also inserts its dispatch job. Workers claim due jobs with `FOR UPDATE SKIP LOCKED`, choose a rider, create the offer and reschedule the job, all in one short transaction. With no rider available, the job is due again after a configurable delay (SPEC-0004) and never fails for that reason.
+There is a job table. The transaction that makes an order READY also inserts its dispatch job. Workers claim due jobs with `FOR UPDATE SKIP LOCKED`, choose a rider, create the offer and reschedule the job, all in one short transaction. With no rider available, the job is due again after a configurable delay (SPEC-0004) and never fails for that reason.
 
 An order has one job, which lives until a rider has accepted or the order has ended. After an offer the job is due when the offer ends, so the same job also handles the expiry. Accepting and cancelling do not touch the job, because they lock the order first and the job comes before the order in the lock order. The worker removes the job when it is next due.
 
@@ -51,4 +51,4 @@ None. Poll interval, retry delay and number of workers are settings (SPEC-0004).
 # History
 
 - 2026-12-22: proposed. Not approved.
-- 2026-12-24: one job per order for offers and expiry, and configurable delays, as proposed in SPEC-0004. Not approved yet.
+- 2026-12-24: one job per order for offers and expiry, and configurable delays, with SPEC-0004. Approved by the owner on 2026-12-24.
