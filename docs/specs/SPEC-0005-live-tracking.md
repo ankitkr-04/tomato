@@ -4,7 +4,7 @@ title: Live tracking and ETA (M5)
 type: spec
 status: approved
 visibility: public
-summary: Customers follow status, rider position and an updating arrival time over SSE. Once a second one query reads all watched orders, and every event holds the whole state.
+summary: Customers and restaurants follow status, rider position and an updating arrival time over SSE. Once a second two queries read all watched orders and positions, and every event holds the whole state.
 code: [src/main/java/com/indiaai/tomato/tracking, src/main/java/com/indiaai/tomato/orders/OrderTracking.java, src/main/java/com/indiaai/tomato/riders/LocationStore.java, src/main/resources/application.yaml]
 tests: [src/test/java/com/indiaai/tomato/tracking, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
 related: [ADR-0002, ADR-0007, ADR-0011, BENCH-0006, DOM-0001, SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004]

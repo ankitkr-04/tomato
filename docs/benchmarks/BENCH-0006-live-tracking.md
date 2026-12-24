@@ -43,20 +43,21 @@ If the 95th percentile is above 2 seconds at 300 streams, or grows strongly at 2
 
 # Results
 
-24 December 2026, one run of the script. The first step only warms the application up.
+24 December 2026. One run of the script, then a second one with a full minute, as SPEC-0005 asks (`tracking.sh 300:15 300:60`). The first step only warms the application up; the warm-up of the second run is left out.
 
-| | Warm-up, 300 | 300 | 300 | 300 | 2,000 |
-|---|---|---|---|---|---|
-| Event after a ping, median | 0.54 s | 0.47 s | 0.49 s | 0.54 s | 0.53 s |
-| 95th percentile | 0.99 s | 0.99 s | 0.96 s | 0.98 s | 1.04 s |
-| Longest | 1.06 s | 1.03 s | 1.03 s | 1.05 s | 1.18 s |
-| All delivered at once, longest | 0.43 s | 0.37 s | 0.31 s | 0.41 s | 1.14 s |
-| Heap for each stream | 112 KB | 55 KB | 54 KB | 54 KB | 101 KB |
-| Processor, share of one core | 52 % | 33 % | 20 % | 17 % | 30 % |
+| | Warm-up, 300 | 300 | 300 | 300 | 2,000 | 300, one minute |
+|---|---|---|---|---|---|---|
+| Event after a ping, median | 0.54 s | 0.47 s | 0.49 s | 0.54 s | 0.53 s | 0.51 s |
+| 95th percentile | 0.99 s | 0.99 s | 0.96 s | 0.98 s | 1.04 s | 0.97 s |
+| Longest | 1.06 s | 1.03 s | 1.03 s | 1.05 s | 1.18 s | 1.05 s |
+| All delivered at once, longest | 0.43 s | 0.37 s | 0.31 s | 0.41 s | 1.14 s | 1.06 s |
+| Heap for each stream | 112 KB | 55 KB | 54 KB | 54 KB | 101 KB | 54 KB |
+| Processor, share of one core | 52 % | 33 % | 20 % | 17 % | 30 % | 25 % |
 
 - No event was lost: every stream got its first state and the delivery, and the server ended every stream. No position was refused.
 - Stopping the application with no open stream took 0.13 seconds.
-- Database time for a refresh, all steps together: 0.5 ms for the positions, 18.6 ms for orders and events (longest 102 ms).
+- "All delivered at once" depends on how soon after the change the next refresh comes, so anything up to about a second is chance.
+- Database time for a refresh, all steps of the first run together: 0.5 ms for the positions, 18.6 ms for orders and events (longest 102 ms).
 
 The second query was looked at alone, in a separate database with the same number of rows:
 
@@ -77,7 +78,7 @@ It uses the primary keys and needs about 0.01 ms for each order. The number of o
 # What this does not show
 
 - Slow clients or a mobile network. A client that does not read is covered by a test, not by this run.
-- More than 20 seconds with the same streams, so no slow growth of memory.
+- More than a minute with the same streams, so no slow growth of memory.
 - The laptop is not the server. Clients on the same machine take processor time from the application.
 
 # Conclusion
@@ -86,4 +87,4 @@ The 95th percentile is 1.0 second and hardly grows from 300 to 2,000 streams, fa
 
 # History
 
-- 2026-12-24: expectation written, measured, plan of the slower query checked.
+- 2026-12-24: expectation written, measured, plan of the slower query checked, one minute with 300 streams added.
