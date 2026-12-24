@@ -70,7 +70,7 @@ CANCELLED and DELIVERY_FAILED may add a `reason`: `CHANGED_MIND`, `ITEM_UNAVAILA
 | 409 | `ILLEGAL_TRANSITION` | The order cannot go from its current status to this one, also because it has no rider yet |
 | 409 | `ORDER_NOT_PAID` | ACCEPTED was requested for a PLACED order. Only a verified payment does that |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | The key belongs to an order that was requested with a different body |
-| 503 | `BUSY` | Another transaction held the order for more than 3 seconds. Has `Retry-After` |
+| 503 | `BUSY` | Another transaction held the order for more than 3 seconds, or no database connection was free for 3 seconds (SPEC-0001). Has `Retry-After` |
 
 `BUSY` exists already, for logins. Its text becomes general.
 

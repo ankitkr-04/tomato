@@ -8,6 +8,10 @@ spring:
     hikari:
       # Without a limit, a request behind a locked row would hold its server thread for ever.
       connection-init-sql: SET lock_timeout = '3s'
+      # The default of 30 seconds lets all requests hang when the database is down. Not below the
+      # limit above: whoever holds a connection and waits for a lock gives it back after that time.
+      # In milliseconds, HikariCP does not understand 3s.
+      connection-timeout: 3000
   jackson:
     property-naming-strategy: SNAKE_CASE
     deserialization:

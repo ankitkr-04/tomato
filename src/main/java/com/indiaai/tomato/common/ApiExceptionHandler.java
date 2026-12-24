@@ -7,12 +7,15 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -41,6 +44,23 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return SqlState.isLockFailure(exception)
                 ? handleExpected(new ApiException(ErrorCode.BUSY))
                 : handleUnexpected(exception);
+    }
+
+    /**
+     * All connections are in use, or the database is down. Nothing has been done yet, so the caller
+     * may safely repeat the request. A connection that breaks later stays an unexpected failure,
+     * because then nobody knows whether the change was saved.
+     */
+    @ExceptionHandler({
+        CannotGetJdbcConnectionException.class,
+        CannotCreateTransactionException.class
+    })
+    ResponseEntity<Object> handleNoConnection(Exception exception) {
+        // Without the stack trace: during an outage this comes once for every request.
+        log.warn(
+                "No database connection: {}",
+                NestedExceptionUtils.getMostSpecificCause(exception).getMessage());
+        return handleExpected(new ApiException(ErrorCode.BUSY));
     }
 
     @ExceptionHandler

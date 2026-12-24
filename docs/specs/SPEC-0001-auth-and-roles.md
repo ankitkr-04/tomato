@@ -86,8 +86,8 @@ Every failure is `application/problem+json`:
 | 404 | `NOT_FOUND` | Unknown route, or a resource the caller may not see |
 | 405, 406, 413, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | As named |
 | 409 | `USERNAME_TAKEN` | The username exists |
-| 500 | `INTERNAL_ERROR` | Unexpected failure; the cause is only in the log |
-| 503 | `BUSY` | Too many logins at once, or a row that another request holds for too long (SPEC-0002); has `Retry-After` |
+| 500 | `INTERNAL_ERROR` | Unexpected failure; the cause is only in the log. Also a connection that breaks in the middle of a request, because nobody knows then whether the change was saved |
+| 503 | `BUSY` | Nothing was changed, and the same request can succeed shortly: too many logins at once, a row that another request holds for more than 3 seconds (SPEC-0002), or no database connection within 3 seconds. Has `Retry-After` |
 
 # Preconditions and validation
 
@@ -164,6 +164,8 @@ Failed logins and refused tokens are logged with the reason, never with the toke
 | One account table plus one table per role | One wide table with empty columns | No joins | Constraints such as "a rider has a capacity" could not be `NOT NULL` | No reason expected |
 | Argon2id, 2 at a time | bcrypt | No extra library, little memory | Weaker against graphics cards, and it handles at most 72 bytes | The memory limit is a problem |
 | 503 when too many logins run | Let logins queue | No refused login | Waiting requests would hold server threads during a burst | Logins get their own thread pool |
+| 503 after 3 seconds without a database connection | The default of HikariCP: 30 seconds, then 500 | A few slow requests still succeed | During an outage every caller hangs for 30 seconds and then reads "our bug" (BENCH-0005) | Work that takes longer than a few seconds in the database |
+| 503 after 3 seconds without a database connection | A larger pool | More requests at once | Does not help when the database is down, and a locked order only fills it a little later | The log shows waiting requests while no row is locked |
 | `ON CONFLICT DO NOTHING`, then 409 | Look for the username first, then insert | Simple to read | Two requests can both find it free; the constraint would then surface as a 500 | No reason expected |
 | A filter that counts the bytes of a request body | The size limit of the JSON reader | One line of configuration | It also limited JSON that we read ourselves, such as answers of other services; a test failed because of it | No reason expected |
 | A filter that counts the bytes of a request body | Check the `Content-Length` header | Refuses before reading anything | A chunked request has no such header | No reason expected |
@@ -184,6 +186,7 @@ They run over HTTP against the full application on PostgreSQL 19, unless marked 
 8. **All or nothing:** a failure while inserting the rider row leaves no account behind.
 9. **Startup** (*unit*): refused with a missing or short secret, or with half of the admin settings. The admin is created once over two starts.
 10. **Documentation and health:** `/docs` opens without a token and describes the bearer token; health shows no details; other management endpoints are not reachable.
+11. **No free connection:** all connections of the pool are taken. A request with a transaction and one without get 503 `BUSY` with `Retry-After` long before 30 seconds, and work again afterwards.
 
 # Open questions
 
@@ -197,3 +200,4 @@ None for M1.
 - 2026-12-23: rejected alternatives added; the contract is unchanged.
 - 2026-12-23: implemented.
 - 2026-12-23: `BUSY` also covers a row that is locked for too long, approved with SPEC-0002.
+- 2026-12-24: `BUSY` also covers a request that gets no database connection within 3 seconds, before that 500 after 30 seconds. Asked for by the owner after BENCH-0005; test 11 added.

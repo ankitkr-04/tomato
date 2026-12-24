@@ -39,7 +39,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [SPEC-0002: Orders (M2)](specs/SPEC-0002-orders.md) | approved |
 | [SPEC-0003: Rider location ingestion (M3)](specs/SPEC-0003-rider-locations.md) | approved |
 | [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | approved |
-| [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | draft |
+| [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | proposed |
 | [SPEC-0006: Payment webhook (M6)](specs/SPEC-0006-payment-webhook.md) | approved |
 | [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | draft |
 | [SPEC-0008: Evaluation test hooks](specs/SPEC-0008-evaluation-hooks.md) | approved |
@@ -60,3 +60,4 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [BENCH-0002: Can hexagon steps replace a real distance?](benchmarks/BENCH-0002-hexagon-steps-as-distance.md) | draft |
 | [BENCH-0003: Rider pings through the whole application](benchmarks/BENCH-0003-rider-pings-over-http.md) | draft |
 | [BENCH-0004: Dispatch under load](benchmarks/BENCH-0004-dispatch-under-load.md) | draft |
+| [BENCH-0005: A request that gets no database connection](benchmarks/BENCH-0005-no-free-connection.md) | draft |

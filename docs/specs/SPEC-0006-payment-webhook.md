@@ -49,7 +49,7 @@ The brief does not define an answer. Codes 2xx tell a provider to stop repeating
 | 409 | `EVENT_REPLAYED` | A copy of the stored request: same event, same signature |
 | 409 | `EVENT_ID_REUSED` | The event is stored for another order |
 | 422 | `AMOUNT_MISMATCH` | Genuine, but the amount is not the total of the order |
-| 503 | `BUSY` | The order was locked for more than 3 seconds (SPEC-0002) |
+| 503 | `BUSY` | The order was locked, or no database connection was free, for more than 3 seconds (SPEC-0001, SPEC-0002) |
 
 A refused event stores nothing and changes nothing. All causes of 401 look the same from outside; the log names the cause.
 
