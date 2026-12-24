@@ -40,25 +40,58 @@
     {
       "key": "story_order",
       "value": ""
+    },
+    {
+      "key": "story_lat",
+      "value": ""
+    },
+    {
+      "key": "story_lng",
+      "value": ""
+    },
+    {
+      "key": "story_rider",
+      "value": ""
+    },
+    {
+      "key": "story_rider_id",
+      "value": ""
+    },
+    {
+      "key": "story_offer",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "From the order to ready food",
+      "name": "From the order to the door",
       "item": [
         {
           "name": "Create the people of this story",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A place of its own, so that riders and orders of other runs are far away.",
+                  "pm.collectionVariables.set(\"story_lat\", (Math.random() * 100 - 50).toFixed(4));",
+                  "pm.collectionVariables.set(\"story_lng\", (Math.random() * 300 - 150).toFixed(4));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200: a customer and a restaurant\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"200: a customer, a restaurant and a rider\", () => pm.response.to.have.status(200));",
                   "const actors = pm.response.json();",
                   "pm.collectionVariables.set(\"story_customer\", actors.customers[0].token);",
                   "pm.collectionVariables.set(\"story_restaurant\", actors.restaurants[0].token);",
-                  "pm.collectionVariables.set(\"story_restaurant_id\", actors.restaurants[0].id);"
+                  "pm.collectionVariables.set(\"story_restaurant_id\", actors.restaurants[0].id);",
+                  "pm.collectionVariables.set(\"story_rider\", actors.riders[0].token);",
+                  "pm.collectionVariables.set(\"story_rider_id\", actors.riders[0].id);"
                 ]
               }
             }
@@ -77,7 +110,7 @@
             "url": "{{base_url}}/api/eval/actors",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"restaurants\": 1,\n  \"customers\": 1\n}",
+              "raw": "{\n  \"restaurants\": 1,\n  \"customers\": 1,\n  \"riders\": 1,\n  \"near\": {\n    \"lat\": {{story_lat}},\n    \"lng\": {{story_lng}}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -273,6 +306,211 @@
           }
         },
         {
+          "name": "The rider gets an offer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dispatch works in the background and needs a moment.",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: one offer for this order\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const offers = pm.response.json().offers;",
+                  "    pm.expect(offers).to.have.lengthOf(1);",
+                  "    pm.expect(offers[0].order_id).to.eql(pm.collectionVariables.get(\"story_order\"));",
+                  "    pm.collectionVariables.set(\"story_offer\", offers[0].offer_id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_rider}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/riders/{{story_rider_id}}/offers",
+            "description": "Send it again if the list is still empty. The offer ends after 30 seconds."
+          }
+        },
+        {
+          "name": "The rider accepts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: accepted\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().result).to.eql(\"ACCEPTED\");",
+                  "    pm.expect(pm.response.json().order_id).to.eql(pm.collectionVariables.get(\"story_order\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_rider}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/riders/{{story_rider_id}}/offers/{{story_offer}}/accept"
+          }
+        },
+        {
+          "name": "The rider accepts again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: accepted\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().result).to.eql(\"ACCEPTED\");",
+                  "    pm.expect(pm.response.json().order_id).to.eql(pm.collectionVariables.get(\"story_order\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_rider}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/riders/{{story_rider_id}}/offers/{{story_offer}}/accept",
+            "description": "As a phone does after a lost answer. Nothing changes."
+          }
+        },
+        {
+          "name": "The rider picks the food up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: picked up\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"PICKED_UP\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_rider}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PICKED_UP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The rider delivers it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: delivered\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"DELIVERED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_rider}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "The customer looks",
           "event": [
             {
@@ -280,9 +518,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200: ready\", () => {",
+                  "pm.test(\"200: delivered\", () => {",
                   "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.json().status).to.eql(\"READY\");",
+                  "    pm.expect(pm.response.json().status).to.eql(\"DELIVERED\");",
                   "    pm.expect(pm.response.json().refund_due).to.eql(false);",
                   "});"
                 ]
