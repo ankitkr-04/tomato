@@ -13,7 +13,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0003: Plain SQL with JdbcClient and explicit transactions](adr/ADR-0003-plain-sql-explicit-transactions.md) | approved |
 | [ADR-0004: Dispatch queue in PostgreSQL with SKIP LOCKED](adr/ADR-0004-dispatch-queue-in-postgresql.md) | proposed |
 | [ADR-0005: Reserve rider capacity when an offer is made](adr/ADR-0005-reserve-capacity-at-offer-time.md) | approved |
-| [ADR-0006: Latest rider locations in an unlogged table](adr/ADR-0006-rider-locations-unlogged-table.md) | proposed |
+| [ADR-0006: Latest rider locations in an unlogged table](adr/ADR-0006-rider-locations-unlogged-table.md) | approved |
 | [ADR-0007: Server-Sent Events for live tracking](adr/ADR-0007-sse-live-tracking.md) | proposed |
 | [ADR-0008: Process payment webhooks synchronously and idempotently](adr/ADR-0008-synchronous-idempotent-webhook.md) | approved |
 | [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
@@ -21,7 +21,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
 | [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | deprecated, replaced by ADR-0013 |
 | [ADR-0013: Whoever causes an order to end early bears the loss](adr/ADR-0013-ending-an-order-early.md) | approved |
-| [ADR-0014: Find the nearest rider with a square and an exact distance](adr/ADR-0014-nearest-rider-square-then-distance.md) | proposed |
+| [ADR-0014: Find the nearest rider with a square and an exact distance](adr/ADR-0014-nearest-rider-square-then-distance.md) | approved |
 
 ## Domain rules
 
@@ -37,7 +37,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 |---|---|
 | [SPEC-0001: Authentication, roles, validation and errors (M1)](specs/SPEC-0001-auth-and-roles.md) | approved |
 | [SPEC-0002: Orders (M2)](specs/SPEC-0002-orders.md) | approved |
-| [SPEC-0003: Rider location ingestion (M3)](specs/SPEC-0003-rider-locations.md) | proposed |
+| [SPEC-0003: Rider location ingestion (M3)](specs/SPEC-0003-rider-locations.md) | approved |
 | [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | draft |
 | [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | draft |
 | [SPEC-0006: Payment webhook (M6)](specs/SPEC-0006-payment-webhook.md) | approved |

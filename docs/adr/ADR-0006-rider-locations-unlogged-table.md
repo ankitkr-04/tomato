@@ -2,7 +2,7 @@
 id: ADR-0006
 title: Latest rider locations in an unlogged table
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Keep one latest position per rider in an unlogged table separate from the rider row; decide freshness when reading.
 code: []
@@ -49,3 +49,4 @@ None.
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: question of the clock answered by the owner. Reasons against PostGIS corrected after measuring it. Not approved yet.
+- 2026-12-24: approved by the owner.

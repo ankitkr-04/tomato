@@ -2,7 +2,7 @@
 id: SPEC-0003
 title: Rider location ingestion (M3)
 type: spec
-status: proposed
+status: approved
 visibility: public
 summary: Riders send a ping every 5 seconds; the latest position is stored, riders silent for 60 seconds count as offline, and the nearest online rider can be found.
 code: []
@@ -135,3 +135,4 @@ None.
 - 2026-12-22: drafted. Not approved.
 - 2026-12-24: body, clock and first ping of test riders answered by the owner.
 - 2026-12-24: full contract, rejected alternatives and test plan proposed. Not approved yet.
+- 2026-12-24: contract and test plan approved by the owner, with k6 as the tool for the load test.

@@ -26,7 +26,7 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 
 | Option | Benefits | Why not chosen |
 |---|---|---|
-| PostgreSQL plus Redis for locations | Very cheap writes, built-in geo queries | A second system to run and explain on a 2 GB host; nearest-rider selection would combine two stores that can disagree. 100 riders at one ping per 5 s is 20 writes/s |
+| PostgreSQL plus Redis for locations | Very cheap writes, built-in geo queries | A second system to run and explain on a small host; nearest-rider selection would combine two stores that can disagree. 100 riders at one ping per 5 s is 20 writes/s |
 | Message broker for the queue | Purpose-built delivery | The enqueue could not share the order's transaction without an outbox |
 
 # Consequences
@@ -49,3 +49,4 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 - 2026-12-22: owner confirmed the first version without Redis; benchmarks decide whether it is ever added. The rest is still proposed.
 - 2026-12-23: approved by the owner, with the benchmark as the condition for ever adding Redis.
 - 2026-12-24: the owner asked for Redis as an option that can be switched on, to measure the difference. Default and source of truth stay PostgreSQL.
+- 2026-12-24: "2 GB host" became "small host" with the approval of the owner, because the server is not chosen yet. The reason is unchanged.

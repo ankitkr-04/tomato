@@ -2,7 +2,7 @@
 id: ADR-0014
 title: Find the nearest rider with a square and an exact distance
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Why the rider search uses plain numbers, a square and a distance formula in one query, and not hexagons (H3), PostGIS or Redis GEO.
 code: [scripts/benchmarks/nearest-rider.sh, scripts/benchmarks/hexagon-distance.py]
@@ -70,3 +70,4 @@ None.
 # History
 
 - 2026-12-24: proposed, after both benchmarks. An earlier reason against PostGIS, no image for PostgreSQL 19, no longer holds: one exists.
+- 2026-12-24: approved by the owner.
