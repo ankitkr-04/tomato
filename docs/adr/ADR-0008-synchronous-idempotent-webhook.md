@@ -18,7 +18,7 @@ A mock provider posts signed events. Forged and replayed events must have no eff
 
 # Decision
 
-We propose to verify the HMAC-SHA256 signature over `<t>.<raw body>` in constant time, require the timestamp to be within 300 seconds, and then, in one transaction, insert the event ID (unique), check the amount against the order total, record the payment and move the order from PLACED to ACCEPTED. The response is sent after commit. A repeated event ID changes nothing.
+We propose to verify the HMAC-SHA256 signature over `<t>.<raw body>` in constant time, require the timestamp to be within 300 seconds, and then, in one transaction, lock the order, check the amount against its total, record the event under its unique ID and move the order from PLACED to ACCEPTED. The order is locked first, as in every other flow (DOM-0003 rule 7). The response is sent after commit. A repeated event ID changes nothing.
 
 # Alternatives considered
 
@@ -49,3 +49,4 @@ Both choices below may be revised, so each has a single home (ADR-0011):
 # History
 
 - 2026-12-22: proposed. Not approved.
+- 2026-12-24: the order of the steps corrected to match SPEC-0006: lock the order, then record the event. Not approved yet.
