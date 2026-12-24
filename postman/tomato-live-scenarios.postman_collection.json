@@ -1,0 +1,717 @@
+{
+  "info": {
+    "name": "Tomato Live Scenarios",
+    "description": "Whole stories across features. Each folder creates its own people with the evaluation hook, so it runs alone and needs `TOMATO_EVAL_ENABLED=true`. Send the requests of a folder from top to bottom.\n\nUses the environment **Local** of the collection Tomato Live API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const secret = pm.environment.get(\"payment_webhook_secret\");",
+          "if (!secret) {",
+          "    throw new Error(\"Set payment_webhook_secret in the environment, see RUN-0003\");",
+          "}",
+          "// Two requests within one second would get the same signature, and the second would count as a copy.",
+          "const now = Math.floor(Date.now() / 1000);",
+          "const time = Math.max(now, Number(pm.environment.get(\"payment_time\") || 0) + 1);",
+          "const body = pm.request.body ? pm.variables.replaceIn(pm.request.body.raw || \"\") : \"\";",
+          "pm.environment.set(\"payment_time\", time);",
+          "pm.environment.set(\"payment_signature\", `t=${time},v1=${CryptoJS.HmacSHA256(`${time}.${body}`, secret)}`);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "story_customer",
+      "value": ""
+    },
+    {
+      "key": "story_restaurant",
+      "value": ""
+    },
+    {
+      "key": "story_restaurant_id",
+      "value": ""
+    },
+    {
+      "key": "story_order",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "From the order to ready food",
+      "item": [
+        {
+          "name": "Create the people of this story",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: a customer and a restaurant\", () => pm.response.to.have.status(200));",
+                  "const actors = pm.response.json();",
+                  "pm.collectionVariables.set(\"story_customer\", actors.customers[0].token);",
+                  "pm.collectionVariables.set(\"story_restaurant\", actors.restaurants[0].token);",
+                  "pm.collectionVariables.set(\"story_restaurant_id\", actors.restaurants[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/eval/actors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurants\": 1,\n  \"customers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The customer orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201: order placed\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"PLACED\");",
+                  "});",
+                  "pm.collectionVariables.set(\"story_order\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurant_id\": \"{{story_restaurant_id}}\",\n  \"total\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The restaurant cannot start before the payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409: ILLEGAL_TRANSITION\", () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"ILLEGAL_TRANSITION\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_restaurant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"READY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The provider reports the payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: accepted\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().result).to.eql(\"ACCEPTED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{payment_signature}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/payments/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_{{story_order}}\",\n  \"type\": \"payment.succeeded\",\n  \"data\": {\n    \"order_id\": \"{{story_order}}\",\n    \"amount\": 250\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The food is ready",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: ready\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"READY\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_restaurant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"READY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The customer looks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: ready\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"READY\");",
+                  "    pm.expect(pm.response.json().refund_due).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancelled before the payment arrives",
+      "item": [
+        {
+          "name": "Create the people of this story",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: a customer and a restaurant\", () => pm.response.to.have.status(200));",
+                  "const actors = pm.response.json();",
+                  "pm.collectionVariables.set(\"story_customer\", actors.customers[0].token);",
+                  "pm.collectionVariables.set(\"story_restaurant\", actors.restaurants[0].token);",
+                  "pm.collectionVariables.set(\"story_restaurant_id\", actors.restaurants[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/eval/actors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurants\": 1,\n  \"customers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The customer orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201: order placed\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"PLACED\");",
+                  "});",
+                  "pm.collectionVariables.set(\"story_order\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurant_id\": \"{{story_restaurant_id}}\",\n  \"total\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The customer cancels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: cancelled\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"CANCELLED\");",
+                  "    pm.expect(pm.response.json().refund_due).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"reason\": \"CHANGED_MIND\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The payment arrives too late",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: refund due\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().result).to.eql(\"REFUND_DUE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{payment_signature}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/payments/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_{{story_order}}\",\n  \"type\": \"payment.succeeded\",\n  \"data\": {\n    \"order_id\": \"{{story_order}}\",\n    \"amount\": 250\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The order stays cancelled and the money is owed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: cancelled\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"CANCELLED\");",
+                  "    pm.expect(pm.response.json().refund_due).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "The customer cancels a paid order",
+      "item": [
+        {
+          "name": "Create the people of this story",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: a customer and a restaurant\", () => pm.response.to.have.status(200));",
+                  "const actors = pm.response.json();",
+                  "pm.collectionVariables.set(\"story_customer\", actors.customers[0].token);",
+                  "pm.collectionVariables.set(\"story_restaurant\", actors.restaurants[0].token);",
+                  "pm.collectionVariables.set(\"story_restaurant_id\", actors.restaurants[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/eval/actors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurants\": 1,\n  \"customers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The customer orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201: order placed\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"PLACED\");",
+                  "});",
+                  "pm.collectionVariables.set(\"story_order\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurant_id\": \"{{story_restaurant_id}}\",\n  \"total\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The provider reports the payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: accepted\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().result).to.eql(\"ACCEPTED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{payment_signature}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/payments/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_{{story_order}}\",\n  \"type\": \"payment.succeeded\",\n  \"data\": {\n    \"order_id\": \"{{story_order}}\",\n    \"amount\": 250\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The customer cancels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: cancelled, no refund\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"CANCELLED\");",
+                  "    pm.expect(pm.response.json().refund_due).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"reason\": \"CHANGED_MIND\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The restaurant has accepted already, so the customer bears the loss (ADR-0013)."
+          }
+        }
+      ]
+    }
+  ]
+}

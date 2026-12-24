@@ -25,16 +25,16 @@ One PostgreSQL 19 container for local development. The application runs on the h
 
 # Steps
 
-1. `cp .env.example .env`, then set `TOMATO_DB_PASSWORD` and `TOMATO_JWT_SECRET`. `.env` is git-ignored.
+1. `cp .env.example .env`, then set `TOMATO_DB_PASSWORD`, `TOMATO_JWT_SECRET` and `TOMATO_PAYMENT_WEBHOOK_SECRET`. `.env` is git-ignored.
 2. `docker compose up -d --wait`. The container reports healthy in about 10 seconds on first start.
 3. JDBC URL: `jdbc:postgresql://localhost:5433/tomato`, with user and password from `.env`.
 4. `docker compose stop` stops it and keeps the data.
 
 ## Demo users
 
-Set `TOMATO_ADMIN_USERNAME`, `TOMATO_ADMIN_PASSWORD` and `TOMATO_SEED_PASSWORD` in `.env`, start the application with `./gradlew bootRun`, then run `scripts/seed.sh`. It needs `curl` and `jq`.
+Set `TOMATO_ADMIN_USERNAME`, `TOMATO_ADMIN_PASSWORD` and `TOMATO_SEED_PASSWORD` in `.env`, start the application with `./gradlew bootRun`, then run `scripts/seed.sh`. It needs `curl`, `jq` and Node.js.
 
-It creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` (carries 2 orders) and `rider2` (carries 1), all with the password `TOMATO_SEED_PASSWORD`. It also places two orders of `customer1` at `restaurant1`, one of them cancelled, and prints their IDs. It can be repeated and only talks to this machine.
+It creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` (carries 2 orders) and `rider2` (carries 1), all with the password `TOMATO_SEED_PASSWORD`. It also places three orders of `customer1` at `restaurant1`, one cancelled and one paid, and prints their IDs. It can be repeated and only talks to this machine.
 
 # Verification
 
@@ -74,3 +74,4 @@ The init script in `docker/postgres/init` only adds `pg_stat_statements` for the
 - 2026-12-22: drafted. Not approved.
 - 2026-12-23: demo users added.
 - 2026-12-23: demo orders added.
+- 2026-12-24: a paid demo order added.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Creates demo users and orders for local development through the API of the running application.
-# Safe to repeat: existing users stay as they are. Settings: TOMATO_ADMIN_* and TOMATO_SEED_PASSWORD in .env.
+# Safe to repeat: existing users stay as they are. Settings: TOMATO_ADMIN_*, TOMATO_SEED_PASSWORD and
+# TOMATO_PAYMENT_WEBHOOK_SECRET in .env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -48,6 +49,7 @@ create() {
 admin_name=$(setting TOMATO_ADMIN_USERNAME)
 admin_password=$(setting TOMATO_ADMIN_PASSWORD)
 seed_password=$(setting TOMATO_SEED_PASSWORD)
+webhook_secret=$(setting TOMATO_PAYMENT_WEBHOOK_SECRET)
 
 curl -s -o /dev/null "$API/me" || fail "nothing answers at $API, start the application first"
 admin_token=$(login "$admin_name" "$admin_password")
@@ -81,3 +83,23 @@ if [[ $cancelled == *PLACED ]]; then
         --json '{"status": "CANCELLED", "reason": "CHANGED_MIND"}' | jq -r '"\(.id) \(.status)"')
 fi
 printf '%-12s %s\n' ORDER "$cancelled"
+
+# Pays as the provider would. The event ID belongs to the order, so a second run finds the payment done.
+pay() {
+    local body time signature
+    body="{\"id\": \"seed-$1\", \"type\": \"payment.succeeded\", \"data\": {\"order_id\": \"$1\", \"amount\": $2}}"
+    time=$(date +%s)
+    # The secret goes through standard input. As an argument, every process list would show it.
+    signature=$(TIME=$time BODY=$body node -e '
+        const secret = require("fs").readFileSync(0);
+        const { TIME, BODY } = process.env;
+        console.log(require("crypto").createHmac("sha256", secret).update(`${TIME}.${BODY}`).digest("hex"));
+    ' < <(printf '%s' "$webhook_secret"))
+    curl -s "$API/payments/webhook" -H "X-Signature: t=$time,v1=$signature" --json "$body" |
+        jq -e .result >/dev/null || fail "the payment of order $1 was refused"
+}
+
+paid=$(order seed-paid "{\"restaurant_id\": \"$restaurant_id\", \"total\": 180}")
+pay "${paid% *}" 180
+curl -s "$API/orders/${paid% *}" -H "Authorization: Bearer $customer_token" |
+    jq -r '"ORDER        \(.id) \(.status)"'
