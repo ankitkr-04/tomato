@@ -2224,6 +2224,262 @@
       ]
     },
     {
+      "name": "Tracking",
+      "item": [
+        {
+          "name": "Place an order to follow",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"order_key\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201: order placed\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"PLACED\");",
+                  "});",
+                  "pm.environment.set(\"order_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{order_key}}"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurant_id\": \"{{restaurant_id}}\",\n  \"total\": 250.0,\n  \"location\": {\n    \"lat\": 12.975,\n    \"lng\": 77.605\n  },\n  \"items\": [\n    \"masala dosa\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only `restaurant_id` is required. The script before the request chooses a new key each time."
+          }
+        },
+        {
+          "name": "Error: riders may not follow orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403: FORBIDDEN\", () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rider_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{order_id}}/track"
+          }
+        },
+        {
+          "name": "Error: no such order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404: NOT_FOUND\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/00000000-0000-0000-0000-000000000000/track"
+          }
+        },
+        {
+          "name": "Cancel it, so that the stream ends",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: cancelled\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"CANCELLED\");",
+                  "    pm.expect(pm.response.json().reason).to.eql(\"CHANGED_MIND\");",
+                  "    pm.expect(pm.response.json().refund_due).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{order_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"reason\": \"CHANGED_MIND\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Nothing was paid yet, so no refund is due."
+          }
+        },
+        {
+          "name": "Follow the order, as customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The server closes the stream after a final status. For a running order Postman shows the events one by one.",
+                  "pm.test(\"200: the last state, then the end\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/event-stream\");",
+                  "    const event = pm.response.text().split(\"\\n\").find(line => line.startsWith(\"data:\"));",
+                  "    const state = JSON.parse(event.slice(\"data:\".length));",
+                  "    pm.expect(state.order_id).to.eql(pm.environment.get(\"order_id\"));",
+                  "    pm.expect(state.status).to.eql(\"CANCELLED\");",
+                  "    pm.expect(state).to.include({ rider_location: null, eta: null });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{order_id}}/track"
+          }
+        },
+        {
+          "name": "Follow the order, as restaurant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The server closes the stream after a final status. For a running order Postman shows the events one by one.",
+                  "pm.test(\"200: the last state, then the end\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/event-stream\");",
+                  "    const event = pm.response.text().split(\"\\n\").find(line => line.startsWith(\"data:\"));",
+                  "    const state = JSON.parse(event.slice(\"data:\".length));",
+                  "    pm.expect(state.order_id).to.eql(pm.environment.get(\"order_id\"));",
+                  "    pm.expect(state.status).to.eql(\"CANCELLED\");",
+                  "    pm.expect(state).to.include({ rider_location: null, eta: null });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{order_id}}/track"
+          }
+        }
+      ],
+      "description": "Server-sent events: status, position of the rider and arrival time."
+    },
+    {
       "name": "Evaluation hook",
       "description": "Creates test users with tokens in one call. Exists only with `TOMATO_EVAL_ENABLED=true`, otherwise it answers 401, like any unknown route without a token.",
       "item": [

@@ -7,7 +7,7 @@ visibility: public
 summary: Import the Postman collections, log in as each role, and run all requests from the command line.
 code: [postman, scripts/run-postman.sh]
 tests: []
-related: [RUN-0001, SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0006, SPEC-0008]
+related: [RUN-0001, SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008]
 supersedes: []
 superseded_by: []
 ---
@@ -53,3 +53,4 @@ Needs the running application and the demo users of RUN-0001.
 - 2026-12-24: payments and the second collection added.
 - 2026-12-24: rider locations added.
 - 2026-12-24: offers added; one story now goes from the order to the door.
+- 2026-12-24: live tracking added; the story ends with the live view.

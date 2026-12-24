@@ -542,6 +542,38 @@
             },
             "url": "{{base_url}}/api/orders/{{story_order}}"
           }
+        },
+        {
+          "name": "The live view shows the delivery and ends",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: delivered, and the stream ends\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include(\"event:status\").and.include('\"status\":\"DELIVERED\"');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{story_customer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders/{{story_order}}/track"
+          }
         }
       ]
     },
