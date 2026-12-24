@@ -73,8 +73,8 @@ class PostgresLocationStore implements LocationStore {
     @Override
     public List<NearbyRider> findNearestOnline(GeoPoint centre, double radiusMetres, int limit) {
         return jdbc.sql(
-                        // 6371000 is the radius of the earth in metres. At a pole the cosine is 0,
-                        // and we divide by it.
+                        // 6371000 is the radius of the earth in metres. The limit of the cosine
+                        // avoids a division by zero at a pole.
                         """
                         SELECT rider_id, metres
                         FROM (
@@ -83,8 +83,8 @@ class PostgresLocationStore implements LocationStore {
                                        power(sind((lat - :lat) / 2), 2)
                                        + cosd(:lat) * cosd(lat) * power(sind((lng - :lng) / 2), 2))) AS metres
                             FROM rider_locations
-                            WHERE abs(lat - :lat) <= degrees(:radius / 6371000)
-                              AND abs(lng - :lng) <= degrees(:radius / 6371000) / greatest(cosd(:lat), 0.01)
+                            WHERE abs(lat - :lat) <= degrees(:radius / 6371000.0)
+                              AND abs(lng - :lng) <= degrees(:radius / 6371000.0) / greatest(cosd(:lat), 0.01)
                               AND received_at >= statement_timestamp() - make_interval(secs => :onlineSeconds)
                         ) AS in_square
                         WHERE metres <= :radius

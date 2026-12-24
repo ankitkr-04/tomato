@@ -31,7 +31,7 @@ services:
       retries: 30
     command:
       - postgres
-      # Memory: sized for a ~8 GB laptop shared with an IDE, and close to the planned 2 GB host.
+      # Memory: sized for a ~8 GB laptop shared with an IDE, and close to a small server.
       - -c
       - shared_buffers=256MB
       - -c
