@@ -1,0 +1,102 @@
+package com.indiaai.tomato.riders;
+
+import com.indiaai.tomato.common.GeoPoint;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@EnableConfigurationProperties(RiderProperties.class)
+class PostgresLocationStore implements LocationStore {
+
+    private final JdbcClient jdbc;
+    private final double onlineSeconds;
+
+    PostgresLocationStore(JdbcClient jdbc, RiderProperties properties) {
+        this.jdbc = jdbc;
+        this.onlineSeconds = properties.onlineFor().toMillis() / 1000.0;
+    }
+
+    /**
+     * The phone's times are compared only while the stored position is fresh. Otherwise a phone
+     * whose clock was once ahead would be ignored until the real time has caught up.
+     */
+    @Override
+    public boolean store(UUID riderId, GeoPoint position, OffsetDateTime recordedAtOrNull) {
+        return jdbc.sql(
+                                // IS NOT TRUE, because a comparison with a missing time gives
+                                // NULL, and a plain NOT would then drop the ping.
+                                """
+                                INSERT INTO rider_locations AS stored (rider_id, lat, lng, recorded_at, received_at)
+                                VALUES (:riderId, :lat, :lng, :recordedAt, clock_timestamp())
+                                ON CONFLICT (rider_id) DO UPDATE
+                                SET lat = excluded.lat, lng = excluded.lng, recorded_at = excluded.recorded_at,
+                                    received_at = clock_timestamp()
+                                WHERE (excluded.recorded_at < stored.recorded_at
+                                    AND stored.received_at >= clock_timestamp() - make_interval(secs => :onlineSeconds)
+                                ) IS NOT TRUE
+                                """)
+                        .param("riderId", riderId)
+                        .param("lat", position.lat())
+                        .param("lng", position.lng())
+                        .param("recordedAt", recordedAtOrNull)
+                        .param("onlineSeconds", onlineSeconds)
+                        .update()
+                == 1;
+    }
+
+    @Override
+    public void storeFirst(Map<UUID, GeoPoint> positions) {
+        jdbc.sql(
+                        """
+                        INSERT INTO rider_locations (rider_id, lat, lng, received_at)
+                        SELECT rider_id, lat, lng, clock_timestamp()
+                        FROM unnest(CAST(:riderIds AS uuid[]), CAST(:lats AS float8[]), CAST(:lngs AS float8[]))
+                            AS position (rider_id, lat, lng)
+                        """)
+                .param(
+                        "riderIds",
+                        positions.keySet().stream().map(UUID::toString).toArray(String[]::new))
+                .param("lats", positions.values().stream().mapToDouble(GeoPoint::lat).toArray())
+                .param("lngs", positions.values().stream().mapToDouble(GeoPoint::lng).toArray())
+                .update();
+    }
+
+    /**
+     * The square is cheap and skips most riders who are too far away. The exact distance then cuts
+     * its corners off, so the result is a circle. See ADR-0014.
+     */
+    @Override
+    public List<NearbyRider> findNearestOnline(GeoPoint centre, double radiusMetres, int limit) {
+        return jdbc.sql(
+                        // 6371000 is the radius of the earth in metres. At a pole the cosine is 0,
+                        // and we divide by it.
+                        """
+                        SELECT rider_id, metres
+                        FROM (
+                            SELECT rider_id,
+                                   2 * 6371000 * asin(sqrt(
+                                       power(sind((lat - :lat) / 2), 2)
+                                       + cosd(:lat) * cosd(lat) * power(sind((lng - :lng) / 2), 2))) AS metres
+                            FROM rider_locations
+                            WHERE abs(lat - :lat) <= degrees(:radius / 6371000)
+                              AND abs(lng - :lng) <= degrees(:radius / 6371000) / greatest(cosd(:lat), 0.01)
+                              AND received_at >= statement_timestamp() - make_interval(secs => :onlineSeconds)
+                        ) AS in_square
+                        WHERE metres <= :radius
+                        ORDER BY metres, rider_id
+                        LIMIT :limit
+                        """)
+                .param("lat", centre.lat())
+                .param("lng", centre.lng())
+                .param("radius", radiusMetres)
+                .param("onlineSeconds", onlineSeconds)
+                .param("limit", limit)
+                .query(NearbyRider.class)
+                .list();
+    }
+}

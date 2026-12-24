@@ -5,8 +5,8 @@ type: spec
 status: approved
 visibility: public
 summary: Riders send a ping every 5 seconds; the latest position is stored, riders silent for 60 seconds count as offline, and the nearest online rider can be found.
-code: []
-tests: []
+code: [src/main/java/com/indiaai/tomato/riders, src/main/resources/db/migration/V4__rider_locations.sql, src/main/resources/application.yaml]
+tests: [src/test/java/com/indiaai/tomato/riders, src/test/java/com/indiaai/tomato/evaluation/ActorHookTests.java, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
 related: [ADR-0002, ADR-0006, ADR-0011, ADR-0014, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0008]
 supersedes: []
 superseded_by: []
@@ -106,6 +106,7 @@ No log line per ping: 20 to 500 a second would hide everything else.
 | 200 for an outdated ping | 409 | Shows it as a problem | It is normal after a tunnel, and a phone would send it again | No reason expected |
 | 403 for a foreign ID | 404, as for orders | One rule | An order ID is a secret worth keeping; here the answer is the same for every foreign ID, and 403 names the mistake | No reason expected |
 | One statement per ping | Collect pings and write them in batches | Fewer commits | Positions would be older, and a batch lives only in memory. 20 a second is little | Several thousand pings a second |
+| `recorded_at` is read as text and must have an offset | Let the JSON library turn it into a time | No code of ours | It also takes a bare number and guesses whether it means seconds or milliseconds, and it answers without naming the field | Phones can only send numbers. Then with a field that names the unit |
 | Write during the request | A queue in front | Absorbs peaks | One more part, older positions, no need at this rate | The same |
 | Only the latest position | Keep the history | Routes, disputes, better arrival times | The brief does not ask for it, and the table would grow by millions of rows a day | A feature needs it. Then in a separate table |
 
@@ -136,3 +137,4 @@ None.
 - 2026-12-24: body, clock and first ping of test riders answered by the owner.
 - 2026-12-24: full contract, rejected alternatives and test plan proposed. Not approved yet.
 - 2026-12-24: contract and test plan approved by the owner, with k6 as the tool for the load test.
+- 2026-12-24: implemented, tests 1 to 9. The load test follows as a benchmark. The refusal of a time without offset or as a number is written down as a rejected alternative.

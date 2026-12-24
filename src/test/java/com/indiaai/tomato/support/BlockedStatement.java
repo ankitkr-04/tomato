@@ -12,6 +12,12 @@ public final class BlockedStatement {
     private BlockedStatement() {}
 
     public static void await(JdbcClient jdbc, String startOfStatement) throws InterruptedException {
+        await(jdbc, startOfStatement, 1);
+    }
+
+    /** For several requests that wait with the same statement. */
+    public static void await(JdbcClient jdbc, String startOfStatement, int count)
+            throws InterruptedException {
         Instant deadline = Instant.now().plus(Duration.ofSeconds(10));
         while (jdbc.sql(
                                 """
@@ -21,7 +27,7 @@ public final class BlockedStatement {
                         .param("start", startOfStatement)
                         .query(Integer.class)
                         .single()
-                == 0) {
+                < count) {
             assertThat(Instant.now()).as("the request never waited").isBefore(deadline);
             Thread.sleep(10);
         }

@@ -42,6 +42,9 @@ tomato:
   orders:
     # Used when a request names no total, because there are no menus.
     default-total: 100.00
+  riders:
+    # A rider whose last ping is older counts as offline.
+    online-for: 60s
   payments:
     webhook-secret: ${TOMATO_PAYMENT_WEBHOOK_SECRET:}
   evaluation:

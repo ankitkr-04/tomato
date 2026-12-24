@@ -5,8 +5,8 @@ type: domain
 status: proposed
 visibility: public
 summary: The ten rules that must hold under any interleaving, with the enforcing layer and the planned test for each.
-code: [src/main/resources/db/migration/V2__orders.sql, src/main/resources/db/migration/V3__payments.sql, src/main/java/com/indiaai/tomato/orders/OrderService.java, src/main/java/com/indiaai/tomato/payments/PaymentService.java]
-tests: [src/test/java/com/indiaai/tomato/orders, src/test/java/com/indiaai/tomato/payments]
+code: [src/main/resources/db/migration/V2__orders.sql, src/main/resources/db/migration/V3__payments.sql, src/main/java/com/indiaai/tomato/orders/OrderService.java, src/main/java/com/indiaai/tomato/payments/PaymentService.java, src/main/java/com/indiaai/tomato/riders/PostgresLocationStore.java]
+tests: [src/test/java/com/indiaai/tomato/orders, src/test/java/com/indiaai/tomato/payments, src/test/java/com/indiaai/tomato/riders]
 related: [ADR-0011, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0008, ADR-0009, DOM-0001, DOM-0002]
 supersedes: []
 superseded_by: []
@@ -40,7 +40,7 @@ Offer states are defined in DOM-0002, order statuses in DOM-0001. **Load** is th
 | 5 | Unique (customer, key) | Key and order in one row | Stored request body compared | Parallel identical requests; changed body (`OrderCreationTests`) |
 | 6 | Unique event ID, and one counting payment per order | Order row lock; event and order in one transaction | HMAC, 300 s window, amount check | Forged, stale, wrong amount, parallel duplicate (`PaymentTests`) |
 | 7 | Deadlock detection as a backstop only | Fixed order, `FOR NO KEY UPDATE` on parents | Review | Opposing flows (accept, cancel, expire) without deadlock; two workers competing for the same two riders |
-| 8 | None | Freshness in the rider query | None | Rider with a 61-second-old ping |
+| 8 | None | Freshness in the rider query | None | Rider with a 61-second-old ping: not found by the search (`NearestRiderTests`); never offered an order (planned) |
 | 9 | Job row remains | Reschedule with backoff | None | No riders, then one comes online |
 | 10 | None | None | Output check, template fallback | Stubbed model that invents a status |
 

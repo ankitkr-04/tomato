@@ -28,6 +28,7 @@ class SecurityConfig {
     // depend on it.
     private static final String EVALUATION_HOOK = "/api/eval/actors";
     private static final String ORDERS = "/api/orders";
+    private static final String RIDER_LOCATION = "/api/riders/*/location";
     private static final String PAYMENT_WEBHOOK = "/api/payments/webhook";
 
     @Bean
@@ -80,6 +81,8 @@ class SecurityConfig {
                                 .hasRole(Role.ADMIN.name())
                                 .requestMatchers(HttpMethod.POST, ORDERS)
                                 .hasRole(Role.CUSTOMER.name())
+                                .requestMatchers(HttpMethod.POST, RIDER_LOCATION)
+                                .hasRole(Role.RIDER.name())
                                 .anyRequest()
                                 .authenticated())
                 .oauth2ResourceServer(server ->

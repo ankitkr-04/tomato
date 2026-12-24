@@ -13,8 +13,8 @@ In development. Nothing is deployed yet.
 | API page, Postman collection, demo users | Done, grows with each part |
 | Orders: creation without duplicates, status changes, cancellation | Done |
 | Payment webhook: signed events, each applied once | Done |
-| Rider locations | Next |
-| Dispatch: offers to nearby riders | Pending |
+| Rider locations: pings, offline after 60 seconds, search for the nearest rider | Done |
+| Dispatch: offers to nearby riders | Next |
 | Live tracking with arrival time | Pending |
 | AI support | Pending |
 | Simulator and public deployment | Pending |

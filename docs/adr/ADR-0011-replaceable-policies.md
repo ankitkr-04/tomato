@@ -5,8 +5,8 @@ type: adr
 status: proposed
 visibility: public
 summary: Rules likely to change each live in one place behind a narrow interface or configuration value, while the core invariants stay fixed.
-code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/OrderTransitions.java]
-tests: [src/test/java/com/indiaai/tomato/orders/CancellationRulesTests.java]
+code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/OrderTransitions.java, src/main/java/com/indiaai/tomato/riders/LocationStore.java]
+tests: [src/test/java/com/indiaai/tomato/orders/CancellationRulesTests.java, src/test/java/com/indiaai/tomato/riders/NearestRiderTests.java]
 related: [ADR-0001, ADR-0002, ADR-0006, ADR-0008, DOM-0001, DOM-0002, DOM-0003, SPEC-0004, SPEC-0006, ADR-0013]
 supersedes: []
 superseded_by: []
@@ -28,7 +28,7 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 | Who may cancel, and who gets money back | `CancellationRules` in the orders module | ADR-0013 |
 | Which riders may be offered an order, and when again | Rider eligibility policy | DOM-0002, rule 6 |
 | Radius, growth, offer time, backoff | Configuration values | SPEC-0004 |
-| How the nearest rider is found and positions are stored | Location store interface | PostgreSQL (ADR-0006, ADR-0014); Redis later as an option that is off by default (ADR-0002) |
+| How the nearest rider is found and positions are stored | `LocationStore` in the riders module | PostgreSQL (ADR-0006, ADR-0014); Redis later as an option that is off by default (ADR-0002) |
 | ETA formula | ETA calculator | Straight line and speed (SPEC-0005) |
 | Model provider | Support wording interface | Template fallback (ADR-0009) |
 
@@ -62,3 +62,4 @@ None.
 - 2026-12-22: proposed. Not approved.
 - 2026-12-23: cancellation got its own home (ADR-0013).
 - 2026-12-24: the payment rules got theirs.
+- 2026-12-24: the location store exists.

@@ -36,7 +36,8 @@ class AccessMatrixTests {
                     "POST /api/users", EnumSet.of(ADMIN),
                     "POST /api/orders", EnumSet.of(CUSTOMER),
                     "GET /api/orders/{id}", EnumSet.allOf(Role.class),
-                    "POST /api/orders/{id}/status", EnumSet.allOf(Role.class));
+                    "POST /api/orders/{id}/status", EnumSet.allOf(Role.class),
+                    "POST /api/riders/{id}/location", EnumSet.of(RIDER));
 
     private static final Set<String> OPEN =
             Set.of(

@@ -5,8 +5,8 @@ type: adr
 status: approved
 visibility: public
 summary: Why the rider search uses plain numbers, a square and a distance formula in one query, and not hexagons (H3), PostGIS or Redis GEO.
-code: [scripts/benchmarks/nearest-rider.sh, scripts/benchmarks/hexagon-distance.py]
-tests: []
+code: [src/main/java/com/indiaai/tomato/riders/PostgresLocationStore.java, scripts/benchmarks/nearest-rider.sh, scripts/benchmarks/hexagon-distance.py]
+tests: [src/test/java/com/indiaai/tomato/riders/NearestRiderTests.java]
 related: [ADR-0002, ADR-0006, ADR-0011, BENCH-0001, BENCH-0002, DOM-0003, SPEC-0003, SPEC-0004]
 supersedes: []
 superseded_by: []
@@ -60,7 +60,7 @@ Because speed does not decide here. Both answers come in under 2 ms, and the tar
 # Enforcement and verification
 
 - Measured in BENCH-0001 and BENCH-0002.
-- Planned with SPEC-0003: the nearest of several riders is found; a rider in a corner of the square but outside the circle is not.
+- The nearest of several riders is found with the right distance; a rider in a corner of the square but outside the circle is not; the square cuts nothing off the circle (`NearestRiderTests`).
 - Planned: a load test of the whole dispatch.
 
 # Open questions
