@@ -10,6 +10,8 @@ public enum EndReason {
     ITEM_UNAVAILABLE(false),
     NO_RIDER_FOUND(false),
     RIDER_PROBLEM(false),
+    /** Only the system says this, see {@link UnpaidOrders}. */
+    NOT_PAID(true),
     OTHER(false),
     NOT_GIVEN(false);
 
@@ -30,7 +32,7 @@ public enum EndReason {
         }
         String name = text.strip().toUpperCase(Locale.ROOT);
         return Arrays.stream(values())
-                .filter(reason -> reason.name().equals(name))
+                .filter(reason -> reason != NOT_PAID && reason.name().equals(name))
                 .findFirst()
                 .orElse(OTHER);
     }

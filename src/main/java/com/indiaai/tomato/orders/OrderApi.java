@@ -55,7 +55,8 @@ interface OrderApi {
 
                     `CANCELLED` and `DELIVERY_FAILED` may add a `reason`: `CHANGED_MIND`, `ITEM_UNAVAILABLE`, \
                     `NO_RIDER_FOUND`, `CUSTOMER_UNREACHABLE`, `RIDER_PROBLEM` or `OTHER`. `refund_due` in the answer says \
-                    whether the customer gets the money back.
+                    whether the customer gets the money back. An order that is not paid in time, by default within an hour, is cancelled by the \
+                    system, with the reason `NOT_PAID`.
 
                     Asking for the current status again changes nothing and gives 200. An impossible change gives 409 \
                     `ILLEGAL_TRANSITION`, accepting an unpaid order 409 `ORDER_NOT_PAID`. If the order is locked for \

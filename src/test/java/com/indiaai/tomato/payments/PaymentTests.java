@@ -9,12 +9,14 @@ import com.indiaai.tomato.orders.OrderStatus;
 import com.indiaai.tomato.orders.TestOrders;
 import com.indiaai.tomato.testing.ApiTest;
 import com.indiaai.tomato.testing.BlockedStatement;
+import com.indiaai.tomato.testing.Blocker;
 import com.indiaai.tomato.testing.BrokenTable;
 import com.indiaai.tomato.testing.TestUsers;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.sql.Connection;
 import java.sql.Statement;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
@@ -336,6 +338,46 @@ class PaymentTests {
         assertThat(refundDue(order)).isFalse();
     }
 
+    /** The payment holds its order. The cleanup must neither wait for it nor cancel the order. */
+    @Test
+    void aPaymentInTheLastMomentIsNotOvertakenByTheCleanup() throws Exception {
+        UUID order = orders.orderWith(OrderStatus.PLACED);
+        orders.makeOld(order, TOO_LONG);
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE payment_events IN SHARE MODE")) {
+            CompletableFuture<String> payment =
+                    CompletableFuture.supplyAsync(() -> answer(pay(event, order)));
+            BlockedStatement.await(jdbc, "INSERT INTO payment_events");
+            orders.cancelUnpaid();
+            assertThat(orders.status(order)).isEqualTo("PLACED");
+            blocker.release();
+            assertThat(payment.get(10, TimeUnit.SECONDS)).isEqualTo("200 ACCEPTED");
+        }
+        orders.cancelUnpaid();
+        assertThat(orders.events(order)).containsExactly("PLACED>ACCEPTED by system");
+    }
+
+    /**
+     * The trigger on orders reads the table of legal changes, so the cleanup stops in the middle.
+     */
+    @Test
+    void aPaymentDuringTheCleanupMeansARefund() throws Exception {
+        UUID order = orders.orderWith(OrderStatus.PLACED);
+        orders.makeOld(order, TOO_LONG);
+        try (Blocker blocker =
+                new Blocker(dataSource, "LOCK TABLE order_transitions IN ACCESS EXCLUSIVE MODE")) {
+            CompletableFuture<Void> cleanup = CompletableFuture.runAsync(orders::cancelUnpaid);
+            BlockedStatement.await(jdbc, "WITH due");
+            CompletableFuture<String> payment =
+                    CompletableFuture.supplyAsync(() -> answer(pay(event, order)));
+            BlockedStatement.await(jdbc, WAITS_FOR_THE_ORDER);
+            blocker.release();
+            cleanup.get(10, TimeUnit.SECONDS);
+            assertThat(payment.get(10, TimeUnit.SECONDS)).isEqualTo("200 REFUND_DUE");
+        }
+        assertThat(orders.events(order)).containsExactly("PLACED>CANCELLED by system");
+        assertThat(refundDue(order)).isTrue();
+    }
+
     @Test
     void aFailureHalfwayLeavesNothingAndTheSameRequestWorksLater() {
         UUID order = orders.orderWith(OrderStatus.PLACED);
@@ -364,6 +406,7 @@ class PaymentTests {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    private static final Duration TOO_LONG = Duration.ofMinutes(61);
     private static final String WAITS_FOR_THE_ORDER = "SELECT id, status, total";
 
     /** Plays two requests against each other: the first has done its work but cannot commit yet. */

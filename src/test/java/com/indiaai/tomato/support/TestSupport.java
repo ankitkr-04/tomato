@@ -43,6 +43,22 @@ class TestSupport {
         return users.createComplete(Role.CUSTOMER);
     }
 
+    /** The customer of all tests would otherwise still have unfinished orders of other tests. */
+    void endOldOrders() {
+        jdbc.sql(
+                        """
+                        UPDATE orders SET status = CASE status WHEN 'PICKED_UP' THEN 'DELIVERED' ELSE 'CANCELLED' END,
+                            reason = CASE status WHEN 'PICKED_UP' THEN NULL ELSE 'OTHER' END
+                        WHERE customer_id = :customer AND status IN ('PLACED', 'ACCEPTED', 'READY', 'PICKED_UP')
+                        """)
+                .param("customer", customer.id())
+                .update();
+    }
+
+    void cancelUnpaid() {
+        orders.cancelUnpaid();
+    }
+
     /**
      * An order with its whole history. Each number says how many minutes ago the order got one
      * status after the other. From READY on it has a rider, who accepted at the same moment.

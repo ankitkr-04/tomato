@@ -57,6 +57,9 @@ tomato:
   orders:
     # Used when a request names no total, because there are no menus.
     default-total: ${TOMATO_ORDERS_DEFAULTTOTAL:100.00}
+    # An order that waits longer for its payment is cancelled. 0 lets it wait for ever.
+    unpaid-for: ${TOMATO_ORDERS_UNPAIDFOR:1h}
+    unpaid-check-every: ${TOMATO_ORDERS_UNPAIDCHECKEVERY:1m}
   riders:
     # A rider whose last ping is older counts as offline.
     online-for: ${TOMATO_RIDERS_ONLINEFOR:60s}

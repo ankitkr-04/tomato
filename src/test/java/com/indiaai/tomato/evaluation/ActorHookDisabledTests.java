@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
             "tomato.auth.jwt-secret=" + ApiTest.SECRET,
             "tomato.payments.webhook-secret=" + ApiTest.WEBHOOK_SECRET,
             // It shares the database with other tests, which run each step themselves.
-            "tomato.dispatch.workers=0"
+            "tomato.dispatch.workers=0",
+            "tomato.orders.unpaid-for=0s"
         })
 @AutoConfigureRestTestClient
 @Import({TestDatabase.class, TestUsers.class})

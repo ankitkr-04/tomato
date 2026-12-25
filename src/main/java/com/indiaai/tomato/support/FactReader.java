@@ -214,6 +214,7 @@ class FactReader {
             case ITEM_UNAVAILABLE -> "an item was not available";
             case NO_RIDER_FOUND -> "no rider was found";
             case RIDER_PROBLEM -> "the rider had a problem";
+            case NOT_PAID -> "the payment did not arrive in time";
             case OTHER, NOT_GIVEN -> "UNKNOWN, no reason was recorded";
         };
     }

@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -337,6 +338,33 @@ class OrderRepository {
                 .param("refundDue", refundDue)
                 .query((row, _) -> toOrder(row))
                 .single();
+    }
+
+    /**
+     * Cancels the oldest unpaid orders with their events and returns how many. An order that a
+     * payment or a cancellation holds at this moment is left out, and seen again the next time.
+     */
+    int cancelUnpaid(Duration waitedFor, int limit) {
+        return jdbc.sql(
+                        """
+                        WITH due AS MATERIALIZED (
+                            SELECT id FROM orders
+                            WHERE status = 'PLACED' AND created_at < now() - make_interval(secs => :seconds)
+                            ORDER BY created_at
+                            LIMIT :limit
+                            FOR NO KEY UPDATE SKIP LOCKED
+                        ), cancelled AS (
+                            UPDATE orders
+                            SET status = 'CANCELLED', reason = 'NOT_PAID', updated_at = clock_timestamp()
+                            FROM due WHERE orders.id = due.id
+                            RETURNING orders.id
+                        )
+                        INSERT INTO order_events (order_id, from_status, to_status)
+                        SELECT id, 'PLACED', 'CANCELLED' FROM cancelled
+                        """)
+                .param("seconds", waitedFor.toMillis() / 1000.0)
+                .param("limit", limit)
+                .update();
     }
 
     void markRefundDue(UUID id) {

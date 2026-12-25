@@ -55,6 +55,8 @@ class AnswerCheckTests {
                     DELIVERED | The rider picked up the food at 19:12 and delivered it at 19:31. It was not late.
                     CANCELLED_WITH_REFUND | Your order was cancelled at 19:20. A refund is due.
                     CANCELLED_WITH_REFUND | The order was cancelled, so it will not arrive.
+                    NEVER_PAID | Your order was cancelled at 19:51 because the payment did not arrive in time.
+                    NEVER_PAID | The order was cancelled because it was not paid.
                     NOT_DELIVERABLE | The rider could not deliver your food. No refund is due.
                     NOT_DELIVERABLE | The delivery failed at 19:31 and you paid INR 450.00, but a refund is not due.
                     NOT_DELIVERABLE | The delivery failed because the customer could not be reached. You are not due a refund.
@@ -147,6 +149,9 @@ class AnswerCheckTests {
                     CANCELLED_WITH_REFUND | No refund is due. | STATUS
                     CANCELLED_WITH_REFUND | The refund is not due. | STATUS
                     CANCELLED_WITH_REFUND | Your order will arrive in a few minutes. | NUMBER
+                    NEVER_PAID | Your payment was received, but the order was cancelled. | STATUS
+                    NEVER_PAID | The order was cancelled. A refund is due. | STATUS
+                    NEVER_PAID | Your order is waiting for a rider. | STATUS
                     NOT_DELIVERABLE | Your order was delivered. | STATUS
                     NOT_DELIVERABLE | You are entitled to a refund. | STATUS
                     """)
@@ -208,6 +213,7 @@ class AnswerCheckTests {
                 "LATE_ON_THE_WAY",
                 "DELIVERED",
                 "CANCELLED_WITH_REFUND",
+                "NEVER_PAID",
                 "NOT_DELIVERABLE"
             })
     void acceptsTheFixedText(String name) {

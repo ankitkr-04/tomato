@@ -93,6 +93,12 @@ final class TestFacts {
                             nothingToExpect(),
                             NO_DELAY,
                             new PaymentFacts(true, "18:51", true));
+            case "NEVER_PAID" ->
+                    facts(
+                            order(OrderStatus.CANCELLED, "19:51", null, null, null, null, false),
+                            nothingToExpect(),
+                            NO_DELAY,
+                            new PaymentFacts(false, null, false));
             case "NOT_DELIVERABLE" ->
                     facts(
                             order(

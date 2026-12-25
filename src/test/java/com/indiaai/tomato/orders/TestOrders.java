@@ -3,6 +3,8 @@ package com.indiaai.tomato.orders;
 import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.testing.TestUsers;
 import com.indiaai.tomato.testing.TestUsers.User;
+import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -69,6 +71,26 @@ public class TestOrders {
                     .update();
         }
         return id;
+    }
+
+    public void makeOld(UUID order, Duration age) {
+        jdbc.sql(
+                        "UPDATE orders SET created_at = now() - make_interval(secs => :seconds) WHERE id = :id")
+                .param("seconds", age.toSeconds())
+                .param("id", order)
+                .update();
+    }
+
+    /** What the application does once a minute, with the default of one hour. */
+    public void cancelUnpaid() {
+        cancelUnpaid(Duration.ofHours(1));
+    }
+
+    void cancelUnpaid(Duration unpaidFor) {
+        new UnpaidOrders(
+                        new OrderRepository(jdbc),
+                        new OrderProperties(BigDecimal.TEN, unpaidFor, Duration.ofMinutes(1)))
+                .cancelOld();
     }
 
     /** The rider of all tests would otherwise carry their orders too, and bring them first. */

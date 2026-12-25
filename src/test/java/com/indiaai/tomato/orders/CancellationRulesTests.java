@@ -49,5 +49,6 @@ class CancellationRulesTests {
         assertThat(EndReason.from("  ")).isEqualTo(EndReason.NOT_GIVEN);
         assertThat(EndReason.from(" changed_mind ")).isEqualTo(EndReason.CHANGED_MIND);
         assertThat(EndReason.from("the soup was cold")).isEqualTo(EndReason.OTHER);
+        assertThat(EndReason.from("not_paid")).as("only the system").isEqualTo(EndReason.OTHER);
     }
 }

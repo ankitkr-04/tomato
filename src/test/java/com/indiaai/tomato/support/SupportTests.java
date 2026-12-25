@@ -208,6 +208,28 @@ class SupportTests {
                 .isEqualTo(open);
     }
 
+    /** An unfinished order comes first, so a forgotten one would hide every later one for ever. */
+    @Test
+    void aForgottenUnpaidOrderDoesNotHideTheLastDelivery() {
+        support.endOldOrders();
+        UUID forgotten = support.order(OrderStatus.PLACED, 90);
+        UUID eaten = support.order(OrderStatus.DELIVERED, 60, 59, 50, 45, 30);
+        assertThat(orderOf(support.ask(support.customer, "Where is my order?", null)))
+                .isEqualTo(forgotten);
+
+        support.cancelUnpaid();
+
+        assertThat(orderOf(support.ask(support.customer, "Where is my order?", null)))
+                .isEqualTo(eaten);
+        PROVIDER.answer(_ -> FakeProvider.status(503));
+        assertThat(
+                        support.ask(support.customer, "What about this one?", forgotten)
+                                .path("answer")
+                                .asString())
+                .startsWith("The order was cancelled at")
+                .endsWith("It was not paid.");
+    }
+
     @Test
     void anIdInTheQuestionCountsAndTheFieldCountsMore() {
         UUID first = support.order(OrderStatus.ACCEPTED, 5, 4);
