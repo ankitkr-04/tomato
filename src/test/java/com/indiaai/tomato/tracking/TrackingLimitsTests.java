@@ -98,6 +98,7 @@ class TrackingLimitsTests {
             Instant deadline = Instant.now().plusSeconds(20);
             while (streams.all().size() == 2) {
                 assertThat(Instant.now()).as("never cut off").isBefore(deadline);
+                awaitIdle(tracking.orders.customer);
                 Instant start = Instant.now();
                 tracking.ping(tracking.rider, 12.94);
                 tracker.refresh();
@@ -128,6 +129,17 @@ class TrackingLimitsTests {
             thread.start();
         }
         assertThat(statusOfNew(tracking.orders.customer, order)).isEqualTo(200);
+    }
+
+    /**
+     * The client may have an event a moment before the server is ready for the next one. A refresh
+     * in between is kept for the next refresh, and here nobody else starts one.
+     */
+    private void awaitIdle(User user) throws InterruptedException {
+        while (streams.all().stream()
+                .anyMatch(stream -> stream.userId().equals(user.id()) && stream.isSending())) {
+            Thread.sleep(1);
+        }
     }
 
     private int statusOfNew(User caller, UUID order) throws IOException, InterruptedException {
