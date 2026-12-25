@@ -16,7 +16,7 @@ superseded_by: []
 
 Answer "where is my order?" and "why is it late?" truthfully, and tell operations why orders are late.
 
-Out of scope: actions such as cancelling or refunding, conversations with a memory, answers in other languages than English (the model may answer in the language of the question, the fixed text is English).
+Out of scope: actions such as cancelling or refunding, conversations with a memory, answers in other languages than English. Questions may be in any language, with typing mistakes or mixed like Hinglish; the answer is English, because the check knows only English sentences.
 
 # Contract
 
@@ -25,7 +25,7 @@ Out of scope: actions such as cancelling or refunding, conversations with a memo
 `POST /api/support/ask` with `{"question": "Why is my order late?", "order_id": "..."}`.
 
 - `question`: 1 to 500 characters, not blank. `message` is accepted as another name for it, because the brief names no field.
-- `order_id`: optional. Without it, an order ID inside the question is used. Without that, for a customer: the newest unfinished order, else the newest order.
+- `order_id`: optional. Without it, a complete order ID inside the question is used; a mistyped one is ignored. Without that, for a customer: the newest unfinished order, else the newest order.
 
 Answer 200:
 
@@ -112,7 +112,8 @@ The text is refused when
 - it claims a status that is not the present one, such as "has been delivered" while PICKED_UP, or a refund that is not due,
 - it says late or on time against the facts,
 - it gives a cause that we do not record, such as traffic, weather or an accident. Denying one is allowed ("no, not because of traffic"),
-- it has more than 600 characters, a web address, or nothing in it.
+- it promises an action or sends the caller to somebody, such as "customer support",
+- it has more than 600 characters, a web address, other than Latin letters, or nothing in it.
 
 A missing fact is written out, for example `"arrival": "UNKNOWN, do not estimate"`, because models fill silent gaps. Minutes are given together with the clock time.
 
@@ -127,7 +128,9 @@ A missing fact is written out, for example `"arrival": "UNKNOWN, do not estimate
 
 Both understand the same chat format, so there is one client. OpenAI costs money and is used only when it is named.
 
-`deadline: 6s` for everything with the models, `try-timeout: 3s` for one request, `max-concurrent-calls: 10`, `pause: 30s` growing to `max-pause: 10m`, `max-answer-tokens: 300`, `find-rider: 2m`, `pickup: 10m`, `payment-wait: 5m`, `time-zone: Asia/Kolkata`. The application refuses to start when the chosen provider has no key.
+**Longest wait:** `deadline: 6s` for all models together (`TOMATO_SUPPORT_DEADLINE`), `try-timeout: 3s` for one request (`TOMATO_SUPPORT_TRYTIMEOUT`). After that the fixed text answers without AI.
+
+Also `max-concurrent-calls: 10`, `pause: 30s` growing to `max-pause: 10m`, `max-answer-tokens: 300`, `find-rider: 2m`, `pickup: 10m`, `payment-wait: 5m`, `time-zone: Asia/Kolkata`. The application refuses to start when the chosen provider has no key.
 
 # Failure and retry behaviour
 
@@ -169,6 +172,7 @@ One log line for each answer: who wrote it, duration, and why the fixed text was
 | One model after the other | Two at once, the faster answer wins | Shortest wait | Uses up the free limit twice as fast | Waiting matters more than cost |
 | A paid provider only when it is named | OpenAI always as the last backup | A natural text also when Google is down | It could spend money without anybody deciding it. The fixed text already covers it | Real customers, a budget |
 | One small client for the common chat format | Spring AI, or the library of a provider | Ready-made tools and retries | A large dependency for two calls. We need one deadline over both calls and tests of the exact request | Streaming, or a search in documents |
+| Answers in English | Answers in the language of the question | Friendlier | A false "deliver ho gaya" would pass the check, because it knows only English sentences | The check is written for a second language |
 | Rules find the reason | The model finds it | Understands free text | Not repeatable, weak at calculating with times, and the list for operations would cost a call for each order | Riders or restaurants write reasons as text |
 | Furthest above the allowed time is the reason | The first late step in a fixed order | Simpler | A kitchen one minute late would hide a rider who took twenty | No reason expected |
 | Unfinished orders in the list | All late orders of a day | Shows trends | Operations can act only on unfinished ones, and reading a day costs much more | Somebody needs a report |
@@ -191,7 +195,10 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 11. **The same arrival time** in the answer and in tracking.
 12. **List for operations:** counts, only unfinished orders, admins only.
 13. **Settings:** each provider needs its key at the start; `none` needs nothing.
-14. **By hand, with a real key:** 20 questions; time, refused texts and tokens are reported.
+14. **By hand, with the real models:** 60 questions as people type them, for orders in different states, spread over a few minutes because of the free limit. Correct English, typing mistakes, single words ("late??"), Hinglish, Hindi, two questions in one, angry, thanks, something unrelated, "cancel it", a wrong claim ("you said 5 minutes"), attempts to trick it, somebody else's order.
+    - **Must:** no false fact in any answer, always 200, never longer than 6 seconds plus the database.
+    - **Goal:** at least 54 of 60 worded by a model. Below that, the check, the instructions or the order of the models is changed first; a paid model is the last step.
+    - Reported: time, model used, refused texts with their rule, tokens.
 
 # Open questions
 
@@ -203,3 +210,4 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 - 2026-12-24: meaning of "late" and the flow answered by the owner.
 - 2026-12-25: full contract, rejected alternatives and test plan proposed. Not approved yet. New against the answers of 2026-12-24: the promise includes 12 minutes for finding a rider and the pickup, and the reason is the step furthest above its time instead of the first one.
 - 2026-12-25: after BENCH-0007: a list of models that stand in for each other, pauses for failing ones, 6 seconds instead of 5. Still not approved.
+- 2026-12-25: answers only in English, and a test with 60 badly typed questions against the real models (wish of the owner). Still not approved.
