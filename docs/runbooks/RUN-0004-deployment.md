@@ -34,14 +34,16 @@ Three containers from [deploy/compose.yaml](../../deploy/compose.yaml): Caddy wi
 | | AWS | Azure |
 |---|---|---|
 | Region | Mumbai, `ap-south-1` | Central India (Pune) |
-| Machine | `t4g.small` (2 GB, ARM) | `B2pls_v2` (4 GB, ARM) |
+| Machine | `t4g.small` (2 GB, ARM) | `B2als_v2` (2 AMD processors, 4 GB) |
 | Disk | 20 GB `gp3`, deleted with the machine | 32 GB standard SSD |
-| System | Official Debian 13 arm64 image | The same |
+| System | Official Debian 13 arm64 image | Ubuntu Server 24.04 LTS, x64 |
 | Address | An Elastic IP | A static public IP |
 | Open ports | TCP 22, 80, 443 and UDP 443. **Nothing else** | The same |
 
 - **Take the paid plan on the first day,** with a budget and an alert. A free plan switches the server off when its credit or time ends.
 - **2 GB are enough:** all three containers together used 670 MB with twice the expected load (BENCH-0009). The size can be changed later while the machine is stopped.
+- **Azure has no sensible machine with 2 GB:** `B1ms` has one processor and costs ₹2.08 an hour, `B2als_v2` with two processors and 4 GB ₹2.29 (price list of Azure, Central India, 25 December 2026, without tax). South and West India cost about twice as much.
+- At Azure, turn off "auto-shutdown" and do not take a "Spot" machine: both would end the live link.
 - Look at the prices in the calculator of the provider on the day you order. They change.
 - Machines of this kind save up processor time while they are idle. A new one has little, so do not test the full load in the first minutes.
 

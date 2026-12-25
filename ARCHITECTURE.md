@@ -47,6 +47,37 @@ flowchart LR
 
 Java 27, Spring Boot 4.2, plain SQL through `JdbcClient`. No ORM, so every lock and every transaction can be seen in the code ([ADR-0003](docs/adr/ADR-0003-plain-sql-explicit-transactions.md)).
 
+## The data
+
+```mermaid
+erDiagram
+    accounts ||--o| customers : is
+    accounts ||--o| restaurants : is
+    accounts ||--o| riders : is
+    customers ||--o{ orders : places
+    restaurants ||--o{ orders : prepares
+    riders |o--o{ orders : carries
+    riders ||--o| rider_locations : "is at"
+    orders ||--|{ order_events : "every change"
+    orders ||--o{ payment_events : "is paid by"
+    orders ||--o| dispatch_jobs : "waits in"
+    orders ||--o{ offers : "is offered in"
+    riders ||--o{ offers : gets
+```
+
+| Table | What to know |
+|---|---|
+| `accounts` | Name, role and password hash of everybody. `customers`, `restaurants` and `riders` add their position or capacity; `riders.load` counts the places that are taken, and a check keeps it between 0 and the capacity |
+| `orders` | The present status, the amount, and the unique pair of customer and `Idempotency-Key` |
+| `order_events` | One row for each change of status: from, to, by whom, when. Rows are only added |
+| `order_transitions` | The legal steps. A trigger on `orders` refuses all others |
+| `payment_events` | The ID of the event is the primary key, so a repeat finds its first copy. A unique index allows one counting payment for each order |
+| `dispatch_jobs` | The queue: one row for each order that needs a rider, with the time of the next try |
+| `offers` | Which rider was asked, until when, and how it ended. A unique index allows one live offer for each order |
+| `rider_locations` | One row for each rider, overwritten by every ping |
+
+The exact columns: [database migrations](src/main/resources/db/migration).
+
 ## The life of an order
 
 ```mermaid
