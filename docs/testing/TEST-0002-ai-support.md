@@ -4,7 +4,7 @@ title: Is a support answer true, and do the models understand messy questions?
 type: test
 status: approved
 visibility: public
-summary: How we prove that no false fact reaches a caller, and what the real Gemini models did with 60 badly typed, mixed and hostile questions.
+summary: How we test that false facts are refused, where the check has a gap, and what the real Gemini models did with 60 badly typed, mixed and hostile questions.
 code: [scripts/benchmarks/support-questions.sh, scripts/benchmarks/support-questions.py]
 tests: [src/test/java/com/indiaai/tomato/support]
 related: [SPEC-0007, ADR-0009, BENCH-0007, TEST-0001]
@@ -16,7 +16,7 @@ superseded_by: []
 
 From SPEC-0007 and DOM-0003 rule 10:
 
-1. **No answer states a fact that no tool has returned.** No model can break this, whatever it writes.
+1. **No answer states a fact that no tool has returned.** This is the goal. The check reaches it for every kind of sentence that it knows, not for every possible sentence.
 2. Nobody learns anything about an order that they may not see.
 3. Every question gets an answer within 6 seconds, also when all providers fail (if the list of providers ends with `none`).
 4. The provider gets the facts and the question, and nothing personal.
@@ -26,7 +26,7 @@ From SPEC-0007 and DOM-0003 rule 10:
 
 A model answers differently each time, so it cannot be tested like normal code. We split the question in two:
 
-- **"Can a false answer get out?"** must always be answered with no. Automatic tests with a provider that lies on purpose.
+- **"Is a false answer stopped?"** must be yes for every kind of false sentence we know. Automatic tests with a provider that lies on purpose.
 - **"Are the answers good?"** can only be observed. Somebody reads the answers of the real models next to the facts.
 
 | Test | Proves | How, and why like this |
@@ -34,7 +34,7 @@ A model answers differently each time, so it cannot be tested like normal code. 
 | `AnswerCheckTests` | The check refuses false sentences and lets true ones pass | Over 120 sentences for 8 orders in different states, each with its expected rule. **A new mistake of a model becomes a line here first,** then the check is changed. It also checks that our own fixed text passes, for each state |
 | `DelayRuleTests` | The right step is the reason | A table written by hand. Then 100,000 random orders: a late one always has a reason, one in time never has. The random part finds gaps between the rows of the table |
 | `SupportTests` | The whole way over HTTP: right order, right facts, strangers get 404, one extra tool, limits | `FakeProvider` is a real HTTP server inside the test. A mock of our own client would hide time limits, broken answers and mistakes in the request |
-| ... `aModelThatObeysTheQuestionIsNotBelieved` | Injection does not matter | The provider **repeats whatever the question says.** That is the worst model possible. If the answer is still true, a better model is no risk either |
+| ... `aModelThatObeysTheQuestionIsNotBelieved` | Injection does not matter | The provider **repeats whatever the question says.** So the model obeys every trick in the test |
 | ... `theProviderGetsTheFactsAndNothingPersonal` | Rule 4 | Reads the request from the wire and looks for IDs, token and position |
 | ... `answersWhateverPeopleType`, `survivesRandomTexts` | No text breaks anything | 16 chosen questions (scrambled, emoji, Hindi, Arabic, HTML, SQL, fake facts) and 400 random ones, also with broken Unicode. The provider must get valid JSON each time |
 | ... `slowModelsHoldNeitherAConnectionNorEveryThread` | A hanging provider does not stop the application | Ten calls really hang, and only then the eleventh question comes. It must be answered at once, and the database must still be reachable: the pool has exactly ten connections |
@@ -109,9 +109,10 @@ So six of eight have one cause: **the free Gemini models are sometimes silent fo
 - **OpenAI.** There is no key. The same client and the same format are tested with the fake provider, but no real request was ever sent.
 - **Whether customers like the answers.** Only whether they are true and fit the question.
 - **Many customers at once with real models.** The free limit does not allow it.
-- **A false sentence of a kind that nobody has thought of.** The check knows patterns, not meaning. The facts are in every answer, so anybody can compare.
+- **False sentences of a kind that the check does not know.** It knows patterns, not meaning. Four were found on 2026-12-25 for an order that is READY without a refund: "Yes, that is correct" after a false claim, "The food has been dropped off at your door", "You will be reimbursed" and "Your money will be returned to you". They pass. No real model wrote one of them in our three runs. The facts are in every answer, so anybody can compare.
 
 # History
 
 - 2026-12-25: written with the first three runs. Later the same day the wait for a silent model was changed; a fourth run is open.
 - 2026-12-25: approved by the owner.
+- 2026-12-25: "no model can break this" was wrong and is corrected; four false sentences that pass are named.

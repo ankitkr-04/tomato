@@ -119,7 +119,9 @@ The text is refused when
 - it promises an action or sends the caller to somebody, such as "customer support",
 - it has more than 600 characters, a web address, other than Latin letters, too few English words (also Hindi in Latin letters), or nothing in it.
 
-In doubt it is refused, because the fixed text is always right. So a good sentence is sometimes replaced; test 15 counts how often.
+**What it cannot do.** It knows words and patterns, not meaning. A false sentence in words that no pattern covers gets through. Tried on 2026-12-25 with an order that is READY and has no refund due: "The food has been dropped off at your door", "You will be reimbursed" and "Yes, that is correct" as an answer to a false claim all passed, while "We will refund you" and "A refund is due" were refused. So the check makes a false answer less likely, not impossible. What holds in any case: no money moves and no order changes, and `status` and `facts` in the same answer come from the database.
+
+Where a pattern does match in doubt, the text is refused, because the fixed text is always right. So a good sentence is sometimes replaced; test 15 counts how often.
 
 A missing fact is written out, for example `"arrival": "UNKNOWN, do not estimate"`, because models fill silent gaps. Minutes are given together with the clock time, which is now plus these whole minutes, so the two always fit; it can differ from the exact time in tracking by up to a minute.
 
@@ -268,3 +270,4 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 - 2026-12-25: built. Test 15: no false fact, but 52 of 60 worded by a model instead of 54 (TEST-0002), mostly because the free models were silent. After the first run the pause of a failing model was shortened from 30 to 5 seconds.
 - 2026-12-25: **changed with the owner's approval** after test 15: a silent model no longer blocks the next one. It is asked too after 2.5 seconds, and the first answer counts. The setting `try-timeout` is replaced by `next-model-after`. Not yet measured with the real models.
 - 2026-12-25: the reason `NOT_PAID` of ADR-0016 is known to the answers and their check.
+- 2026-12-25: the limit of the check written down, with sentences that pass although they are false. The behaviour is unchanged.

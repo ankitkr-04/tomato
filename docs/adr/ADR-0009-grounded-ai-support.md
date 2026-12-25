@@ -34,6 +34,7 @@ Code runs read-only tools, bound to the authenticated caller, and computes statu
 - Facts are testable without a model.
 - For the usual questions the code calls the tools, not the model. The response names the facts used, so this is visible.
 - A strict check sometimes replaces a correct but unusual phrasing with the template.
+- **Price:** the check compares words, not meaning, so a false sentence in unusual words can still pass (examples in SPEC-0007). Only fixed sentences would rule that out, and the brief asks for more than that. The status and the facts beside the text always come from the database.
 - The order ID in a question is untrusted input; authorization happens in the tool, not in the prompt.
 
 # Enforcement and verification
@@ -51,3 +52,4 @@ None. Providers and models are settings (SPEC-0007), chosen by measurement (BENC
 - 2026-12-24: the owner agreed that code runs the tools first and the model may ask for one more. Not approved yet.
 - 2026-12-25: the owner chose Gemini first and OpenAI as the second, switched by a setting. Not approved yet.
 - 2026-12-25: approved by the owner together with SPEC-0007. The template is the last step only when the list of providers ends with `none`.
+- 2026-12-25: the limit of the check added to the consequences. The decision is unchanged.
