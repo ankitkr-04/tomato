@@ -16,7 +16,7 @@ In development. Nothing is deployed yet.
 | Rider locations: pings, offline after 60 seconds, search for the nearest rider | Done |
 | Dispatch: offers to the nearest free rider, 30 seconds each | Done |
 | Live tracking: status, rider and arrival time as server-sent events | Done |
-| AI support | Next |
+| AI support | Done |
 | Simulator and public deployment | Pending |
 
 The plan for each part is in the [specifications](docs/README.md#specifications).
@@ -29,7 +29,7 @@ Needs JDK 27 and Docker with Compose.
 cp .env.example .env
 ```
 
-In `.env`, set `TOMATO_DB_PASSWORD`, set `TOMATO_JWT_SECRET` to the output of `openssl rand -base64 48`, and choose a `TOMATO_PAYMENT_WEBHOOK_SECRET`. Then:
+In `.env`, set `TOMATO_DB_PASSWORD`, set `TOMATO_JWT_SECRET` to the output of `openssl rand -base64 48`, and choose a `TOMATO_PAYMENT_WEBHOOK_SECRET`. For support answers worded by AI, set `TOMATO_GEMINI_API_KEY`; without a key, write `TOMATO_AI_PROVIDERS=none`, and a fixed text answers from the same facts. Then:
 
 ```sh
 docker compose up -d --wait
@@ -44,6 +44,7 @@ docker compose up -d --wait
 - [Demo users for each role](docs/runbooks/RUN-0001-local-postgresql.md#demo-users), created by `scripts/seed.sh`
 - [Postman collections](docs/runbooks/RUN-0003-postman.md) with every endpoint and a few whole stories
 - Follow an order live: `curl -N localhost:8080/api/orders/{id}/track -H "Authorization: Bearer <token>"`, see [SPEC-0005](docs/specs/SPEC-0005-live-tracking.md)
+- Ask about an order: `POST /api/support/ask` with `{"question": "Why is it late?"}`, see [SPEC-0007](docs/specs/SPEC-0007-ai-support.md)
 - `POST /api/eval/actors` returns test actors with tokens. It exists only with `TOMATO_EVAL_ENABLED=true`
 
 ## Test it
@@ -52,7 +53,7 @@ docker compose up -d --wait
 ./gradlew check
 ```
 
-The tests start their own PostgreSQL 19 in Docker. See [formatting, linting and Git hooks](docs/runbooks/RUN-0002-development-checks.md).
+The tests start their own PostgreSQL 19 in Docker. [What they prove and why they work the way they do](docs/testing/TEST-0001-test-overview.md). See also [formatting, linting and Git hooks](docs/runbooks/RUN-0002-development-checks.md).
 
 ## How it is built
 

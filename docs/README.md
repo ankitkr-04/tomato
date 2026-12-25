@@ -16,7 +16,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0006: Latest rider locations in an unlogged table](adr/ADR-0006-rider-locations-unlogged-table.md) | approved |
 | [ADR-0007: Server-Sent Events for live tracking](adr/ADR-0007-sse-live-tracking.md) | approved |
 | [ADR-0008: Process payment webhooks synchronously and idempotently](adr/ADR-0008-synchronous-idempotent-webhook.md) | approved |
-| [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | proposed |
+| [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | approved |
 | [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | approved |
 | [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
 | [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | deprecated, replaced by ADR-0013 |
@@ -41,7 +41,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [SPEC-0004: Dispatch and offers (M4)](specs/SPEC-0004-dispatch.md) | approved |
 | [SPEC-0005: Live tracking and ETA (M5)](specs/SPEC-0005-live-tracking.md) | approved |
 | [SPEC-0006: Payment webhook (M6)](specs/SPEC-0006-payment-webhook.md) | approved |
-| [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | proposed |
+| [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | approved |
 | [SPEC-0008: Evaluation test hooks](specs/SPEC-0008-evaluation-hooks.md) | approved |
 
 ## Runbooks
@@ -51,6 +51,16 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [RUN-0001: Local PostgreSQL 19 and demo users for development](runbooks/RUN-0001-local-postgresql.md) | approved |
 | [RUN-0002: Formatting, linting and Git hooks](runbooks/RUN-0002-development-checks.md) | approved |
 | [RUN-0003: Trying the API with Postman](runbooks/RUN-0003-postman.md) | approved |
+
+## Testing
+
+What the tests prove, why they work the way they do, and every result.
+
+| Document | Status |
+|---|---|
+| [TEST-0001: What the tests prove, and why they work this way](testing/TEST-0001-test-overview.md) | draft |
+| [TEST-0002: Is a support answer true, and do the models understand messy questions?](testing/TEST-0002-ai-support.md) | draft |
+| [Results in detail](testing/results), one row for each scenario | written by scripts |
 
 ## Benchmarks
 
