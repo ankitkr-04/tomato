@@ -19,7 +19,6 @@ RIDERS = 100
 CUSTOMERS = 300
 PING_EVERY = 5
 
-STREAMS, SECONDS = int(sys.argv[1]), int(sys.argv[2])
 BASE = urlparse(os.environ["BASE_URL"])
 
 
@@ -38,11 +37,11 @@ def create_people():
         return json.load(answer)
 
 
-def create_orders(people):
+def create_orders(people, count):
     """Orders on their way. SQL walks the legal path; the free places of the riders do not matter here."""
     rows = ",".join(
         f"('{people['customers'][n % CUSTOMERS]['id']}'::uuid, '{people['riders'][n % RIDERS]['id']}'::uuid, 'run-{time.time_ns()}-{n}')"
-        for n in range(STREAMS))
+        for n in range(count))
     return sql(f"""
         BEGIN;
         CREATE TEMP TABLE made ON COMMIT DROP AS SELECT uuidv7() AS id, * FROM (VALUES {rows}) AS v (customer, rider, key);
@@ -137,24 +136,24 @@ def show(name, values):
     print(f"  {name}: {len(values)}, median {at(.5):.2f} s, p95 {at(.95):.2f} s, longest {values[-1]:.2f} s")
 
 
-async def main():
+async def main(streams_wanted, seconds):
     people = create_people()
-    orders = create_orders(people)
+    orders = create_orders(people, streams_wanted)
     watcher, failures = Watcher(), []
     heap = heap_kb()
     streams = [asyncio.create_task(watcher.watch(order, people["customers"][n % CUSTOMERS]["token"]))
                for n, order in enumerate(orders)]
     deadline = time.time() + 30
-    while watcher.first < STREAMS and time.time() < deadline:
+    while watcher.first < streams_wanted and time.time() < deadline:
         await asyncio.sleep(.1)
         for task in streams:
             if task.done():
                 task.result()
-    print(f"{STREAMS} streams, {RIDERS} riders, {SECONDS} seconds")
+    print(f"{streams_wanted} streams, {RIDERS} riders, {seconds} seconds")
     print(f"  streams with a first event: {watcher.first}")
-    print(f"  heap for each stream: {(await asyncio.to_thread(heap_kb) - heap) / STREAMS:.1f} KB")
+    print(f"  heap for each stream: {(await asyncio.to_thread(heap_kb) - heap) / streams_wanted:.1f} KB")
     before, started = cpu_seconds(), time.time()
-    stop_at = started + SECONDS
+    stop_at = started + seconds
     await asyncio.gather(*(ride(rider, stop_at, failures) for rider in people["riders"]))
     print(f"  processor: {(cpu_seconds() - before) / (time.time() - started) * 100:.0f} % of one core")
     show("events after a ping", watcher.positions)
@@ -164,8 +163,9 @@ async def main():
     await asyncio.wait(streams, timeout=15)
     show("events after a delivery, all at once", [at - committed for at in watcher.delivered])
     print(f"  streams ended by the server: {watcher.ended}, refused pings: {len(failures)}")
-    if failures or not (watcher.first == watcher.ended == len(watcher.delivered) == STREAMS):
+    if failures or not (watcher.first == watcher.ended == len(watcher.delivered) == streams_wanted):
         sys.exit("Something is missing")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main(int(sys.argv[1]), int(sys.argv[2])))

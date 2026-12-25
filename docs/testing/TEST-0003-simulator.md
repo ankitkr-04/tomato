@@ -53,16 +53,18 @@ It showed one gap in the API: an accepted order named the restaurant but not its
 
 # Results
 
-25 December 2026, on a laptop with 2 cores that ran the application, the database and the simulator together:
+25 December 2026, on a laptop with 2 cores that ran the server and the simulator together. All runs of this table went through the three containers of the server ([BENCH-0009](../benchmarks/BENCH-0009-memory-of-the-whole-system.md)):
 
-| | 200 orders in 60 seconds | 300 orders in 120 seconds, the load of the organisers |
-|---|---|---|
-| Delivered | **200 of 200** | **300 of 300** |
-| Rules broken | **0** | **0** |
-| Duration | 2 min 40 s | 3 min 15 s |
-| Ready until accepted: median, 95 of 100 under, longest | 0.8 s, 60.8 s, 91.5 s | 0.8 s, 31.2 s, 61.3 s |
-| Arrival time wrong by, in seconds of real life: median, 95 of 100 under, longest | 7.6, 20.8, 27.7 | 8.1, 22.4, 28.9 |
-| Positions sent, live events received | 3,453 and 2,207 | 4,589 and 3,169 |
+| | 300 orders in 120 seconds, the load of the organisers | 600 orders, 200 riders | 1,200 orders, 400 riders |
+|---|---|---|---|
+| Delivered | **300 of 300** | **600 of 600** | **1,200 of 1,200** |
+| Rules broken | **0** | **0** | **0** |
+| Ready until accepted: median, 95 of 100 under, longest | 0.9 s, 31.2 s, 61.6 s | 0.8 s, 30.9 s, 61.4 s | 0.9 s, 31.0 s, 61.3 s |
+| Arrival time wrong by, in seconds of real life: median, 95 of 100 under, longest | 9.6, 24.9, 33.0 | 9.6, 26.1, 40.8 | 10.6, 36.3, 100.2 |
+| Rides with several orders of one restaurant | 13 | 52 | 166 |
+| Positions sent, live events received | 5,080 and 3,769 | 10,735 and 7,665 | 19,453 and 15,120 |
+
+The default of 200 orders in 60 seconds was played before riders could bring two orders on one ride: 200 of 200 delivered, no rule broken.
 
 After the first runs the database was asked as well: no order accepted twice or offered to two riders at the same moment, no accept after the end of an offer, no rider with a wrong number of orders.
 
@@ -89,4 +91,4 @@ After the first runs the database was asked as well: no order accepted twice or 
 # History
 
 - 2026-12-25: written with the first runs.
-- 2026-12-25: riders bring several orders on one ride and go to the real restaurant. The first two columns are from before.
+- 2026-12-25: riders bring several orders on one ride and go to the real restaurant. Results replaced by runs with it, up to four times the load.
