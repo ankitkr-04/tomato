@@ -7,7 +7,7 @@ visibility: public
 summary: Support answers are built from tool output for the authenticated caller, checked against it, and replaced by a template if the check or provider fails.
 code: []
 tests: []
-related: [ADR-0011, SPEC-0007, DOM-0003]
+related: [ADR-0011, BENCH-0007, SPEC-0007, DOM-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -43,7 +43,7 @@ We propose that code runs read-only tools, bound to the authenticated caller, an
 
 # Open questions
 
-None. The provider is a setting: Gemini, OpenAI or none (SPEC-0007).
+None. Providers and models are settings (SPEC-0007), chosen by measurement (BENCH-0007).
 
 # History
 
