@@ -64,6 +64,11 @@ SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py http://localhost:8080
 - Ask about an order: `POST /api/support/ask` with `{"question": "Why is it late?"}`, see [SPEC-0007](docs/specs/SPEC-0007-ai-support.md)
 - `POST /api/eval/actors` returns test actors with tokens. It exists only with `TOMATO_EVAL_ENABLED=true`
 
+## Test logins
+
+- **Any number of test users:** `POST /api/eval/actors` with `{"riders": 1, "restaurants": 1, "customers": 1, "near": {"lat": 12.97, "lng": 77.59}, "rider_capacity": 2}` returns a ready token for each. Put it into the header `Authorization: Bearer <token>`, or into "Authorize" on the page `/docs`.
+- **On your own machine,** `scripts/seed.sh` creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` and `rider2`, all with the password you set as `TOMATO_SEED_PASSWORD`. The admin is the one named in `.env`.
+
 ## Test it
 
 ```sh
@@ -75,6 +80,20 @@ The tests start their own PostgreSQL 19 in Docker. [What they prove and why they
 ## Deploy it
 
 Three containers on one small server, HTTPS included: [RUN-0004](docs/runbooks/RUN-0004-deployment.md).
+
+## How AI was used
+
+The code and most of the documents were written by an AI coding agent (Claude Code). The author set the requirements, asked for the reasons behind each design, approved or refused the proposals, and tried the result.
+
+| Where | What AI did | How it was checked |
+|---|---|---|
+| Design | Proposed each contract with the options that were rejected | Discussed before the code was written. Risky parts (dispatch, payment, login) needed an explicit yes |
+| Code and tests | Wrote them | Forced races against a real PostgreSQL, and mistakes planted on purpose to see whether a test notices ([TEST-0001](docs/testing/TEST-0001-test-overview.md)) |
+| Speed and memory | Wrote the load tests | The expected result was written down before each run, and wrong expectations stay in the [benchmarks](docs/README.md#benchmarks) |
+| Research | Summarised sources on dispatch, tracking and hosting | Treated as a hint. Our own measurement decided, for example against hexagons for the nearest rider |
+| In the product: support answers | A model only words facts that code has read | Code compares every status, number and cause with the facts and otherwise sends a fixed text |
+
+**Where AI is not used:** choosing the rider, the arrival time, the reasons for delays and everything about money are plain rules in code, because each must be exact and explainable.
 
 ## How it is built
 
