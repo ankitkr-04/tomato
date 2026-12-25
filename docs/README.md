@@ -1,15 +1,19 @@
 # Documentation
 
-Tomato Live is an order dispatch and live tracking backend. These documents describe its decisions, rules and behaviour.
+Tomato Live is an order dispatch and live tracking backend. The guides below explain it in plain words. The numbered documents after them are the exact decisions, rules and behaviour; if the two differ, the numbered ones are right.
 
-**Status:** only documents marked `approved` are settled, and a `deprecated` one was replaced. `proposed` and `draft` decisions, rules and specifications describe intent, not implemented behaviour. The runbooks describe what exists, and the benchmarks what was measured, including wrong expectations. The [README](../README.md) shows what is built.
+**Status:** `approved` documents are settled, a `deprecated` one was replaced. A `proposed` or `draft` one would describe intent, not implemented behaviour; there is none at the moment. The runbooks describe what exists, and the benchmarks what was measured, including wrong expectations. The [README](../README.md) shows what is built.
 
 ## Start here
 
 | Guide | Answers |
 |---|---|
-| [ARCHITECTURE.md](../ARCHITECTURE.md) | The parts, the data, the important decisions, security, known limits |
+| [ARCHITECTURE.md](../ARCHITECTURE.md) | The parts, the data, the important decisions, known limits |
 | [Using the API](API.md) | Every endpoint, one order from start to end, all error codes |
+| [How dispatch works](DISPATCH.md) | How an order gets its rider, and why never two, with the worst moments and their tests |
+| [Security](SECURITY.md) | Login, roles, whose data is whose, signed payments, secrets, attacks to try, what is missing |
+| [How we test](TESTING.md) | The kinds of tests, how to run them, how a race is forced, how to add one, results |
+| [Working on the code](DEVELOPMENT.md) | Set up, daily commands, folders, how we write code, adding an endpoint or a migration |
 | [How we deploy](DEPLOYMENT.md) | The server, what happens at a deployment and why, backup, what happens when something breaks |
 
 ## Decisions
@@ -26,11 +30,11 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0008: Process payment webhooks synchronously and idempotently](adr/ADR-0008-synchronous-idempotent-webhook.md) | approved |
 | [ADR-0009: Code computes support facts, the model only words them](adr/ADR-0009-grounded-ai-support.md) | approved |
 | [ADR-0010: Java 27, with Java 25 LTS as fallback](adr/ADR-0010-java-version.md) | approved |
-| [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | proposed |
+| [ADR-0011: Keep undecided rules behind small replaceable policies](adr/ADR-0011-replaceable-policies.md) | approved |
 | [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | deprecated, replaced by ADR-0013 |
 | [ADR-0013: Whoever causes an order to end early bears the loss](adr/ADR-0013-ending-an-order-early.md) | approved |
 | [ADR-0014: Find the nearest rider with a square and an exact distance](adr/ADR-0014-nearest-rider-square-then-distance.md) | approved |
-| [ADR-0015: One small server with containers](adr/ADR-0015-one-server-with-containers.md) | proposed |
+| [ADR-0015: One small server with containers](adr/ADR-0015-one-server-with-containers.md) | approved |
 
 ## Domain rules
 
@@ -62,7 +66,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [RUN-0001: Local PostgreSQL 19 and demo users for development](runbooks/RUN-0001-local-postgresql.md) | approved |
 | [RUN-0002: Formatting, linting and Git hooks](runbooks/RUN-0002-development-checks.md) | approved |
 | [RUN-0003: Trying the API with Postman](runbooks/RUN-0003-postman.md) | approved |
-| [RUN-0004: Deploying to one small server](runbooks/RUN-0004-deployment.md) | draft |
+| [RUN-0004: Deploying to one small server](runbooks/RUN-0004-deployment.md) | approved |
 
 ## Testing
 
@@ -70,9 +74,9 @@ What the tests prove, why they work the way they do, and every result.
 
 | Document | Status |
 |---|---|
-| [TEST-0001: What the tests prove, and why they work this way](testing/TEST-0001-test-overview.md) | draft |
-| [TEST-0002: Is a support answer true, and do the models understand messy questions?](testing/TEST-0002-ai-support.md) | draft |
-| [TEST-0003: Does a whole busy evening work, seen from outside?](testing/TEST-0003-simulator.md) | draft |
+| [TEST-0001: What the tests prove, and why they work this way](testing/TEST-0001-test-overview.md) | approved |
+| [TEST-0002: Is a support answer true, and do the models understand messy questions?](testing/TEST-0002-ai-support.md) | approved |
+| [TEST-0003: Does a whole busy evening work, seen from outside?](testing/TEST-0003-simulator.md) | approved |
 | [Results in detail](testing/results), one row for each scenario | written by scripts |
 
 ## Benchmarks
@@ -85,6 +89,6 @@ What the tests prove, why they work the way they do, and every result.
 | [BENCH-0004: Dispatch under load](benchmarks/BENCH-0004-dispatch-under-load.md) | approved |
 | [BENCH-0005: A request that gets no database connection](benchmarks/BENCH-0005-no-free-connection.md) | approved |
 | [BENCH-0006: Live tracking with many open streams](benchmarks/BENCH-0006-live-tracking.md) | approved |
-| [BENCH-0007: Which free models answer in time](benchmarks/BENCH-0007-free-ai-models.md) | draft |
-| [BENCH-0008: Two orders on one route in a surge](benchmarks/BENCH-0008-pairs-in-a-surge.md) | draft |
-| [BENCH-0009: How much memory the whole system needs](benchmarks/BENCH-0009-memory-of-the-whole-system.md) | draft |
+| [BENCH-0007: Which free models answer in time](benchmarks/BENCH-0007-free-ai-models.md) | approved |
+| [BENCH-0008: Two orders on one route in a surge](benchmarks/BENCH-0008-pairs-in-a-surge.md) | approved |
+| [BENCH-0009: How much memory the whole system needs](benchmarks/BENCH-0009-memory-of-the-whole-system.md) | approved |

@@ -68,7 +68,7 @@ At its start the application brings the database to the newest version with Flyw
 
 **The way back** takes one line and about the same time. It works when the new version did not change the database.
 
-The tests run before, not on the server: every push to GitHub runs all of them first ([RUN-0002](runbooks/RUN-0002-development-checks.md)).
+The tests run before, not on the server: every push to GitHub runs all of them first ([How we test](TESTING.md)).
 
 ## Settings and secrets
 
@@ -88,7 +88,7 @@ The tests run before, not on the server: every push to GitHub runs all of them f
 | Reading along | HTTPS everywhere, TLS 1.3, and browsers are told to use nothing else |
 | A full disk | Logs are limited to 30 MB for each container, backups to 7 days |
 
-What protects the data inside the application: [ARCHITECTURE.md](../ARCHITECTURE.md#security).
+What protects the data inside the application: [Security](SECURITY.md).
 
 ## Backup
 

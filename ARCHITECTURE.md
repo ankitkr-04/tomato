@@ -6,6 +6,7 @@ The answer in one sentence: **one application and one database, and every rule t
 
 - Every decision with the options that were rejected: [decision records](docs/README.md#decisions)
 - Every endpoint, and one order from start to end with commands to copy: [Using the API](docs/API.md)
+- The hardest part as one story: [How dispatch works](docs/DISPATCH.md). Also [Security](docs/SECURITY.md) and [How we test](docs/TESTING.md)
 - What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
 - How to run it: [README](README.md). Running: <https://tomato.ankitkr.dev/docs>
 
@@ -111,7 +112,7 @@ Three layers, each enough for its case, and tests that force the worst moment fo
 2. **Choosing and locking a rider is one statement.** Nobody can take the last place in between. The place is taken when the offer is made, not when it is accepted, so two open offers never compete for one place.
 3. **The database refuses what must not be.** A unique index allows one live offer for each order, and a check keeps the load of a rider between 0 and the capacity. Wrong Java code could not break these two rules.
 
-Locks are always taken in the same order: job, order, offer, rider. So two transactions never wait for each other in a circle. The ten rules with the place that enforces each: [DOM-0003](docs/domain/DOM-0003-core-invariants.md).
+Locks are always taken in the same order: job, order, offer, rider. So two transactions never wait for each other in a circle. Every worst moment with its result and its test: [How dispatch works](docs/DISPATCH.md#the-worst-moments). The ten rules with the place that enforces each: [DOM-0003](docs/domain/DOM-0003-core-invariants.md).
 
 If the application stops in the middle of a step, the transaction has either happened or not. The job is still in the table and the next worker takes it. No timer in memory can be lost.
 
@@ -156,6 +157,8 @@ Three containers on one small machine ([deploy/compose.yaml](deploy/compose.yaml
 How a new version gets there, what protects the machine and what happens when something breaks: [How we deploy](docs/DEPLOYMENT.md).
 
 ## Security
+
+The whole strategy, with commands to try the attacks: [Security](docs/SECURITY.md). In short:
 
 | Against | What we do | Where |
 |---|---|---|

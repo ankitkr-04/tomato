@@ -87,7 +87,7 @@ On the page [`/docs`](https://tomato.ankitkr.dev/docs): send `POST /api/auth/log
 ./gradlew check
 ```
 
-The tests start their own PostgreSQL 19 in Docker. [What they prove and why they work the way they do](docs/testing/TEST-0001-test-overview.md). See also [formatting, linting and Git hooks](docs/runbooks/RUN-0002-development-checks.md).
+The tests start their own PostgreSQL 19 in Docker. [How we test](docs/TESTING.md): the kinds of tests, how a race is forced, how to add one. [What each test proves](docs/testing/TEST-0001-test-overview.md).
 
 ## Deploy it
 
@@ -107,6 +107,10 @@ The code and most of the documents were written by an AI coding agent (Claude Co
 
 **Where AI is not used:** choosing the rider, the arrival time, the reasons for delays and everything about money are plain rules in code, because each must be exact and explainable.
 
+## Security
+
+Signed tokens, four roles, one list of open addresses, signed payments, and what is still missing: [Security](docs/SECURITY.md).
+
 ## How it is built
 
-One application with one package for each feature, and PostgreSQL as the only store: [ARCHITECTURE.md](ARCHITECTURE.md). The [documentation](docs/README.md) holds the decisions with their rejected alternatives, the domain rules and the specifications.
+One application with one package for each feature, and PostgreSQL as the only store: [ARCHITECTURE.md](ARCHITECTURE.md). To change it: [Working on the code](docs/DEVELOPMENT.md). The [documentation](docs/README.md) holds the decisions with their rejected alternatives, the domain rules and the specifications.
