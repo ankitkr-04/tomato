@@ -1,6 +1,6 @@
 # Every scenario of the automatic tests
 
-Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on top of commit `521b18d`. **749 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
+Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 16:58, on top of commit `0fbe034`. **772 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
 
 ## AccessMatrixTests
 
@@ -341,7 +341,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 
 ## orders.CancellationRulesTests
 
-23 scenarios
+24 scenarios
 
 | Rule | Scenario | Result |
 |---|---|---|
@@ -350,6 +350,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | an unpaid order never has a refund | reason = ITEM\_UNAVAILABLE | passed |
 | an unpaid order never has a refund | reason = NO\_RIDER\_FOUND | passed |
 | an unpaid order never has a refund | reason = RIDER\_PROBLEM | passed |
+| an unpaid order never has a refund | reason = NOT\_PAID | passed |
 | an unpaid order never has a refund | reason = OTHER | passed |
 | an unpaid order never has a refund | reason = NOT\_GIVEN | passed |
 | any reason text is accepted |  | passed |
@@ -414,6 +415,14 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | refuses every illegal change and knows the same pairs as java |  | passed |
 | refuses a new order that is not placed |  | passed |
 | refuses an incomplete order |  | passed |
+
+## orders.OrderPropertiesTests
+
+1 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| refuses values that make no sense |  | passed |
 
 ## orders.OrderStatusTests
 
@@ -482,9 +491,28 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | an order that goes on has no reason |  | passed |
 | pickup needs a rider |  | passed |
 
+## orders.UnpaidOrdersTests
+
+12 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| two cleanups at the same moment cancel once |  | passed |
+| an order is cancelled when it was not paid in time |  | passed |
+| a failure leaves the order for the next time |  | passed |
+| zero lets orders wait for ever |  | passed |
+| more than one batch ends at once |  | passed |
+| the application looks once a minute |  | passed |
+| every other order stays as it is | status = ACCEPTED | passed |
+| every other order stays as it is | status = READY | passed |
+| every other order stays as it is | status = PICKED\_UP | passed |
+| every other order stays as it is | status = DELIVERED | passed |
+| every other order stays as it is | status = CANCELLED | passed |
+| every other order stays as it is | status = DELIVERY\_FAILED | passed |
+
 ## payments.PaymentTests
 
-44 scenarios
+46 scenarios
 
 | Rule | Scenario | Result |
 |---|---|---|
@@ -519,6 +547,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | the database refuses a second payment even if the application is wrong |  | passed |
 | a copy is refused and a repeat signed anew is not |  | passed |
 | a payment for a cancelled order is marked for refund once |  | passed |
+| a payment in the last moment is not overtaken by the cleanup |  | passed |
 | a refused event is not stored and can be corrected |  | passed |
 | the event id has at most200 characters |  | passed |
 | a later status never moves back | status = ACCEPTED | passed |
@@ -527,6 +556,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | a later status never moves back | status = DELIVERED | passed |
 | a later status never moves back | status = DELIVERY\_FAILED | passed |
 | a failure halfway leaves nothing and the same request works later |  | passed |
+| a payment during the cleanup means a refund |  | passed |
 | another event for a paid order is kept without effect |  | passed |
 | an order is never locked outside a transaction |  | passed |
 | one event for two orders at the same moment pays one |  | passed |
@@ -631,7 +661,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 
 ## support.AnswerCheckTests
 
-138 scenarios
+144 scenarios
 
 | Rule | Scenario | Result |
 |---|---|---|
@@ -647,6 +677,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | accepts the fixed text | name = "LATE\_ON\_THE\_WAY" | passed |
 | accepts the fixed text | name = "DELIVERED" | passed |
 | accepts the fixed text | name = "CANCELLED\_WITH\_REFUND" | passed |
+| accepts the fixed text | name = "NEVER\_PAID" | passed |
 | accepts the fixed text | name = "NOT\_DELIVERABLE" | passed |
 | knows the facts of the other tools | text = "Three riders were asked, and 2 of them let it pass." | passed |
 | knows the facts of the other tools | text = "Your order of 24 Dec 20:15 was delivered. It cost INR 320.50." | passed |
@@ -730,6 +761,9 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | refuses what the facts do not say | "CANCELLED\_WITH\_REFUND": "No refund is due." | passed |
 | refuses what the facts do not say | "CANCELLED\_WITH\_REFUND": "The refund is not due." | passed |
 | refuses what the facts do not say | "CANCELLED\_WITH\_REFUND": "Your order will arrive in a few minutes." | passed |
+| refuses what the facts do not say | "NEVER\_PAID": "Your payment was received, but the order was cancelled." | passed |
+| refuses what the facts do not say | "NEVER\_PAID": "The order was cancelled. A refund is due." | passed |
+| refuses what the facts do not say | "NEVER\_PAID": "Your order is waiting for a rider." | passed |
 | refuses what the facts do not say | "NOT\_DELIVERABLE": "Your order was delivered." | passed |
 | refuses what the facts do not say | "NOT\_DELIVERABLE": "You are entitled to a refund." | passed |
 | removes markup |  | passed |
@@ -770,6 +804,8 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | accepts what the facts say | "DELIVERED": "The rider picked up the food at 19:12 and delivered it at 19:31. It was not late." | passed |
 | accepts what the facts say | "CANCELLED\_WITH\_REFUND": "Your order was cancelled at 19:20. A refund is due." | passed |
 | accepts what the facts say | "CANCELLED\_WITH\_REFUND": "The order was cancelled, so it will not arrive." | passed |
+| accepts what the facts say | "NEVER\_PAID": "Your order was cancelled at 19:51 because the payment did not arrive in time." | passed |
+| accepts what the facts say | "NEVER\_PAID": "The order was cancelled because it was not paid." | passed |
 | accepts what the facts say | "NOT\_DELIVERABLE": "The rider could not deliver your food. No refund is due." | passed |
 | accepts what the facts say | "NOT\_DELIVERABLE": "The delivery failed at 19:31 and you paid INR 450.00, but a refund is not due." | passed |
 | accepts what the facts say | "NOT\_DELIVERABLE": "The delivery failed because the customer could not be reached. You are not due a refund." | passed |
@@ -904,7 +940,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 
 ## support.SupportTests
 
-62 scenarios
+63 scenarios
 
 | Rule | Scenario | Result |
 |---|---|---|
@@ -927,6 +963,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on to
 | answers whatever people type | question = "Z̷̢a̴l̶g̵o̸ ̷o̶r̵d̷e̴r̸" | passed |
 | an id in the question counts and the field counts more |  | passed |
 | somebody elses order is not found and no model is asked |  | passed |
+| a forgotten unpaid order does not hide the last delivery |  | passed |
 | a second wish or an unknown tool leads nowhere | name = "cancel\_order" | passed |
 | a second wish or an unknown tool leads nowhere | name = "get\_order" | passed |
 | a second wish or an unknown tool leads nowhere | name = "get\_rider\_search" | passed |

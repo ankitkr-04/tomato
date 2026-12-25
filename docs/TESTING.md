@@ -8,7 +8,7 @@ What kinds of tests there are, how to run them, how a race is forced, and how to
 ./gradlew check
 ```
 
-This runs 749 scenarios, the formatting and the compiler warnings. It needs JDK 27 and a running Docker, because the tests start their own PostgreSQL 19. They never touch the development database. Every push runs the same, and a push with a failing test is refused.
+This runs 772 scenarios, the formatting and the compiler warnings. It needs JDK 27 and a running Docker, because the tests start their own PostgreSQL 19. They never touch the development database. Every push runs the same, and a push with a failing test is refused.
 
 ## The kinds of tests
 
@@ -91,7 +91,7 @@ If the first worker never waits, the race did not take place and the test fails.
 
 ## Does a test find anything?
 
-A test that has never failed proves little. So we put mistakes into a copy of the code on purpose, one at a time, and look whether a test notices: 13 in dispatch, 16 in AI support, 20 in pairs of orders, 9 in the rate limits. A few were missed at first, and each of them led to a new test. First the unchanged copy must pass, otherwise a broken copy looks like a found mistake.
+A test that has never failed proves little. So we put mistakes into a copy of the code on purpose, one at a time, and look whether a test notices: 13 in dispatch, 16 in AI support, 20 in pairs of orders, 9 in the rate limits, 3 in the end of unpaid orders. A few were missed at first, and each of them led to a new test. First the unchanged copy must pass, otherwise a broken copy looks like a found mistake.
 
 The simulator was checked in the same way with three faults, and named each one.
 
@@ -107,7 +107,7 @@ The simulator was checked in the same way with three faults, and named each one.
 
 | What | Last result, 25 December 2026 |
 |---|---|
-| Automatic tests | 749 of 749 passed ([each one](testing/results/automatic-tests.md)) |
+| Automatic tests | 772 of 772 passed ([each one](testing/results/automatic-tests.md)) |
 | Simulator on the public server, 300 orders in 2 minutes | 300 delivered, no rule broken |
 | Postman on the public server | 95 of 95 requests as expected |
 | 60 questions to the real Gemini | No false answer. 52 worded by a model, 8 by the fixed text; the goal was 54 |

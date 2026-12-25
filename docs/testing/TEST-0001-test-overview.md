@@ -55,13 +55,15 @@ Workers and the refresh of live tracking are off in the tests. Each test runs th
 | `OrderStatusTests` | Every change of status, for every role | A matrix with a line for each of the 49 pairs, written by hand. Two changes at once: both orders of them are played |
 | `OrderDatabaseTests` | PostgreSQL refuses an illegal status even when the application is wrong, and knows the same pairs as Java | The rule exists twice, so a test compares both |
 | `CancellationRulesTests` | Who bears the loss | A table of values without a database: the rule needs none |
+| `UnpaidOrdersTests` (ADR-0016) | An unpaid order ends after an hour, and nothing else does | The time of creation is moved into the past. Two cleanups at once are forced: the first one stops at the trigger of `orders`, whose table the test has locked. One test only asks whether the application really looks once a minute, because all others call the step themselves |
+| `OrderPropertiesTests` | Impossible times stop the start | Values without a database |
 
 ## Payments (SPEC-0006)
 
 | Test | Proves | How, and why like this |
 |---|---|---|
 | `WebhookSignatureTests` | Only a right, fresh signature is accepted | One signature was made outside the project, so code and test cannot share a mistake |
-| `PaymentTests` | An event counts once; payment and cancellation fit together in any order | Forced races: the same event twice, two events for one order, one event for two orders, both orders of payment and cancellation |
+| `PaymentTests` | An event counts once; payment and cancellation fit together in any order | Forced races: the same event twice, two events for one order, one event for two orders, both orders of payment and cancellation, and of payment and the end of an unpaid order |
 
 ## Rider locations (SPEC-0003)
 
@@ -115,25 +117,25 @@ See [TEST-0002](TEST-0002-ai-support.md).
 
 # Did the tests find mistakes?
 
-Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, others in tracking and support, 9 in the rate limits (time without requests that saves up more than one burst was noticed only after a new test), and 20 in pairs and surge. Three of those 20 were missed at first: a rider who collects from several restaurants, a surge counted over the whole city, and orders with an open offer counted as waiting. Each one that was not noticed led to a new test.
+Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, others in tracking and support, 9 in the rate limits (time without requests that saves up more than one burst was noticed only after a new test), 20 in pairs and surge, and 3 in the end of unpaid orders. Three of those 20 were missed at first: a rider who collects from several restaurants, a surge counted over the whole city, and orders with an open offer counted as waiting. Each one that was not noticed led to a new test.
 
 # Results
 
-25 December 2026, with everything up to pairs of orders and the position of the restaurant:
+25 December 2026, with everything up to the end of unpaid orders:
 
 | Part | Scenarios | Failed |
 |---|---|---|
 | Whole application, shared code | 26 | 0 |
 | Login and users | 39 | 0 |
-| Orders | 115 | 0 |
-| Payments | 71 | 0 |
+| Orders | 129 | 0 |
+| Payments | 73 | 0 |
 | Rider locations | 48 | 0 |
 | Dispatch, with pairs and surge | 71 | 0 |
 | Live tracking | 67 | 0 |
-| AI support | 279 | 0 |
+| AI support | 286 | 0 |
 | Rate limits | 18 | 0 |
 | Evaluation hook | 15 | 0 |
-| **All** | **749** | **0** |
+| **All** | **772** | **0** |
 
 [Every scenario with its result](results/automatic-tests.md) stands in a table of its own, failed ones first.
 
@@ -159,3 +161,4 @@ Runs everything, also formatting and warnings, in two processes with one Postgre
 - 2026-12-25: rate limits added. The first full run failed: the tests of AI support ask more than 30 questions in a few seconds as one customer. The burst was raised to 60, and the limit for questions is off in the test profile.
 - 2026-12-25: pairs and surge added. Older tests of tracking and support failed, because the rider that all tests share carried up to 11 old orders, and the arrival time now counts all of them. The tests take those orders away first; what they expect was not changed. One test of the streams failed once by chance: it did not wait until an event was really sent. It waits now.
 - 2026-12-25: approved by the owner.
+- 2026-12-25: the end of unpaid orders added (ADR-0016). A new test of support failed first, because the customer that all tests share still had unfinished orders of other tests. It ends them before it starts.
