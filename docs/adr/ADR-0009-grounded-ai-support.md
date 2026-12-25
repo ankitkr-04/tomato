@@ -7,7 +7,7 @@ visibility: public
 summary: Support answers are built from tool output for the authenticated caller, checked against it, and replaced by a template if the check or provider fails.
 code: []
 tests: []
-related: [SPEC-0007, DOM-0003]
+related: [ADR-0011, SPEC-0007, DOM-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -43,9 +43,10 @@ We propose that code runs read-only tools, bound to the authenticated caller, an
 
 # Open questions
 
-- Model provider.
+None. The provider is a setting: Gemini, OpenAI or none (SPEC-0007).
 
 # History
 
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: the owner agreed that code runs the tools first and the model may ask for one more. Not approved yet.
+- 2026-12-25: the owner chose Gemini first and OpenAI as the second, switched by a setting. Not approved yet.
