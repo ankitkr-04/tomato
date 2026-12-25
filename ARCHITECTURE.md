@@ -6,6 +6,7 @@ The answer in one sentence: **one application and one database, and every rule t
 
 - Every decision with the options that were rejected: [decision records](docs/README.md#decisions)
 - Every endpoint, and one order from start to end with commands to copy: [Using the API](docs/API.md)
+- What we read before deciding, and where our own tests disagreed: [Research](docs/RESEARCH.md)
 - The hardest part as one story: [How dispatch works](docs/DISPATCH.md). Also [Security](docs/SECURITY_DESIGN.md) and [How we test](docs/TESTING.md)
 - What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
 - How to run it: [README](README.md). Running: <https://tomato.ankitkr.dev/docs>
@@ -168,13 +169,13 @@ If the application stops in the middle of a step, the transaction has either hap
 
 | Choice | Instead of | Why | Price |
 |---|---|---|---|
-| PostgreSQL as the only store ([ADR-0002](docs/adr/ADR-0002-postgresql-single-source-of-truth.md)) | Redis beside it | An order and its job are saved together or not at all. With two stores one of them can be missing after a crash | Positions cost writes on a disk database. Measured: 500 pings a second, 95 of 100 under 6 ms |
+| PostgreSQL as the only store ([ADR-0002](docs/adr/ADR-0002-postgresql-single-source-of-truth.md)) | Redis beside it | An order and its job are saved together or not at all. With two stores one of them can be missing after a crash. A store for positions beside it, Redis or the memory of the application, would not know who has a free place | Positions cost writes on a disk database. Measured: 500 pings a second, 95 of 100 under 6 ms |
 | A table as queue ([ADR-0004](docs/adr/ADR-0004-dispatch-queue-in-postgresql.md)) | RabbitMQ, Kafka, Redis queue | The same reason: one transaction. 300 orders in 2 minutes are 2.5 a second | Two workers look 5 times a second each, also when there is nothing to do. Thousands of jobs a second would need a broker |
 | Square, then exact distance ([ADR-0014](docs/adr/ADR-0014-nearest-rider-square-then-distance.md)) | PostGIS, Redis GEO, hexagons | One query finds the nearest **free** rider and locks them. A geo index beside it would know the distance, but not who is free. Counting hexagon steps picked the wrong rider in 83.5 % of searches | PostGIS searches 4 to 10 times faster. At this size speed does not decide ([BENCH-0001](docs/benchmarks/BENCH-0001-nearest-rider-search.md)) |
 | Positions in an unlogged table ([ADR-0006](docs/adr/ADR-0006-rider-locations-unlogged-table.md)) | A normal table | A position is worthless after a minute, so it does not have to survive a crash. PostgreSQL then skips its log for every ping | Gone after a crash of the database. Riders send a new one after 5 seconds |
 | Server-sent events ([ADR-0007](docs/adr/ADR-0007-sse-live-tracking.md)) | WebSocket | Only the server has something to say. It is plain HTTP, and browsers reconnect by themselves | One direction only |
 | One reader for all streams, once a second | Push after each change | Nothing can be forgotten or arrive in the wrong order, and 2,000 streams need no more queries than one | An event is half a second late on average |
-| Code finds the facts, AI only words them ([ADR-0009](docs/adr/ADR-0009-grounded-ai-support.md)) | Let the model answer | The text is checked against the facts. A false status is thrown away, and a fixed sentence takes over | Less free answers |
+| Code finds the facts, AI only words them ([ADR-0009](docs/adr/ADR-0009-grounded-ai-support.md)) | Let the model answer | The text is checked against the facts. If a false status, number or cause is recognised, a fixed sentence takes over | Less free answers. The check knows patterns, so a false sentence in unusual words can pass |
 | Ask one rider at a time | Ask several, the first one wins | The brief wants it, and no rider accepts in vain | A rider who does not answer costs 30 seconds |
 | Take the place when the offer is made ([ADR-0005](docs/adr/ADR-0005-reserve-capacity-at-offer-time.md)) | Take it when the rider accepts | A rider is never offered more than they can carry | An unanswered offer blocks one place for 30 seconds |
 | Plain SQL ([ADR-0003](docs/adr/ADR-0003-plain-sql-explicit-transactions.md)) | JPA and Hibernate | Locks and conditions decide here, and they can be read line by line | More SQL by hand |
@@ -220,7 +221,7 @@ The whole strategy, with commands to try the attacks: [Security](docs/SECURITY_D
 | Stolen passwords | Only an Argon2id hash is stored. Unknown name and wrong password look the same | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
 | Harmful input | Every value has a type and a limit, bodies have a size limit, and all SQL uses parameters | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
 | Too many requests | A limit for each user, for questions and for open live views | [SPEC-0009](docs/specs/SPEC-0009-rate-limits.md) |
-| Orders to the AI hidden in a question | The model decides nothing and sees only facts of the caller. Its text is checked before it is sent | [SPEC-0007](docs/specs/SPEC-0007-ai-support.md) |
+| Orders to the AI hidden in a question | The model decides nothing and sees only facts of the caller. Its text is checked before it is sent, which stops the false sentences the check knows | [SPEC-0007](docs/specs/SPEC-0007-ai-support.md) |
 | Errors that tell too much | One format with a code. The cause is only in the log | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
 
 The test hook that creates users is open to everybody on the demo server, because the organisers need it. It is off unless switched on, and never creates an admin.
@@ -257,6 +258,7 @@ In this order, each with the sign that it is time. Steps 1 to 4 are plans and we
 - **A second instance** of the application would work for orders and dispatch without a change, because all locks are in the database. The rate limits and the number of open streams would then count for each instance.
 - **A rider who disappears after accepting** keeps the order. An admin can only cancel it.
 - **The arrival time** is a straight line times 1.4 at 20 km/h, not a route on real streets.
+- **The AI can still word something wrongly.** The check of its text knows patterns, not meaning. The status and the facts beside the text come from the database.
 - **Login attempts are not limited.** The names and passwords are made by an admin, and the hash is slow on purpose.
 
 What we would do next: replace a rider who has disappeared, and measure the arrival time against real rides.

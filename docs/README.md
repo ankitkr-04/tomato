@@ -12,6 +12,7 @@ Tomato Live is an order dispatch and live tracking backend. The guides below exp
 | [Using the API](API.md) | Every endpoint, one order from start to end, all error codes |
 | [How dispatch works](DISPATCH.md) | How an order gets its rider, and why never two, with the worst moments and their tests |
 | [Security](SECURITY_DESIGN.md) | Login, roles, whose data is whose, signed payments, secrets, attacks to try, what is missing |
+| [Research](RESEARCH.md) | What we read before deciding, what we took from it, and where we decided otherwise |
 | [How we test](TESTING.md) | The kinds of tests, how to run them, how a race is forced, how to add one, results |
 | [Working on the code](DEVELOPMENT.md) | Set up, daily commands, folders, how we write code, adding an endpoint or a migration |
 | [How we deploy](DEPLOYMENT.md) | The server, what happens at a deployment and why, backup, what happens when something breaks |

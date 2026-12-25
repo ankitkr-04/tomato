@@ -67,6 +67,8 @@ In this order. Nothing in the body is read before the signature is right.
 
 A provider that got no answer sends the event again with the current time, so with a new signature. It must hear 200, or it repeats for days. Someone who recorded a request can only send the old signature again. The signature therefore tells the two apart, and the application stores the one of each event.
 
+That a provider signs each attempt anew is not our invention: Stripe, whose header looks the same, [writes that a retry gets a new signature and a new time](https://docs.stripe.com/webhooks#replay-attacks). The brief does not say how its provider behaves.
+
 **Price:** a provider that repeats the very same bytes and signature, or signs twice within one second, gets 409 although it is honest. Nothing is lost, because the event was applied. The stored signature is the one of the first request; a copy of a later repeat is answered as `DUPLICATE`, also without effect.
 
 The secret comes from `TOMATO_PAYMENT_WEBHOOK_SECRET`. The application does not start without it, because an empty secret would let everyone sign.
@@ -173,3 +175,4 @@ None.
 - 2026-12-24: a first implementation exists for review. Test 17 added.
 - 2026-12-24: approved by the owner with the implementation.
 - 2026-12-25: orders that are not paid within an hour are cancelled now (ADR-0016), so a payment that comes later gets `REFUND_DUE`. The contract is unchanged.
+- 2026-12-25: source added for providers that sign each attempt anew. The contract is unchanged.

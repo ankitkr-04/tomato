@@ -135,14 +135,14 @@ Three containers on one small server, HTTPS included. [How we deploy, and why li
 |---|---|
 | An order that nobody pays stayed open for ever, and a payment days later would still have started the kitchen | My question what happens to such an order ([ADR-0016](docs/adr/ADR-0016-unpaid-orders-end.md)) |
 | When many requests waited for one locked order, all others hung for 30 seconds and got an error 500 | I doubted the agent's claim that this could happen and asked to force it. It did. Now the answer is 503 after 3 seconds ([BENCH-0005](docs/benchmarks/BENCH-0005-no-free-connection.md)) |
-| Behind the proxy, the server stopped answering, without any error | The memory test with twice the load, which I had asked for ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)) |
+| Behind the proxy, the server stopped answering, without any error | The memory test, when the proxy got only 64 MB. With twice the load, which I had asked for, the planned 128 MB had hardly any room either, so it got 320 ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)) |
 | Tests that passed in the build failed in the editor | I ran them there |
 | An accept that came too late could still win | A test that forces this moment ([the trap](docs/DISPATCH.md#the-worst-moments)) |
 | A thousand orders without a rider delayed all others by more than 4 seconds | The load test ([BENCH-0004](docs/benchmarks/BENCH-0004-dispatch-under-load.md)) |
 
-**How the agent's work was checked:** against a real PostgreSQL, with forced races, with mistakes planted on purpose to see whether a test notices ([TEST-0001](docs/testing/TEST-0001-test-overview.md)), and with an expected result written down before each [benchmark](docs/README.md#benchmarks). Wrong expectations stay in the documents.
+**How the agent's work was checked:** against a real PostgreSQL, with forced races, with mistakes planted on purpose to see whether a test notices ([TEST-0001](docs/testing/TEST-0001-test-overview.md)), and with an expected result written down before each [benchmark](docs/README.md#benchmarks). Wrong expectations stay in the documents. AI tools also wrote the research reports, and one of our tests proved a common piece of their advice wrong ([Research](docs/RESEARCH.md)).
 
-**AI in the product:** a model only words the support answers. Code compares every status, number and cause with the facts and otherwise sends the fixed text. Choosing the rider, the arrival time, the reasons for delays and everything about money are plain rules in code, because each must be exact and explainable.
+**AI in the product:** a model only words the support answers. Code compares the statuses, numbers and causes it recognises with the facts, and sends a fixed text when one is wrong. It knows patterns, not meaning, so a false sentence in unusual words can pass ([SPEC-0007](docs/specs/SPEC-0007-ai-support.md)). Choosing the rider, the arrival time, the reasons for delays and everything about money are plain rules in code, because each must be exact and explainable.
 
 ## Security
 
