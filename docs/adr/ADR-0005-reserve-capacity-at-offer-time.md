@@ -26,7 +26,7 @@ We keep a `load` counter on the rider row, with `CHECK (load <= capacity)`. Crea
 |---|---|---|
 | Reserve on accept | Riders can see more offers than they have slots | An accept can fail for a rider who did everything right |
 | Count rows on each dispatch | No counter to maintain | Write skew under READ COMMITTED and REPEATABLE READ |
-| SERIALIZABLE isolation | No counter needed | Retries under contention, and harder to explain |
+| SERIALIZABLE isolation | No counter needed | PostgreSQL then watches what each transaction has read, and [reading a whole table always counts as the whole table](https://www.postgresql.org/docs/19/transaction-iso.html). Our search reads all positions, so two dispatches for different riders could abort each other and would have to be repeated. Not measured |
 
 # Consequences
 
@@ -51,3 +51,4 @@ None.
 - 2026-12-22: approved by the owner for the first version: the slot is reserved at offer time. The dispatch implementation still needs its own approved contract and test plan.
 - 2026-12-23: a failed delivery added to the endings that release the slot (ADR-0013). The decision is unchanged.
 - 2026-12-24: implemented. The row is locked first and checked for a free slot in the same query, so the update itself needs no condition; the decision is unchanged.
+- 2026-12-25: the reason against SERIALIZABLE written out. The decision is unchanged.

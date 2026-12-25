@@ -24,7 +24,8 @@ We propose an `UNLOGGED` table with one row per rider, updated in place, separat
 
 | Option | Benefits | Why not chosen |
 |---|---|---|
-| Redis GEO | Fast writes | A second store (ADR-0002), and it has no expiry for a single rider |
+| Redis GEO | Fast writes | A second store that does not know the free places, and it has no expiry for a single rider (ADR-0002) |
+| Memory of the application | No write to a database at all | Empty after every new version, and it does not know the free places either (ADR-0002) |
 | PostGIS | Real spatial index, faster search | Every ping would also change that index. ADR-0014 has the comparison, also with hexagons |
 | Position columns on the rider row | One table | Pings would contend with capacity updates |
 | Scheduled job that marks riders offline | Explicit status | Always slightly wrong between runs |
@@ -51,3 +52,4 @@ None.
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: question of the clock answered by the owner. Reasons against PostGIS corrected after measuring it. Not approved yet.
 - 2026-12-24: approved by the owner.
+- 2026-12-25: the memory of the application added to the alternatives. The decision is unchanged.

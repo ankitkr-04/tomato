@@ -38,7 +38,7 @@ The search area is therefore a circle. The square only saves work: its corners l
 | **Redis GEO** | Fast writes, search built in | A second system. Free places are in PostgreSQL, so one query becomes two steps on data that can disagree. ADR-0002 rules it out for one server | See ADR-0002 |
 | **Google S2 cells, geohash** | Like H3 with four-sided cells; one ordinary index finds them | The same reasons as H3 | The same |
 | **Index on latitude and longitude** | No extension | The same price as PostGIS for every ping, for less gain | Searches outnumber pings |
-| **Positions in the memory of the application** | Fastest of all | Empty after every restart, and a second application would not see them | Never for v1 |
+| **Positions in the memory of the application** | Probably the fastest of all, not measured | Free places are in PostgreSQL, so choosing and locking a rider would be two steps. Empty after every restart. The whole comparison: ADR-0002 | See ADR-0002 |
 | **Only the distance, no square** | One step less | The formula is calculated for every rider | No reason expected |
 
 ## "Are hexagons not exact?"
@@ -72,3 +72,4 @@ None.
 - 2026-12-24: proposed, after both benchmarks. An earlier reason against PostGIS, no image for PostgreSQL 19, no longer holds: one exists.
 - 2026-12-24: approved by the owner.
 - 2026-12-24: the search now also checks for a free place, leaves riders out and locks the one it returns (SPEC-0004). The method is unchanged.
+- 2026-12-25: the reason against the memory of the application corrected: the free places are the main point, not the restart. The decision is unchanged.

@@ -28,9 +28,9 @@ An order has one job, which lives until a rider has accepted or the order has en
 |---|---|---|
 | In-memory queue | Simple and fast | Jobs vanish on restart |
 | Lease column plus a reaper | Allows long-running jobs | Unneeded: the work is a few statements, and a crash rolls the claim back |
-| External broker | Scales further | See ADR-0002 |
+| External broker (RabbitMQ, Kafka) | Many consumers, thousands of jobs a second | The job could not be saved in the transaction of the order without an outbox, which is a table again (ADR-0002). An offer also needs a timer of 30 seconds and orders without a rider a growing wait. Here both are one column, `due_at` |
 | A separate job for each expiry | Each job does one thing | Two workers would compete for one offer |
-| `LISTEN/NOTIFY` to wake the workers | Starts milliseconds after READY | Signals are lost on a reconnect, so regular polling is needed anyway |
+| `LISTEN/NOTIFY` to wake the workers | Starts milliseconds after READY | [A signal reaches only sessions that listen at that moment](https://www.postgresql.org/docs/19/libpq-notify.html), so it is lost on a reconnect and regular polling is needed anyway |
 
 # Consequences
 
@@ -54,3 +54,4 @@ None. Poll interval, retry delay and number of workers are settings (SPEC-0004).
 - 2026-12-22: proposed. Not approved.
 - 2026-12-24: one job per order for offers and expiry, and configurable delays, with SPEC-0004. Approved by the owner on 2026-12-24.
 - 2026-12-24: implemented. The decision is unchanged.
+- 2026-12-25: reasons against a broker and `LISTEN/NOTIFY` written out. The decision is unchanged.
