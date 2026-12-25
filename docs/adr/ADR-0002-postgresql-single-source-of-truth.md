@@ -1,6 +1,6 @@
 ---
 id: ADR-0002
-title: PostgreSQL 19 as single source of truth, no Redis in v1
+title: PostgreSQL 19 as single source of truth, no Redis
 type: adr
 status: approved
 visibility: public
@@ -20,7 +20,7 @@ The hardest requirement is correctness under parallel dispatch: one rider per or
 
 We propose PostgreSQL 19 as the only stateful component. It holds business state, an append-only event log, the job queue (ADR-0004) and the latest rider locations (ADR-0006).
 
-**Redis as an option for comparison.** After the mandatory features work, rider positions, and nothing else, may be kept in Redis by a setting. It is off by default. Both variants then run the same load, and the result is published: what got better, what got worse and what Redis costs. Orders, offers, rider load, payments and the queue never move there.
+**No Redis, also not as an option.** An earlier version of this decision allowed Redis for rider positions, to publish a comparison. That is dropped: PostgreSQL meets the need with room to spare (BENCH-0003: 500 pings a second, the load of a whole city, on a laptop; the test of the brief sends 20). Reconsider with a second application server, or when pings no longer meet their target.
 
 # Alternatives considered
 
@@ -32,17 +32,17 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 # Consequences
 
 - Invariants can be database constraints and transactions rather than application discipline.
-- PostgreSQL is a single point of failure and the first bottleneck. The Redis option costs a second version of the location store, and its tests run against both. If location writes outgrow PostgreSQL, the location store moves out first, because it is advisory (DOM-0003, rule 8).
+- PostgreSQL is a single point of failure and the first bottleneck. If location writes outgrow PostgreSQL, the location store moves out first, because it is advisory (DOM-0003, rule 8).
 
 # Enforcement and verification
 
 - Integration tests run on real PostgreSQL 19, never an in-memory substitute.
 - Measured without dispatch: 500 pings a second on a laptop, 99 of 100 under 15 ms (BENCH-0003).
-- Planned: a benchmark of location writes while dispatch runs, at the expected 20 pings per second and at ten times that. Redis becomes the default only if PostgreSQL misses its targets. Proposed targets at the higher rate: 99% of pings under 50 ms, and 95% of READY orders offered within 1 second when a rider is free.
+- Pings while dispatch runs, at the 20 a second of the test: BENCH-0004.
 
 # Open questions
 
-- The benchmark targets.
+None.
 
 # History
 
@@ -51,3 +51,4 @@ We propose PostgreSQL 19 as the only stateful component. It holds business state
 - 2026-12-23: approved by the owner, with the benchmark as the condition for ever adding Redis.
 - 2026-12-24: the owner asked for Redis as an option that can be switched on, to measure the difference. Default and source of truth stay PostgreSQL.
 - 2026-12-24: "2 GB host" became "small host" with the approval of the owner, because the server is not chosen yet. The reason is unchanged.
+- 2026-12-25: the owner dropped the optional Redis variant for good: the load does not need it, and it would be a second system to run and explain.

@@ -28,7 +28,7 @@ We propose that each uncertain rule has exactly one home. Callers ask it a quest
 | Who may cancel, and who gets money back | `CancellationRules` in the orders module | ADR-0013 |
 | Which riders may be offered an order | The rider query in the riders module | SPEC-0004, DOM-0002 rule 6 |
 | Radius, offer time, wait before asking a rider again, retry delay and its growth | Settings under `tomato.dispatch` | SPEC-0004 |
-| How the nearest rider is found and positions are stored | `LocationStore` in the riders module | PostgreSQL (ADR-0006, ADR-0014); Redis later as an option that is off by default (ADR-0002) |
+| How the nearest rider is found and positions are stored | `LocationStore` in the riders module | PostgreSQL (ADR-0006, ADR-0014) |
 | ETA formula | ETA calculator | Straight line and speed (SPEC-0005) |
 | Model provider | Support wording interface | Template fallback (ADR-0009) |
 

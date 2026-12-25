@@ -181,7 +181,7 @@ Each step is one short transaction without any call to another system. Locks are
 | Two workers | One worker | No competition for riders | The brief asks for safe parallel dispatch, and one stuck step would stop everything | No reason expected |
 | Workers look every 200 ms | `LISTEN/NOTIFY` | Starts a few milliseconds after READY | One connection for it alone, signals are lost on a reconnect, so looking regularly is needed anyway | 200 ms are too slow |
 | One job per order, also for the expiry | A separate job that ends offers | Each does one thing | Two processes would compete for the same offer | No reason expected |
-| Pick and lock in one query | Read candidates first, then lock one of them | Works with positions stored outside PostgreSQL | Candidates are out of date when they are locked, and near riders are often full in a burst | Redis positions are added as an option (ADR-0002) |
+| Pick and lock in one query | Read candidates first, then lock one of them | Works with positions stored outside PostgreSQL | Candidates are out of date when they are locked, and near riders are often full in a burst | Positions leave PostgreSQL |
 | An interface that `orders` calls | Spring application events | No interface | Who reacts, and in which transaction, cannot be seen in the calling code | Many modules need to react |
 | One call for every status change | Two calls, "ready" and "ended" | Names exactly what dispatch needs | `orders` would have to know which statuses matter to dispatch | No reason expected |
 | 409 for a pickup before accepting | 403 | The rider is not assigned yet | The right rider asks too early. 403 means that repeating never helps, but after accepting the same request works | No reason expected |
