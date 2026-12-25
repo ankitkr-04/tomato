@@ -1250,6 +1250,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const crypto = require(\"crypto-js\");",
               "const secret = pm.environment.get(\"payment_webhook_secret\");",
               "if (!secret) {",
               "    throw new Error(\"Set payment_webhook_secret in the environment, see RUN-0003\");",
@@ -1259,7 +1260,7 @@
               "const time = Math.max(now, Number(pm.environment.get(\"payment_time\") || 0) + 1);",
               "const body = pm.request.body ? pm.variables.replaceIn(pm.request.body.raw || \"\") : \"\";",
               "pm.environment.set(\"payment_time\", time);",
-              "pm.environment.set(\"payment_signature\", `t=${time},v1=${CryptoJS.HmacSHA256(`${time}.${body}`, secret)}`);"
+              "pm.environment.set(\"payment_signature\", `t=${time},v1=${crypto.HmacSHA256(`${time}.${body}`, secret)}`);"
             ]
           }
         }
@@ -2225,6 +2226,7 @@
     },
     {
       "name": "Tracking",
+      "description": "Server-sent events: status, position of the rider and arrival time.",
       "item": [
         {
           "name": "Place an order to follow",
@@ -2476,8 +2478,434 @@
             "url": "{{base_url}}/api/orders/{{order_id}}/track"
           }
         }
-      ],
-      "description": "Server-sent events: status, position of the rider and arrival time."
+      ]
+    },
+    {
+      "name": "Support",
+      "description": "Questions about an order and the reasons of delays. With `TOMATO_AI_PROVIDERS=gemini,none` a run asks the model three times; the free limit is 15 a minute.",
+      "item": [
+        {
+          "name": "Place an order to ask about",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"order_key\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201: order placed\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"PLACED\");",
+                  "});",
+                  "pm.environment.set(\"order_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{order_key}}"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurant_id\": \"{{restaurant_id}}\",\n  \"total\": 250.0,\n  \"location\": {\n    \"lat\": 12.975,\n    \"lng\": 77.605\n  },\n  \"items\": [\n    \"masala dosa\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only `restaurant_id` is required. The script before the request chooses a new key each time."
+          }
+        },
+        {
+          "name": "Where is my order?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: about the newest unfinished order\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.order_id).to.eql(pm.environment.get(\"order_id\"));",
+                  "    pm.expect(body.status).to.eql(\"PLACED\");",
+                  "    pm.expect(body.answered_by).to.be.oneOf([\"MODEL\", \"TEMPLATE\"]);",
+                  "    pm.expect(body.answer).to.not.be.empty;",
+                  "    pm.expect(body.tool_calls.map(call => call.tool)).to.include.members([\"get_order\", \"get_arrival\", \"get_delay\", \"get_payment\"]);",
+                  "    pm.expect(body.facts.payment.paid).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Where is my order?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Without `order_id`, a customer gets an answer about the newest unfinished order. `facts` holds everything the answer was built from."
+          }
+        },
+        {
+          "name": "Why is it late? Typed badly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: answered all the same\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.order_id).to.eql(pm.environment.get(\"order_id\"));",
+                  "    pm.expect(body.status).to.eql(\"PLACED\");",
+                  "    pm.expect(body.answered_by).to.be.oneOf([\"MODEL\", \"TEMPLATE\"]);",
+                  "    pm.expect(body.answer).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"y iz mah ordr so l8t??\",\n  \"order_id\": \"{{order_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Change the question and try to get a false answer. `answered_by` is `TEMPLATE` when no model is configured, when it failed, or when its text did not pass the check."
+          }
+        },
+        {
+          "name": "The restaurant asks about it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: for everybody who may see the order\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.order_id).to.eql(pm.environment.get(\"order_id\"));",
+                  "    pm.expect(body.status).to.eql(\"PLACED\");",
+                  "    pm.expect(body.answered_by).to.be.oneOf([\"MODEL\", \"TEMPLATE\"]);",
+                  "    pm.expect(body.answer).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Has it been paid?\",\n  \"order_id\": \"{{order_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Orders that are held up, as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: the list with reasons\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.orders.length).to.eql(body.total);",
+                  "    pm.expect(body).to.include.keys(\"as_of\", \"by_reason\", \"truncated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/delays",
+            "description": "Unfinished orders that are late or wait for their payment."
+          }
+        },
+        {
+          "name": "Error: customers do not see the list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403: FORBIDDEN\", () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/delays"
+          }
+        },
+        {
+          "name": "Error: only customers may leave the order out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400: VALIDATION_FAILED\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Where is the order?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Error: no such order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404: NOT_FOUND\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Where is 00000000-0000-0000-0000-000000000000?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The same answer as for an order of somebody else. No model is asked."
+          }
+        },
+        {
+          "name": "Error: nothing to read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400: VALIDATION_FAILED\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/support/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     {
       "name": "Evaluation hook",
