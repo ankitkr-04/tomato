@@ -1,0 +1,132 @@
+# Architecture
+
+A backend that takes food orders, finds the nearest free rider within seconds, and shows the customer where the rider is. The hard part is what must never happen, however many things happen at once: an order with two riders, or a rider with more orders than they can carry.
+
+The answer in one sentence: **one application and one database, and every rule that matters is decided inside a short database transaction.**
+
+- Every decision with the options that were rejected: [decision records](docs/README.md#decisions)
+- What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
+- How to run it: [README](README.md)
+
+## The parts
+
+```mermaid
+flowchart LR
+    customer[Customer] & restaurant[Restaurant] & rider[Rider] & provider[Payment provider]
+    subgraph app [One Spring Boot application]
+        orders[orders]
+        payments[payments]
+        riders[riders]
+        dispatch[dispatch<br/>2 background workers]
+        tracking[tracking<br/>1 reader each second]
+        support[support]
+    end
+    db[(PostgreSQL 19)]
+    ai[AI provider]
+    customer -- order, question --> orders & support
+    provider -- signed webhook --> payments
+    restaurant -- READY --> orders
+    rider -- position every 5 s --> riders
+    rider -- accept --> dispatch
+    tracking -- server-sent events --> customer
+    orders & payments & riders & dispatch & tracking & support --> db
+    support -- facts to word --> ai
+```
+
+| Package | Task | Rules |
+|---|---|---|
+| `auth` | Login, signed tokens, four roles. One list says who may call what | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
+| `orders` | Create an order once, move it only along legal statuses | [SPEC-0002](docs/specs/SPEC-0002-orders.md), [DOM-0001](docs/domain/DOM-0001-order-state-machine.md) |
+| `payments` | Check the signed webhook, apply each payment once | [SPEC-0006](docs/specs/SPEC-0006-payment-webhook.md) |
+| `riders` | Latest position of each rider, who is online, who is nearest | [SPEC-0003](docs/specs/SPEC-0003-rider-locations.md) |
+| `dispatch` | Offer READY orders to riders, one rider at a time, 30 seconds each | [SPEC-0004](docs/specs/SPEC-0004-dispatch.md), [SPEC-0010](docs/specs/SPEC-0010-pairs-and-surge.md) |
+| `tracking` | Live status, position and arrival time | [SPEC-0005](docs/specs/SPEC-0005-live-tracking.md) |
+| `support` | "Where is my order?" and "why is it late?" from real data | [SPEC-0007](docs/specs/SPEC-0007-ai-support.md) |
+| `limits` | Requests for each user | [SPEC-0009](docs/specs/SPEC-0009-rate-limits.md) |
+| `evaluation` | The test hook that creates users, off unless switched on | [SPEC-0008](docs/specs/SPEC-0008-evaluation-hooks.md) |
+
+Java 27, Spring Boot 4.2, plain SQL through `JdbcClient`. No ORM, so every lock and every transaction can be seen in the code ([ADR-0003](docs/adr/ADR-0003-plain-sql-explicit-transactions.md)).
+
+## The life of an order
+
+```mermaid
+stateDiagram-v2
+    [*] --> PLACED: customer orders
+    PLACED --> ACCEPTED: payment succeeded
+    ACCEPTED --> READY: restaurant
+    READY --> PICKED_UP: rider who accepted
+    PICKED_UP --> DELIVERED: rider
+    PICKED_UP --> DELIVERY_FAILED: rider
+    PLACED --> CANCELLED: customer, restaurant
+    ACCEPTED --> CANCELLED: customer, restaurant
+    READY --> CANCELLED: admin
+```
+
+1. **Order.** The `Idempotency-Key` is a unique column of the order itself. Two equal requests at the same moment make one order.
+2. **Payment.** The signature is checked over the raw body. Event, payment and new status are saved in one transaction, and a unique event ID makes a repeat harmless.
+3. **READY** saves the status and a job for dispatch in one transaction. The request ends here: no rider is searched inside it.
+4. **Dispatch.** A worker takes the job, locks the nearest free rider, takes a place of that rider and saves the offer, all in one transaction.
+5. **Accept** within 30 seconds, or the place is given back and the next rider is asked.
+6. **Live view.** The customer sees each status, the position and a new arrival time until the delivery.
+
+The legal steps stand in Java **and** in the database, where a trigger refuses all others. A test compares the two.
+
+## Why no order gets two riders
+
+Three layers, each enough for its case, and tests that force the worst moment for each:
+
+1. **Workers never take the same order.** The queue is a table. `FOR UPDATE SKIP LOCKED` gives each worker another row and lets nobody wait.
+2. **Choosing and locking a rider is one statement.** Nobody can take the last place in between. The place is taken when the offer is made, not when it is accepted, so two open offers never compete for one place.
+3. **The database refuses what must not be.** A unique index allows one live offer for each order, and a check keeps the load of a rider between 0 and the capacity. Wrong Java code could not break these two rules.
+
+Locks are always taken in the same order: job, order, offer, rider. So two transactions never wait for each other in a circle. The ten rules with the place that enforces each: [DOM-0003](docs/domain/DOM-0003-core-invariants.md).
+
+If the application stops in the middle of a step, the transaction has either happened or not. The job is still in the table and the next worker takes it. No timer in memory can be lost.
+
+## Decisions that a reader will ask about
+
+| Choice | Instead of | Why | Price |
+|---|---|---|---|
+| PostgreSQL as the only store ([ADR-0002](docs/adr/ADR-0002-postgresql-single-source-of-truth.md)) | Redis beside it | An order and its job are saved together or not at all. With two stores one of them can be missing after a crash | Positions cost writes on a disk database. Measured: 500 pings a second, 95 of 100 under 6 ms |
+| A table as queue ([ADR-0004](docs/adr/ADR-0004-dispatch-queue-in-postgresql.md)) | RabbitMQ, Kafka, Redis queue | The same reason: one transaction. 300 orders in 2 minutes are 2.5 a second | Two workers look 5 times a second each, also when there is nothing to do. Thousands of jobs a second would need a broker |
+| Square, then exact distance ([ADR-0014](docs/adr/ADR-0014-nearest-rider-square-then-distance.md)) | PostGIS, Redis GEO, hexagons | One query finds the nearest **free** rider and locks them. A geo index beside it would know the distance, but not who is free. Counting hexagon steps picked the wrong rider in 83.5 % of searches | PostGIS searches 4 to 10 times faster. At this size speed does not decide ([BENCH-0001](docs/benchmarks/BENCH-0001-nearest-rider-search.md)) |
+| Positions in an unlogged table ([ADR-0006](docs/adr/ADR-0006-rider-locations-unlogged-table.md)) | A normal table | A position is worthless after a minute, so it does not have to survive a crash. PostgreSQL then skips its log for every ping | Gone after a crash of the database. Riders send a new one after 5 seconds |
+| Server-sent events ([ADR-0007](docs/adr/ADR-0007-sse-live-tracking.md)) | WebSocket | Only the server has something to say. It is plain HTTP, and browsers reconnect by themselves | One direction only |
+| One reader for all streams, once a second | Push after each change | Nothing can be forgotten or arrive in the wrong order, and 2,000 streams need no more queries than one | An event is half a second late on average |
+| Code finds the facts, AI only words them ([ADR-0009](docs/adr/ADR-0009-grounded-ai-support.md)) | Let the model answer | The text is checked against the facts. A false status is thrown away, and a fixed sentence takes over | Less free answers |
+| One application ([ADR-0001](docs/adr/ADR-0001-modular-monolith.md)) | Services | One transaction instead of messages between services. Packages keep the parts apart | Parts cannot be scaled one by one |
+
+## What was measured
+
+On a laptop with two cores that ran the application, the database and the load at the same time:
+
+| Question | Result |
+|---|---|
+| 300 orders in 2 minutes, 100 riders | No rule broken in any run. First offer after 0.11 s, 95 of 100 within 0.20 s ([BENCH-0004](docs/benchmarks/BENCH-0004-dispatch-under-load.md)) |
+| Positions | 500 a second, 95 of 100 under 6 ms ([BENCH-0003](docs/benchmarks/BENCH-0003-rider-pings-over-http.md)) |
+| Live views | With 2,000 open, an event arrives at most 1.0 s after the ping in 95 of 100 cases ([BENCH-0006](docs/benchmarks/BENCH-0006-live-tracking.md)) |
+| Memory of the whole server | 670 MB with 600 orders in 2 minutes and 200 riders, twice the expected load ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)) |
+| A whole evening from outside | 200 orders and 100 riders, with orders, payments and accepts sent twice at the same moment: all delivered once ([TEST-0003](docs/testing/TEST-0003-simulator.md)) |
+| Automatic tests | 749 scenarios against a real PostgreSQL 19 ([TEST-0001](docs/testing/TEST-0001-test-overview.md)) |
+
+What did not work, or less than expected, stands in the same documents. Two orders on one ride, for example, save 4 of 100 kilometres and no noticeable time ([BENCH-0008](docs/benchmarks/BENCH-0008-pairs-in-a-surge.md)).
+
+## On the server
+
+```mermaid
+flowchart LR
+    internet((Internet)) -- "443" --> caddy[Caddy<br/>HTTPS] --> app[Application] --> db[(PostgreSQL)]
+```
+
+Three containers on one small machine ([deploy/compose.yaml](deploy/compose.yaml)). Only Caddy can be reached from outside. Each container has a memory limit, starts again by itself, and keeps a limited log. The database is saved every night. Measured with these limits: 670 MB for all three with twice the expected load, and about 20 MB more for each 100 live views, so a server with 2 GB is enough ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)). Steps: [RUN-0004](docs/runbooks/RUN-0004-deployment.md).
+
+## Known limits
+
+- **One machine.** If it fails, everything stops until it is back. Orders are safe on its disk, positions come back after 5 seconds.
+- **A second instance** of the application would work for orders and dispatch without a change, because all locks are in the database. The rate limits and the number of open streams would then count for each instance.
+- **A rider who disappears after accepting** keeps the order. An admin can only cancel it.
+- **Orders that are never paid** stay open.
+- **The arrival time** is a straight line times 1.4 at 20 km/h, not a route on real streets.
+- **Login attempts are not limited.** The names and passwords are made by an admin, and the hash is slow on purpose.
+
+What we would do next: replace a rider who has disappeared, and measure the arrival time against real rides.

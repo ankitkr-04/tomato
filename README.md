@@ -4,7 +4,7 @@ Backend for order dispatch and live tracking: customers order, restaurants prepa
 
 ## Status
 
-In development. Nothing is deployed yet.
+Everything runs locally and is tested. The public server is being set up.
 
 | Part | State |
 |---|---|
@@ -16,13 +16,13 @@ In development. Nothing is deployed yet.
 | Rider locations: pings, offline after 60 seconds, search for the nearest rider | Done |
 | Dispatch: offers to the nearest free rider, 30 seconds each | Done |
 | Live tracking: status, rider and arrival time as server-sent events | Done |
-| AI support | Done |
+| AI support from real order data, delay reasons for operations | Done |
 | Simulator: 200 orders, 100 moving riders | Done |
 | Rate limits for each user | Done |
 | Surge: when riders are scarce, two orders of one restaurant on one route go to one rider | Done |
-| Public deployment | Pending |
+| Server: containers, HTTPS, backup | Ready, deployment pending |
 
-The plan for each part is in the [specifications](docs/README.md#specifications).
+**Start with [ARCHITECTURE.md](ARCHITECTURE.md):** the parts, why no order gets two riders, the decisions with their price, and what was measured. The exact behaviour of each part is in the [specifications](docs/README.md#specifications).
 
 ## Run it
 
@@ -72,6 +72,10 @@ SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py http://localhost:8080
 
 The tests start their own PostgreSQL 19 in Docker. [What they prove and why they work the way they do](docs/testing/TEST-0001-test-overview.md). See also [formatting, linting and Git hooks](docs/runbooks/RUN-0002-development-checks.md).
 
+## Deploy it
+
+Three containers on one small server, HTTPS included: [RUN-0004](docs/runbooks/RUN-0004-deployment.md).
+
 ## How it is built
 
-One deployable application with one package per feature, and PostgreSQL as the only stateful service. The [documentation](docs/README.md) holds the decisions with their rejected alternatives, the domain rules and the specifications.
+One application with one package for each feature, and PostgreSQL as the only store: [ARCHITECTURE.md](ARCHITECTURE.md). The [documentation](docs/README.md) holds the decisions with their rejected alternatives, the domain rules and the specifications.

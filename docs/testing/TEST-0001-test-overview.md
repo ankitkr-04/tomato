@@ -115,11 +115,11 @@ See [TEST-0002](TEST-0002-ai-support.md).
 
 # Did the tests find mistakes?
 
-Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, others in tracking and support, and 9 in the rate limits (time without requests that saves up more than one burst was noticed only after a new test). Each one that was not noticed led to a new test.
+Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, others in tracking and support, 9 in the rate limits (time without requests that saves up more than one burst was noticed only after a new test), and 20 in pairs and surge. Three of those 20 were missed at first: a rider who collects from several restaurants, a surge counted over the whole city, and orders with an open offer counted as waiting. Each one that was not noticed led to a new test.
 
 # Results
 
-25 December 2026, with everything up to the rate limits:
+25 December 2026, with everything up to pairs of orders and the position of the restaurant:
 
 | Part | Scenarios | Failed |
 |---|---|---|
@@ -128,12 +128,12 @@ Mistakes were planted on purpose in a copy of the project, to see whether a test
 | Orders | 115 | 0 |
 | Payments | 71 | 0 |
 | Rider locations | 48 | 0 |
-| Dispatch | 40 | 0 |
-| Live tracking | 56 | 0 |
+| Dispatch, with pairs and surge | 71 | 0 |
+| Live tracking | 67 | 0 |
 | AI support | 279 | 0 |
 | Rate limits | 18 | 0 |
 | Evaluation hook | 15 | 0 |
-| **All** | **707** | **0** |
+| **All** | **749** | **0** |
 
 [Every scenario with its result](results/automatic-tests.md) stands in a table of its own, failed ones first.
 
@@ -142,7 +142,7 @@ A test method with a table of values counts once for each row. AI support has so
 # What is not tested
 
 - **Load** is measured, not tested: see the benchmarks. A whole evening from outside is played by the simulator ([TEST-0003](TEST-0003-simulator.md)).
-- **The deployment** does not exist yet.
+- **The deployment** is tried by hand: [RUN-0004](../runbooks/RUN-0004-deployment.md) says what was tried and what was not.
 - **Real AI models** are asked by hand (TEST-0002), because they cost the daily limit and answer differently each time.
 
 # Repeat it
@@ -157,3 +157,4 @@ Runs everything, also formatting and warnings, in two processes with one Postgre
 
 - 2026-12-25: written, with the state of all parts up to AI support.
 - 2026-12-25: rate limits added. The first full run failed: the tests of AI support ask more than 30 questions in a few seconds as one customer. The burst was raised to 60, and the limit for questions is off in the test profile.
+- 2026-12-25: pairs and surge added. Older tests of tracking and support failed, because the rider that all tests share carried up to 11 old orders, and the arrival time now counts all of them. The tests take those orders away first; what they expect was not changed. One test of the streams failed once by chance: it did not wait until an event was really sent. It waits now.

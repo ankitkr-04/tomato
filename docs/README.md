@@ -53,6 +53,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [RUN-0001: Local PostgreSQL 19 and demo users for development](runbooks/RUN-0001-local-postgresql.md) | approved |
 | [RUN-0002: Formatting, linting and Git hooks](runbooks/RUN-0002-development-checks.md) | approved |
 | [RUN-0003: Trying the API with Postman](runbooks/RUN-0003-postman.md) | approved |
+| [RUN-0004: Deploying to one small server](runbooks/RUN-0004-deployment.md) | draft |
 
 ## Testing
 
@@ -77,3 +78,4 @@ What the tests prove, why they work the way they do, and every result.
 | [BENCH-0006: Live tracking with many open streams](benchmarks/BENCH-0006-live-tracking.md) | approved |
 | [BENCH-0007: Which free models answer in time](benchmarks/BENCH-0007-free-ai-models.md) | draft |
 | [BENCH-0008: Two orders on one route in a surge](benchmarks/BENCH-0008-pairs-in-a-surge.md) | draft |
+| [BENCH-0009: How much memory the whole system needs](benchmarks/BENCH-0009-memory-of-the-whole-system.md) | draft |
