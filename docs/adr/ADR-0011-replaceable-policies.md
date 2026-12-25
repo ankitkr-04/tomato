@@ -2,7 +2,7 @@
 id: ADR-0011
 title: Keep undecided rules behind small replaceable policies
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Rules likely to change each live in one place behind a narrow interface or configuration value, while the core invariants stay fixed.
 code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/OrderTransitions.java, src/main/java/com/indiaai/tomato/riders/LocationStore.java, src/main/java/com/indiaai/tomato/dispatch/DispatchProperties.java]
@@ -18,7 +18,7 @@ Several rules are not fully defined by the brief and may change once the behavio
 
 # Decision
 
-We propose that each uncertain rule has exactly one home. Callers ask it a question and do not know the rule.
+Each uncertain rule has exactly one home. Callers ask it a question and do not know the rule.
 
 | May change | Its single home | First version |
 |---|---|---|
@@ -65,3 +65,4 @@ None.
 - 2026-12-24: the location store exists.
 - 2026-12-24: dispatch settings named, as proposed in SPEC-0004.
 - 2026-12-24: the dispatch settings exist.
+- 2026-12-25: approved by the owner.

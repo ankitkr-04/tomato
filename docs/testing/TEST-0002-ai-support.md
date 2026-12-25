@@ -2,7 +2,7 @@
 id: TEST-0002
 title: Is a support answer true, and do the models understand messy questions?
 type: test
-status: draft
+status: approved
 visibility: public
 summary: How we prove that no false fact reaches a caller, and what the real Gemini models did with 60 badly typed, mixed and hostile questions.
 code: [scripts/benchmarks/support-questions.sh, scripts/benchmarks/support-questions.py]
@@ -114,3 +114,4 @@ So six of eight have one cause: **the free Gemini models are sometimes silent fo
 # History
 
 - 2026-12-25: written with the first three runs. Later the same day the wait for a silent model was changed; a fourth run is open.
+- 2026-12-25: approved by the owner.

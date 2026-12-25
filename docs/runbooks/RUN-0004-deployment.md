@@ -2,7 +2,7 @@
 id: RUN-0004
 title: Deploying to one small server
 type: runbook
-status: draft
+status: approved
 visibility: public
 summary: From an empty AWS or Azure account to a running server with HTTPS, a nightly backup and a check from outside, and how to remove everything at the end.
 code: [Dockerfile, .dockerignore, deploy, scripts/benchmarks/memory.sh]
@@ -101,7 +101,7 @@ cd /opt/tomato && docker tag tomato:previous tomato && docker compose up --detac
 5. **The load of the organisers:** `SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py https://NAME`. On the server at the same time `vmstat 1` (`si` and `so` stay at 0) and `docker stats`. Afterwards `sudo dmesg | grep -i oom` finds nothing. If memory is short, stop the machine, choose the size with 4 GB and start it again.
 6. Restart it and do not log in: `sudo reboot`. After two minutes the first check works again.
 7. From outside, only 22, 80 and 443 are open: `nmap -Pn -p 22,80,443,5432,8080 NAME`. Without `nmap`: `timeout 5 bash -c 'exec 3<>/dev/tcp/NAME/5432'; echo $?` prints 124 for a closed port.
-8. A free service asks `https://NAME/actuator/health` every few minutes and sends a mail when it fails.
+8. A free service asks `https://NAME/actuator/health` every few minutes and sends a mail when it fails. It must use `GET`: some services send `HEAD` by default, which needs a login here and gets 401.
 
 # 6. Backup
 
@@ -147,3 +147,4 @@ In [ADR-0015](../adr/ADR-0015-one-server-with-containers.md): platforms, Kuberne
 
 - 2026-12-25: written.
 - 2026-12-25: first deployment, on Azure.
+- 2026-12-25: approved by the owner.

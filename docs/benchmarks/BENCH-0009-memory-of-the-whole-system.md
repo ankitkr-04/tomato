@@ -2,7 +2,7 @@
 id: BENCH-0009
 title: How much memory the whole system needs
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: Less than 1 GB for application, database and proxy, also with four times the expected load, or with 2,000 live views. Each 100 live views need 20 MB. A proxy with too little memory stops answering without any error.
 code: [scripts/benchmarks/memory.sh, scripts/benchmarks/live-views.py, deploy/compose.yaml, Dockerfile, simulator.py]
@@ -132,3 +132,4 @@ VIEWS='300 600 1000 2000' scripts/benchmarks/memory.sh 512:900:512:256:320
 
 - 2026-12-25: written, measured, and the limit for Caddy corrected.
 - 2026-12-25: numbers from the real server added. It has 4 GB, because at Azure 2 GB cost nearly the same.
+- 2026-12-25: approved by the owner.

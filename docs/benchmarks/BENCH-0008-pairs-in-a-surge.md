@@ -2,7 +2,7 @@
 id: BENCH-0008
 title: Two orders on one route in a surge
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: With scarce riders and few restaurants, pairs save 4 of 100 kilometres; customers do not get their food noticeably sooner. No rule broken in ten runs. Pairs stay on, because they do no harm.
 code: [scripts/benchmarks/pairs.sh, scripts/benchmarks/audit.sql, simulator.py]
@@ -85,3 +85,4 @@ By the rule in "Decides" the result is not good enough to be sure of a gain. **T
 # History
 
 - 2026-12-25: expectation written, then measured. The owner decided on the default after reading the results.
+- 2026-12-25: approved by the owner.

@@ -2,7 +2,7 @@
 id: TEST-0003
 title: Does a whole busy evening work, seen from outside?
 type: test
-status: draft
+status: approved
 visibility: public
 summary: A simulator plays 200 orders with 100 moving riders through the public API and fails when an order gets two riders, a rider too many orders, or a customer a wrong live view.
 code: [simulator.py]
@@ -93,3 +93,4 @@ After the first runs the database was asked as well: no order accepted twice or 
 
 - 2026-12-25: written with the first runs.
 - 2026-12-25: riders bring several orders on one ride and go to the real restaurant. Results replaced by runs with it, up to four times the load.
+- 2026-12-25: approved by the owner.

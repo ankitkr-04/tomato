@@ -2,7 +2,7 @@
 id: TEST-0001
 title: What the tests prove, and why they work this way
 type: test
-status: draft
+status: approved
 visibility: public
 summary: Every test class of the project with the rule it proves and the reason for its design, and the result of the last full run.
 code: [scripts/test-report.py]
@@ -18,7 +18,7 @@ The rules stand in the [specifications and domain rules](../README.md). Each spe
 
 # How it is tested
 
-**Five ideas behind all tests:**
+An introduction with the commands: [How we test](../TESTING.md). **Five ideas behind all tests:**
 
 1. **Real HTTP, real PostgreSQL 19.** Most tests send a request to the whole application. A replaced database would have neither our SQL nor our locks, and those are where the mistakes are.
 2. **A race is forced, not hoped for.** A second connection holds a lock until PostgreSQL reports that the request is waiting for it. Only then the test goes on. A race that did not happen would prove nothing.
@@ -158,3 +158,4 @@ Runs everything, also formatting and warnings, in two processes with one Postgre
 - 2026-12-25: written, with the state of all parts up to AI support.
 - 2026-12-25: rate limits added. The first full run failed: the tests of AI support ask more than 30 questions in a few seconds as one customer. The burst was raised to 60, and the limit for questions is off in the test profile.
 - 2026-12-25: pairs and surge added. Older tests of tracking and support failed, because the rider that all tests share carried up to 11 old orders, and the arrival time now counts all of them. The tests take those orders away first; what they expect was not changed. One test of the streams failed once by chance: it did not wait until an event was really sent. It waits now.
+- 2026-12-25: approved by the owner.

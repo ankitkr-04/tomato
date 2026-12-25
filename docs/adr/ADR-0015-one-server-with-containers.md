@@ -2,7 +2,7 @@
 id: ADR-0015
 title: One small server with containers
 type: adr
-status: proposed
+status: approved
 visibility: public
 summary: Why the whole system runs in three containers on one virtual machine in India, and not on a platform, in a cluster, or with a managed database.
 code: [deploy, Dockerfile]
@@ -18,7 +18,7 @@ The system needs a public address with HTTPS that works without anybody until 31
 
 # Decision
 
-We propose one virtual machine with three containers: Caddy, the application, PostgreSQL. They are described in one Compose file and brought there by one script. How it works: [How we deploy](../DEPLOYMENT.md).
+One virtual machine with three containers: Caddy, the application, PostgreSQL. They are described in one Compose file and brought there by one script. How it works: [How we deploy](../DEPLOYMENT.md).
 
 # Alternatives considered
 
@@ -55,3 +55,4 @@ None.
 # History
 
 - 2026-12-25: proposed, after the first deployment. The rejected options stood in RUN-0004 before.
+- 2026-12-25: approved by the owner.

@@ -2,7 +2,7 @@
 id: BENCH-0007
 title: Which free models answer in time
 type: benchmark
-status: draft
+status: approved
 visibility: public
 summary: Two Flash-Lite models answered all of 44 questions, mostly within 2 s. Gemma 4 has 29 times their daily limit, but the smaller one answered 7 of 22 and the larger one none, because its servers were overloaded. So it is only the last backup.
 code: [scripts/benchmarks/ai-models.py]
@@ -80,3 +80,4 @@ One try may take 3 seconds, the whole answer 6. Two of the 44 Flash-Lite answers
 # History
 
 - 2026-12-25: measured, later also the models with 20 questions a day.
+- 2026-12-25: approved by the owner.
