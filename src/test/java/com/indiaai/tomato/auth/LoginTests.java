@@ -2,7 +2,7 @@ package com.indiaai.tomato.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.testing.ApiTest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;

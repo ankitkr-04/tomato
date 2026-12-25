@@ -2,7 +2,7 @@ package com.indiaai.tomato.dispatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.testing.ApiTest;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;

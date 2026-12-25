@@ -3,9 +3,9 @@ package com.indiaai.tomato.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.auth.Role;
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.TestDatabase;
-import com.indiaai.tomato.support.TestUsers;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.TestDatabase;
+import com.indiaai.tomato.testing.TestUsers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;

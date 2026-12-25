@@ -1,4 +1,4 @@
-package com.indiaai.tomato.support;
+package com.indiaai.tomato.testing;
 
 import com.indiaai.tomato.auth.AccountRepository;
 import com.indiaai.tomato.auth.Role;

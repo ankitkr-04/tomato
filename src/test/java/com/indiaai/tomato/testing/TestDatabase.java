@@ -1,4 +1,4 @@
-package com.indiaai.tomato.support;
+package com.indiaai.tomato.testing;
 
 import java.util.Map;
 import org.springframework.boot.test.context.TestConfiguration;

@@ -4,7 +4,7 @@ import static com.indiaai.tomato.orders.OrderStatus.ACCEPTED;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.TomatoApplication;
-import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.testing.ApiTest;
 import com.zaxxer.hikari.HikariDataSource;
 import java.time.Duration;
 import java.time.Instant;

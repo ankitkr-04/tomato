@@ -4,11 +4,11 @@ import static com.indiaai.tomato.orders.TestOrders.statusOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.auth.Role;
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.BlockedStatement;
-import com.indiaai.tomato.support.BrokenTable;
-import com.indiaai.tomato.support.TestUsers;
-import com.indiaai.tomato.support.TestUsers.User;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.BlockedStatement;
+import com.indiaai.tomato.testing.BrokenTable;
+import com.indiaai.tomato.testing.TestUsers;
+import com.indiaai.tomato.testing.TestUsers.User;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.util.LinkedHashMap;

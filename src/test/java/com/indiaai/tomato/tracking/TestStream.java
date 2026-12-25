@@ -2,7 +2,7 @@ package com.indiaai.tomato.tracking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.indiaai.tomato.support.TestUsers.User;
+import com.indiaai.tomato.testing.TestUsers.User;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;

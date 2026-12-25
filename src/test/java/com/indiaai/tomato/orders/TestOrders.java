@@ -1,8 +1,8 @@
 package com.indiaai.tomato.orders;
 
 import com.indiaai.tomato.auth.Role;
-import com.indiaai.tomato.support.TestUsers;
-import com.indiaai.tomato.support.TestUsers.User;
+import com.indiaai.tomato.testing.TestUsers;
+import com.indiaai.tomato.testing.TestUsers.User;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.MediaType;

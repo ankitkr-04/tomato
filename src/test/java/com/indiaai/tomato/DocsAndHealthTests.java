@@ -3,7 +3,7 @@ package com.indiaai.tomato;
 import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.testing.ApiTest;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

@@ -2,7 +2,7 @@ package com.indiaai.tomato.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.indiaai.tomato.support.ApiTest;
+import com.indiaai.tomato.testing.ApiTest;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;

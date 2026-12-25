@@ -1,4 +1,4 @@
-package com.indiaai.tomato.support;
+package com.indiaai.tomato.testing;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 

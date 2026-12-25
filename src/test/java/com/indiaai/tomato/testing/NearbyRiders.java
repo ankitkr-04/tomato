@@ -1,4 +1,4 @@
-package com.indiaai.tomato.support;
+package com.indiaai.tomato.testing;
 
 import com.indiaai.tomato.common.GeoPoint;
 import com.indiaai.tomato.riders.LocationStore;

@@ -3,8 +3,8 @@ package com.indiaai.tomato.orders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.TestUsers;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.TestUsers;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;

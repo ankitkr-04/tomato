@@ -4,10 +4,10 @@ import static com.indiaai.tomato.orders.TestOrders.statusOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.BlockedStatement;
-import com.indiaai.tomato.support.BrokenTable;
-import com.indiaai.tomato.support.TestUsers.User;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.BlockedStatement;
+import com.indiaai.tomato.testing.BrokenTable;
+import com.indiaai.tomato.testing.TestUsers.User;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;

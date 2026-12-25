@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.orders.OrderStatus;
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.TestUsers;
-import com.indiaai.tomato.support.TestUsers.User;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.TestUsers;
+import com.indiaai.tomato.testing.TestUsers.User;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

@@ -4,8 +4,8 @@ import static com.indiaai.tomato.orders.OrderStatus.ACCEPTED;
 import static com.indiaai.tomato.orders.OrderStatus.PICKED_UP;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.TestUsers.User;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.TestUsers.User;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;

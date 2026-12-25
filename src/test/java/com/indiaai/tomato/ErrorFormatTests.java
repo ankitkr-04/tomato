@@ -3,8 +3,8 @@ package com.indiaai.tomato;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.auth.Role;
-import com.indiaai.tomato.support.ApiTest;
-import com.indiaai.tomato.support.TestUsers;
+import com.indiaai.tomato.testing.ApiTest;
+import com.indiaai.tomato.testing.TestUsers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
