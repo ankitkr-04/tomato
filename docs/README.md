@@ -9,7 +9,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | Document | Status |
 |---|---|
 | [ADR-0001: One deployable modular monolith](adr/ADR-0001-modular-monolith.md) | approved |
-| [ADR-0002: PostgreSQL 19 as single source of truth, no Redis in v1](adr/ADR-0002-postgresql-single-source-of-truth.md) | approved |
+| [ADR-0002: PostgreSQL 19 as single source of truth, no Redis](adr/ADR-0002-postgresql-single-source-of-truth.md) | approved |
 | [ADR-0003: Plain SQL with JdbcClient and explicit transactions](adr/ADR-0003-plain-sql-explicit-transactions.md) | approved |
 | [ADR-0004: Dispatch queue in PostgreSQL with SKIP LOCKED](adr/ADR-0004-dispatch-queue-in-postgresql.md) | approved |
 | [ADR-0005: Reserve rider capacity when an offer is made](adr/ADR-0005-reserve-capacity-at-offer-time.md) | approved |
@@ -44,6 +44,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | approved |
 | [SPEC-0008: Evaluation test hooks](specs/SPEC-0008-evaluation-hooks.md) | approved |
 | [SPEC-0009: Rate limits](specs/SPEC-0009-rate-limits.md) | proposed |
+| [SPEC-0010: Two orders on one route, when riders are scarce](specs/SPEC-0010-pairs-and-surge.md) | proposed |
 
 ## Runbooks
 
