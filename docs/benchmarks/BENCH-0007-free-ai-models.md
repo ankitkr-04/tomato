@@ -45,13 +45,13 @@ The order of the models in SPEC-0007, and the time limits for one try and for th
 
 ## The models with 20 free questions a day
 
-Later the same day, four questions each, because the limit is 5 a minute and 20 a day.
+Later the same day, four questions each, because the limit is 5 a minute and 20 a day. Then a second try for three of them, to see whether less thinking makes them quick enough.
 
 | Model, thinking | Answered | Seconds | Otherwise |
 |---|---|---|---|
-| `gemini-3-flash-preview`, minimal | 4 of 4 | 1.7 to 2.2 | |
-| `gemini-4-hydrogen`, low | 3 of 4 | 4.4 to 5.3 | Once no answer in 10 s. It cannot think less than "low" |
-| `gemini-helium`, minimal | 0 of 4 | | 3 times 503 after 1.3 to 7.2 s, once no answer |
+| `gemini-3-flash-preview`, minimal | 7 of 7 | 1.3 to 2.2 | |
+| `gemini-4-hydrogen`, low | 6 of 7 | 4.3 to 7.1 | Once no answer in 10 s. "Low" is its lowest level: "minimal" and "none" are answered with 400 |
+| `gemini-helium`, minimal | 0 of 7 | | 6 times 503 after 1.3 to 7.2 s, once no answer. With "none" no answer either (one try) |
 | `gemini-3.6-flash`, minimal | 0 of 4 | | Once 503, 3 times no answer |
 | `gemini-3.8-flash`, low | 0 of 4 | | 4 times 503 after 4.6 to 8.6 s. With "minimal" it answers 400 |
 | `gemini-3.1-flash-lite`, minimal, for comparison | 4 of 4 | 1.2 to 1.5 | |
