@@ -43,8 +43,8 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [SPEC-0006: Payment webhook (M6)](specs/SPEC-0006-payment-webhook.md) | approved |
 | [SPEC-0007: AI support and delay reasons (M7)](specs/SPEC-0007-ai-support.md) | approved |
 | [SPEC-0008: Evaluation test hooks](specs/SPEC-0008-evaluation-hooks.md) | approved |
-| [SPEC-0009: Rate limits](specs/SPEC-0009-rate-limits.md) | proposed |
-| [SPEC-0010: Two orders on one route, when riders are scarce](specs/SPEC-0010-pairs-and-surge.md) | proposed |
+| [SPEC-0009: Rate limits](specs/SPEC-0009-rate-limits.md) | approved |
+| [SPEC-0010: Two orders on one route, when riders are scarce](specs/SPEC-0010-pairs-and-surge.md) | approved |
 
 ## Runbooks
 
@@ -76,3 +76,4 @@ What the tests prove, why they work the way they do, and every result.
 | [BENCH-0005: A request that gets no database connection](benchmarks/BENCH-0005-no-free-connection.md) | approved |
 | [BENCH-0006: Live tracking with many open streams](benchmarks/BENCH-0006-live-tracking.md) | approved |
 | [BENCH-0007: Which free models answer in time](benchmarks/BENCH-0007-free-ai-models.md) | draft |
+| [BENCH-0008: Two orders on one route in a surge](benchmarks/BENCH-0008-pairs-in-a-surge.md) | draft |

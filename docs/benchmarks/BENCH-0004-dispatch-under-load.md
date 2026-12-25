@@ -5,7 +5,7 @@ type: benchmark
 status: approved
 visibility: public
 summary: 100 riders and 300 orders in 2 minutes, no rule broken in any run. First offer after 0.11 s, 95 of 100 within 0.20 s. A thousand orders waiting where no rider is delayed new ones by 4.4 s; with waits that double it is 0.5 s.
-code: [scripts/benchmarks/dispatch.sh, scripts/benchmarks/dispatch.js]
+code: [scripts/benchmarks/dispatch.sh, scripts/benchmarks/dispatch.js, scripts/benchmarks/audit.sql]
 tests: []
 related: [SPEC-0004, ADR-0004, ADR-0005, DOM-0002, DOM-0003, BENCH-0001, BENCH-0003]
 supersedes: []
@@ -42,7 +42,7 @@ Written before the first run.
 | People | 100 riders with 2 places each, 20 restaurants, 50 customers, all within 2 km of one point. 10 of the riders never accept |
 | Order | Placed, paid with a signed event and reported ready through the real endpoints |
 | Rider | Position every 5 seconds, looks for offers about once a second, sends each accept twice at the same moment, picks up after 5 seconds and delivers 10 seconds later |
-| Check | SQL over all offers and order events afterwards, see `audit` in the script. It also looks into the past: two riders for one order, or a rider above capacity, at any moment |
+| Check | SQL over all offers and order events afterwards, see `audit.sql`. It also looks into the past: two riders for one order, or a rider above capacity, at any moment |
 | Repeat with | `scripts/benchmarks/dispatch.sh 300:120 300:10 300:30:1000` (orders:seconds:abandoned orders) |
 
 # Results

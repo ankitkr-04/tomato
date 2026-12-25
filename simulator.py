@@ -63,7 +63,7 @@ PING_EVERY = 5
 LOOK_EVERY = 1
 SPREAD_KM = 2
 # Like tomato.tracking, so that the arrival time of the server can be compared with the real one.
-ROAD_FACTOR, SPEED_KMH = 1.4, 20
+ROAD_FACTOR, SPEED_KMH, STOP_SECONDS = 1.4, 20, 120
 KM_PER_SECOND = SPEED_KMH / ROAD_FACTOR / 3600 * SPEED
 KM_PER_DEGREE = 111.2
 PATH = ["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"]
@@ -93,9 +93,9 @@ class Results:
 
 
 class Order:
-    def __init__(self, order_id, customer, place):
-        self.id, self.customer, self.place = order_id, customer, place
-        self.ready_at = self.picked_up_at = self.delivered_at = None
+    def __init__(self, order_id, customer, restaurant, place):
+        self.id, self.customer, self.restaurant, self.place = order_id, customer, restaurant, place
+        self.ready_at = self.picked_up_at = self.left_at = self.delivered_at = None
         self.promised_seconds = None
         self.riders = set()
 
@@ -159,11 +159,15 @@ def near_centre(chance):
             LNG + distance * math.sin(angle) / KM_PER_DEGREE / math.cos(math.radians(LAT)))
 
 
-def step(position, target, km):
-    """The next position on the straight line, and whether the target is reached."""
+def kilometres(position, target):
     north = (target[0] - position[0]) * KM_PER_DEGREE
     east = (target[1] - position[1]) * KM_PER_DEGREE * math.cos(math.radians(LAT))
-    left = math.hypot(north, east)
+    return math.hypot(north, east)
+
+
+def step(position, target, km):
+    """The next position on the straight line, and whether the target is reached."""
+    left = kilometres(position, target)
     if left <= km:
         return target, True
     share = km / left
@@ -179,6 +183,8 @@ class Rider:
         self.next_ping = 0
         self.ignored = set()
         self.jobs = []
+        self.at_the_door_until = 0
+        self.ridden_km = 0
 
     def work(self):
         time.sleep(self.chance.random() * LOOK_EVERY)
@@ -192,6 +198,7 @@ class Rider:
             last = now
             stop.wait(LOOK_EVERY)
         self.client.close()
+        results.took("kilometres of a rider", self.ridden_km * ROAD_FACTOR)
 
     def ping(self):
         status, _ = self.client.call(
@@ -231,25 +238,45 @@ class Rider:
         self.jobs.append(order)
 
     def ride(self, km):
-        """Brings one order after the other: to the restaurant, then to the customer."""
-        if not self.jobs:
+        """What is on the bike first, the nearest customer next. Then all that waits at one restaurant."""
+        if not self.jobs or time.monotonic() < self.at_the_door_until:
             return
-        order = self.jobs[0]
+        on_the_bike = [order for order in self.jobs if order.picked_up_at]
         # The API does not say where the restaurant is, so the food is picked up in the centre.
-        target = order.place if order.picked_up_at else (LAT, LNG)
+        target = min((order.place for order in on_the_bike),
+                     key=lambda place: kilometres(self.position, place), default=(LAT, LNG))
+        before = self.position
         self.position, arrived = step(self.position, target, km)
+        self.ridden_km += kilometres(before, self.position)
         if not arrived:
             return
         # An app reports the place at which something happens.
         self.ping()
-        if order.picked_up_at:
-            order.delivered_at = time.monotonic()
-            self.report(order, "DELIVERED")
-            self.jobs.pop(0)
-            results.count("delivered")
+        if on_the_bike:
+            self.deliver(next(order for order in on_the_bike if order.place == target))
         else:
+            self.collect()
+
+    def deliver(self, order):
+        order.delivered_at = time.monotonic()
+        self.report(order, "DELIVERED")
+        self.jobs.remove(order)
+        results.count("delivered")
+        results.took("ready until delivered", (order.delivered_at - order.ready_at) * SPEED / 60)
+        if self.jobs:
+            self.at_the_door_until = time.monotonic() + STOP_SECONDS / SPEED
+
+    def collect(self):
+        # The IDs grow with time.
+        restaurant = min(self.jobs, key=lambda order: order.id).restaurant
+        together = [order for order in self.jobs if order.restaurant == restaurant]
+        for order in together:
             order.picked_up_at = time.monotonic()
             self.report(order, "PICKED_UP")
+        for order in together:
+            order.left_at = time.monotonic()
+        if len(together) > 1:
+            results.count("rides with several orders")
 
     def report(self, order, status):
         answer, _ = self.client.call("POST", f"/orders/{order.id}/status", {"status": status})
@@ -267,7 +294,7 @@ def play_order(number, moment, customer, restaurant):
     results.rule(sorted(status for status, _ in answers) == [200, 201]
                  and answers[0][1]["id"] == answers[1][1]["id"],
                  f"ordering twice with one key got {[status for status, _ in answers]}")
-    order = Order(answers[0][1]["id"], customer, place)
+    order = Order(answers[0][1]["id"], customer, restaurant["id"], place)
     orders[order.id] = order
     results.count("placed")
     watcher = threading.Thread(target=guarded, args=(watch, order), daemon=True)
@@ -312,7 +339,8 @@ def watch(order):
             seen.append(state["status"])
         if state["rider_location"]:
             positions.add((state["rider_location"]["lat"], state["rider_location"]["lng"]))
-        if state["status"] == "PICKED_UP" and order.promised_seconds is None:
+        # Before the rider leaves, a second order may still be missing on the bike.
+        if state["status"] == "PICKED_UP" and order.left_at and order.promised_seconds is None:
             order.promised_seconds = (time.monotonic(), state["eta"]["seconds"])
         results.count("live events")
     connection.close()
@@ -375,8 +403,10 @@ def main():
           f" ({SILENT_RIDERS} never answer), {SPEED:.0f} times real speed, seed {SEED}")
     started = time.monotonic()
     waves = max(1, math.ceil(ORDERS / WAVE))
-    for number, actor in enumerate(people["riders"]):
-        threading.Thread(target=guarded, args=(Rider(number, actor).work,), daemon=True).start()
+    riding = [threading.Thread(target=guarded, args=(Rider(number, actor).work,), daemon=True)
+              for number, actor in enumerate(people["riders"])]
+    for thread in riding:
+        thread.start()
     running = []
     for number in range(ORDERS):
         moment = started + 1 + number // WAVE * SECONDS / waves
@@ -388,14 +418,20 @@ def main():
         time.sleep(5)
         show_progress(started)
     stop.set()
+    # The riders report their kilometres when they stop.
+    for thread in riding:
+        thread.join(5)
 
     counts = results.counts
     results.rule(counts["placed"] == ORDERS, f"only {counts['placed']} of {ORDERS} orders were placed")
     results.rule(counts["delivered"] == ORDERS, f"only {counts['delivered']} of {ORDERS} orders were delivered")
     print(f"\n{counts['pings']} pings, {counts['live events']} live events, {counts['offers ignored']} offers ignored,"
-          f" {counts['offers accepted too late']} accepted too late")
+          f" {counts['offers accepted too late']} accepted too late,"
+          f" {counts['rides with several orders']} rides with several orders of one restaurant")
     show_times("ready until accepted")
+    show_times("ready until delivered", "min of real life")
     show_times("arrival time wrong by", "s of real life")
+    print(f"all riders together: {sum(results.seconds['kilometres of a rider']):.0f} km")
     if results.broken:
         print(f"\nFAILED: {len(results.broken)} times a rule was broken")
         for what, times in collections.Counter(results.broken).most_common(15):
