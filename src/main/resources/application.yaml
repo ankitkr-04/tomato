@@ -1,3 +1,5 @@
+# Every value of ours can be changed by the variable in ${...}; the text behind the colon is the default.
+# .env.example lists all of them.
 spring:
   application:
     name: tomato
@@ -12,6 +14,7 @@ spring:
       # limit above: whoever holds a connection and waits for a lock gives it back after that time.
       # In milliseconds, HikariCP does not understand 3s.
       connection-timeout: 3000
+      maximum-pool-size: ${TOMATO_DB_POOLSIZE:10}
   jackson:
     property-naming-strategy: SNAKE_CASE
     deserialization:
@@ -34,6 +37,7 @@ management:
         include: health
 
 server:
+  port: ${SERVER_PORT:8080}
   tomcat:
     # Also ends a write to a client that has stopped reading a tracking stream.
     connection-timeout: 10s
@@ -47,52 +51,52 @@ springdoc:
 tomato:
   auth:
     jwt-secret: ${TOMATO_JWT_SECRET:}
-    token-lifetime: 24h
+    token-lifetime: ${TOMATO_AUTH_TOKENLIFETIME:24h}
     admin-username: ${TOMATO_ADMIN_USERNAME:}
     admin-password: ${TOMATO_ADMIN_PASSWORD:}
   orders:
     # Used when a request names no total, because there are no menus.
-    default-total: 100.00
+    default-total: ${TOMATO_ORDERS_DEFAULTTOTAL:100.00}
   riders:
     # A rider whose last ping is older counts as offline.
-    online-for: 60s
+    online-for: ${TOMATO_RIDERS_ONLINEFOR:60s}
   dispatch:
     # Threads that look for riders. 0 switches dispatch off.
-    workers: 2
-    poll-every: 200ms
+    workers: ${TOMATO_DISPATCH_WORKERS:2}
+    poll-every: ${TOMATO_DISPATCH_POLLEVERY:200ms}
     # Fixed by the brief.
-    offer-valid-for: 30s
+    offer-valid-for: ${TOMATO_DISPATCH_OFFERVALIDFOR:30s}
     # The same rider for the same order, and only when nobody else is free.
-    ask-again-after: 30s
-    radius-km: 5
-    wide-radius-km: 10
+    ask-again-after: ${TOMATO_DISPATCH_ASKAGAINAFTER:30s}
+    radius-km: ${TOMATO_DISPATCH_RADIUSKM:5}
+    wide-radius-km: ${TOMATO_DISPATCH_WIDERADIUSKM:10}
     # How long an order is ready before the wide radius applies.
-    widen-after: 30s
+    widen-after: ${TOMATO_DISPATCH_WIDENAFTER:30s}
     # Wait before the next search while no rider is free. A multiplier of 1 keeps the wait the same,
     # 2 doubles it each time up to max-delay.
     retry:
-      initial-delay: 1s
-      multiplier: 2.0
-      max-delay: 10s
+      initial-delay: ${TOMATO_DISPATCH_RETRY_INITIALDELAY:1s}
+      multiplier: ${TOMATO_DISPATCH_RETRY_MULTIPLIER:2.0}
+      max-delay: ${TOMATO_DISPATCH_RETRY_MAXDELAY:10s}
     # For an order whose step failed with an error, so that it does not hold up the others.
-    pause-after-error: 5s
+    pause-after-error: ${TOMATO_DISPATCH_PAUSEAFTERERROR:5s}
   tracking:
     # How often the watched orders are read. 0 switches it off, then no stream gets an event.
-    refresh-every: 1s
+    refresh-every: ${TOMATO_TRACKING_REFRESHEVERY:1s}
     # Proxies cut a connection that is silent for a minute, and only a write finds a dead one.
-    keepalive-every: 15s
+    keepalive-every: ${TOMATO_TRACKING_KEEPALIVEEVERY:15s}
     # For the whole server, then 503.
-    max-streams: 2000
+    max-streams: ${TOMATO_TRACKING_MAXSTREAMS:2000}
     # For one account, then 429. The test of the brief has 300 orders, maybe of one customer.
-    max-streams-per-user: 300
+    max-streams-per-user: ${TOMATO_TRACKING_MAXSTREAMSPERUSER:300}
     # Then the client has to connect again, with a valid token.
-    max-duration: 2h
+    max-duration: ${TOMATO_TRACKING_MAXDURATION:2h}
     # Assumptions for the arrival time: roads are longer than the straight line, city traffic, kitchen.
-    road-factor: 1.4
-    speed-kmh: 20
-    preparation: 15m
+    road-factor: ${TOMATO_TRACKING_ROADFACTOR:1.4}
+    speed-kmh: ${TOMATO_TRACKING_SPEEDKMH:20}
+    preparation: ${TOMATO_TRACKING_PREPARATION:15m}
     # Without a new ping, a changed arrival time is sent only when it has moved by this much.
-    resend-arrival-after: 30s
+    resend-arrival-after: ${TOMATO_TRACKING_RESENDARRIVALAFTER:30s}
   support:
     # Who words the answers, in this order. none is the fixed text and can only be the last. Without
     # it, a question that no model answers gets 503.
@@ -100,12 +104,12 @@ tomato:
     # The models of a provider are asked in the order of the list, each one only if the one before
     # fails or is slow. Thinking takes time, and wording a few facts does not need it.
     gemini:
-      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      base-url: ${TOMATO_GEMINI_BASEURL:https://generativelanguage.googleapis.com/v1beta/openai}
       api-key: ${TOMATO_GEMINI_API_KEY:}
       models: ${TOMATO_GEMINI_MODELS:gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3-flash-preview,gemma-4-26b-a4b-it}
       thinking: ${TOMATO_GEMINI_THINKING:minimal}
     openai:
-      base-url: https://api.openai.com/v1
+      base-url: ${TOMATO_OPENAI_BASEURL:https://api.openai.com/v1}
       api-key: ${TOMATO_OPENAI_API_KEY:}
       models: ${TOMATO_OPENAI_MODELS:gpt-6-luna}
       thinking: ${TOMATO_OPENAI_THINKING:none}
@@ -115,24 +119,24 @@ tomato:
     # counts. Write 2500ms, because 2.5s cannot be read.
     next-model-after: ${TOMATO_SUPPORT_NEXTMODELAFTER:2500ms}
     # More questions at once get the last step, so that a slow provider cannot take all threads.
-    max-concurrent-calls: 10
+    max-concurrent-calls: ${TOMATO_SUPPORT_MAXCONCURRENTCALLS:10}
     # A failing model is left alone for this long, and twice as long after each further failure. Short
     # at first, because a model that is silent once usually answers again within seconds.
-    pause: 5s
-    max-pause: 10m
-    max-answer-tokens: 300
+    pause: ${TOMATO_SUPPORT_PAUSE:5s}
+    max-pause: ${TOMATO_SUPPORT_MAXPAUSE:10m}
+    max-answer-tokens: ${TOMATO_SUPPORT_MAXANSWERTOKENS:300}
     # Planned time of each step. The kitchen has tomato.tracking.preparation.
-    find-rider: 2m
-    pickup: 10m
+    find-rider: ${TOMATO_SUPPORT_FINDRIDER:2m}
+    pickup: ${TOMATO_SUPPORT_PICKUP:10m}
     # Then an unpaid order counts as held up.
-    payment-wait: 5m
+    payment-wait: ${TOMATO_SUPPORT_PAYMENTWAIT:5m}
     # For the clock times in answers.
-    time-zone: Asia/Kolkata
+    time-zone: ${TOMATO_SUPPORT_TIMEZONE:Asia/Kolkata}
   payments:
     webhook-secret: ${TOMATO_PAYMENT_WEBHOOK_SECRET:}
   evaluation:
     enabled: ${TOMATO_EVAL_ENABLED:false}
     # Used when a request names no position. Bengaluru.
-    default-lat: 12.9716
-    default-lng: 77.5946
-    spread-km: 2
+    default-lat: ${TOMATO_EVAL_DEFAULTLAT:12.9716}
+    default-lng: ${TOMATO_EVAL_DEFAULTLNG:77.5946}
+    spread-km: ${TOMATO_EVAL_SPREADKM:2}
