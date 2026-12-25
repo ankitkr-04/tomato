@@ -18,7 +18,7 @@ record SupportProperties(
         Provider gemini,
         Provider openai,
         Duration deadline,
-        Duration tryTimeout,
+        Duration nextModelAfter,
         int maxConcurrentCalls,
         Duration pause,
         Duration maxPause,
@@ -57,7 +57,7 @@ record SupportProperties(
                                 .toList();
         requireUsable(providers);
         requirePositive(deadline, "deadline");
-        requirePositive(tryTimeout, "try-timeout");
+        requirePositive(nextModelAfter, "next-model-after");
         require(maxConcurrentCalls > 0, "max-concurrent-calls must be positive");
         requirePositive(pause, "pause");
         require(

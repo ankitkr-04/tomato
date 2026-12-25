@@ -120,8 +120,8 @@ final class FakeProvider implements AutoCloseable {
                             exchange.getRequestHeaders().getFirst("Authorization"),
                             JsonMapper.shared().readTree(exchange.getRequestBody()));
             CountDownLatch latch = held;
-            Response response = behaviour.apply(request);
             requests.add(request);
+            Response response = behaviour.apply(request);
             if (response.hangs()) {
                 latch.await();
                 return;

@@ -98,7 +98,7 @@ tomato:
     # it, a question that no model answers gets 503.
     providers: ${TOMATO_AI_PROVIDERS:none}
     # The models of a provider are asked in the order of the list, each one only if the one before
-    # fails. Thinking takes time, and wording a few facts does not need it.
+    # fails or is slow. Thinking takes time, and wording a few facts does not need it.
     gemini:
       base-url: https://generativelanguage.googleapis.com/v1beta/openai
       api-key: ${TOMATO_GEMINI_API_KEY:}
@@ -109,9 +109,11 @@ tomato:
       api-key: ${TOMATO_OPENAI_API_KEY:}
       models: ${TOMATO_OPENAI_MODELS:gpt-6-luna}
       thinking: ${TOMATO_OPENAI_THINKING:none}
-    # The longest wait for all models together, and for one of them.
+    # The longest wait for all models together.
     deadline: ${TOMATO_SUPPORT_DEADLINE:6s}
-    try-timeout: ${TOMATO_SUPPORT_TRYTIMEOUT:3s}
+    # When a model has been silent for so long, the next one is asked too, and the first answer
+    # counts. Write 2500ms, because 2.5s cannot be read.
+    next-model-after: ${TOMATO_SUPPORT_NEXTMODELAFTER:2500ms}
     # More questions at once get the last step, so that a slow provider cannot take all threads.
     max-concurrent-calls: 10
     # A failing model is left alone for this long, and twice as long after each further failure. Short

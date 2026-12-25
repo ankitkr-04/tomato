@@ -133,7 +133,6 @@ A missing fact is written out, for example `"arrival": "UNKNOWN, do not estimate
 | `gemini,none` | All Gemini models, then the fixed text |
 | `gemini,openai,none` | Gemini, then OpenAI, then the fixed text |
 | `openai,gemini,none` | OpenAI first |
-
 | `gemini` | Gemini only. If no model gives a usable answer, the caller gets 503 `AI_UNAVAILABLE` and no text |
 
 `none` can only be the last name. Leaving it out is a decision against the fixed text, for example to see in a test how often the models really answer. "You have no orders yet." is no replacement for a model and is always sent. The application refuses to start when the list is empty, a name is unknown or appears twice, something follows `none`, or a named provider has no key or no model.
@@ -147,7 +146,7 @@ Each provider has an address, a key, a list of models in the order in which they
 
 Both understand the same chat format, so there is one client. OpenAI costs money and is used only when it is named. The level of thinking is passed on as it is written; a level that a model does not know gives 400 from the provider and an ERROR in the log.
 
-**Longest wait:** `deadline: 6s` for all models together (`TOMATO_SUPPORT_DEADLINE`), `try-timeout: 3s` for one request (`TOMATO_SUPPORT_TRYTIMEOUT`). After that the last step follows.
+**Longest wait:** `deadline: 6s` for all models together (`TOMATO_SUPPORT_DEADLINE`); after that the last step follows. **`next-model-after: 2500ms`** (`TOMATO_SUPPORT_NEXTMODELAFTER`): when a model has been silent for so long, the next one is asked too. The first one may still answer, and the first usable answer counts; the other requests are cancelled. A value as long as the deadline turns this off. 2.5 seconds, because two silent models then leave a second for the third, and most answers come after one second. Write milliseconds; `2.5s` cannot be read.
 
 Also `max-concurrent-calls: 10`, `pause: 5s` growing to `max-pause: 10m`, `max-answer-tokens: 300`, `find-rider: 2m`, `pickup: 10m`, `payment-wait: 5m`, `time-zone: Asia/Kolkata`.
 
@@ -157,7 +156,7 @@ Also `max-concurrent-calls: 10`, `pause: 5s` growing to `max-pause: 10m`, `max-a
 
 | Situation | Result |
 |---|---|
-| A model is overloaded (503 or another 5xx), over its limit (429), or silent for 3 seconds | The next model of the list is asked. The failed one is **paused** for 5 seconds, and twice as long after each further failure, up to 10 minutes. Failures at the same moment count once. A success ends that. So one caller waits for the failure, and the next ones do not |
+| A model is overloaded (503 or another 5xx), over its limit (429), or silent for 2.5 seconds | The next model of the list is asked. A silent one may still answer, which ends its pause. The failed one is **paused** for 5 seconds, and twice as long after each further failure, up to 10 minutes. Failures at the same moment count once. A success ends that. So one caller waits for the failure, and the next ones do not |
 | No model left, all paused, or 6 seconds are over | Last step, at once when all are paused |
 | 400, 401, 403 or 404 from the provider | The same, and an ERROR in the log: our request, key or model name is wrong |
 | More than 10 calls at once | Last step at once |
@@ -202,13 +201,14 @@ One log line for each answer: which model wrote it, duration, and why the fixed 
 | Check the text itself | The model also fills in fields such as status and reason, and code compares those | Easy to compare | The fields can be right while the text is wrong, and customers read the text | Checking text refuses too many good answers |
 | The model writes the numbers | It writes placeholders that code fills in | Cannot invent a number | Stiff sentences, and models forget or invent placeholders | The check finds many wrong numbers |
 | Flash-Lite first, Gemma 4 26B last | Gemma 4 first, with 14,400 free questions a day | 29 times the daily limit | It answered 7 of 22 questions, Flash-Lite all of 44 (BENCH-0007). As the last one it still helps when both daily limits are used up | A new run shows that it answers reliably |
-| Four models that answer quickly | Every free model, also Hydrogen, Helium, 3.6 and 3.8 Flash | More free questions, better at hard ones | Only 20 a day each, and in our test they needed over 4 seconds or did not answer. Each one that hangs takes 3 of the 6 seconds from the next | A new run shows them quicker |
+| Four models that answer quickly | Every free model, also Hydrogen, Helium, 3.6 and 3.8 Flash | More free questions, better at hard ones | Only 20 a day each, and in our test they needed over 4 seconds or did not answer. Each one that hangs takes 2.5 of the 6 seconds from the next | A new run shows them quicker |
 | One list of providers, and a list of models for each | One list of single models from all providers | Could put a paid model between two free ones | Longer names, harder to read and to get right. The same effect comes from a shorter model list | Somebody needs a mixed order |
 | 503 without `none` | The fixed text always answers, also when `none` is left out | Nobody ever gets an error because of a model | The owner wants the list to mean exactly what it says. The price: with `gemini` alone, an overload at Google is visible to customers | Never for the deployment: it ends with `none` |
 | After a tool, the question is asked anew with one more fact | The tool protocol of the chat format, with the answer of the tool as a new message | The usual way, needed for many steps | Gemini demands its own signature back with it, so another model could not take over in the middle | More than one extra tool |
 | Next model after a failure | The same model again after a pause | Survives a short overload | The caller waits, and an overload lasts longer than we may wait | Only one model is left |
 | First pause of 5 seconds | 30 seconds, as first planned | Fewer callers meet a model that is really down | A short hiccup of all models at once then meant half a minute of fixed texts (TEST-0002, first run). 503 and 429 come back at once, so asking again early costs little | The log shows long failures more often than short ones |
-| One model after the other | Two at once, the faster answer wins | Shortest wait | Uses up the free limit twice as fast | Waiting matters more than cost |
+| The next model is asked too after 2.5 seconds of silence | Two at once from the start, the faster answer wins | Shortest wait | Uses up the free limit twice as fast | Waiting matters more than cost |
+| The silent model may go on | Cancel it after 3 seconds and ask the next, as first built | Simpler: one request at a time | Two silent models used up all 6 seconds, the reason for most fixed texts in TEST-0002. An answer after 3.1 seconds was thrown away | Never; the price is about 60 more lines in `ModelChain` |
 | A paid provider only when it is named | OpenAI always as the last backup | A natural text also when Google is down | It could spend money without anybody deciding it. The fixed text already covers it | Real customers, a budget |
 | One small client for the common chat format | Spring AI, or the library of a provider | Ready-made tools, streaming, change of provider by settings | See "Why not Spring AI" below | Streaming, searching documents, conversations, or many tools in a row |
 | Answers in English, not a setting | Answers in the language of the question, or a switch for it | Friendlier. The brief names no language | A false "deliver ho gaya" would pass the check, because it knows only English sentences | The check is written for a second language |
@@ -254,8 +254,7 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 
 # Open questions
 
-- Whether 3 and 6 seconds are right. In test 15 most answers came after 1 second, but two silent models in a row use up all 6. To be measured again from the server.
-- Whether the second model should be asked while the first one is still silent. Proposed, not decided: it would prevent most of the fixed texts of test 15.
+- Whether 3 and 6 seconds are right. Test 15 ran with 3 seconds. It is repeated with 2.5 on another day, when the free limit is fresh, and once from the server.
 
 # History
 
@@ -267,3 +266,4 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 - 2026-12-25: `none` may stand at the end of the list of providers (idea of the owner), and wrong lists stop the start. Still not approved.
 - 2026-12-25: **approved by the owner**, with one change: without `none` at the end of the list there is no fixed text, the caller gets 503. Also from the owner: thinking is a setting, more tests with unreadable questions, and the exact request to the provider is written down.
 - 2026-12-25: built. Test 15: no false fact, but 52 of 60 worded by a model instead of 54 (TEST-0002), mostly because the free models were silent. After the first run the pause of a failing model was shortened from 30 to 5 seconds.
+- 2026-12-25: **changed with the owner's approval** after test 15: a silent model no longer blocks the next one. It is asked too after 2.5 seconds, and the first answer counts. The setting `try-timeout` is replaced by `next-model-after`. Not yet measured with the real models.

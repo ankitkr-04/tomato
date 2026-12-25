@@ -6,13 +6,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.CompletionException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -56,7 +53,7 @@ class ModelClient {
     ModelClient(SupportProperties settings, JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
         this.maxAnswerTokens = settings.maxAnswerTokens();
-        http = HttpClient.newBuilder().connectTimeout(settings.tryTimeout()).build();
+        http = HttpClient.newBuilder().connectTimeout(settings.deadline()).build();
     }
 
     @PreDestroy
@@ -64,7 +61,10 @@ class ModelClient {
         http.shutdownNow();
     }
 
-    Reply ask(Model model, Prompt prompt, Duration limit) throws ModelFailure {
+    /**
+     * Has no time limit of its own: whoever asks cancels it. Read the outcome with {@link #result}.
+     */
+    CompletableFuture<Reply> ask(Model model, Prompt prompt) {
         Request body =
                 new Request(
                         model.name(),
@@ -82,35 +82,35 @@ class ModelClient {
                                 HttpRequest.BodyPublishers.ofByteArray(
                                         jsonMapper.writeValueAsBytes(body)))
                         .build();
-        HttpResponse<String> response = send(request, limit);
-        if (response.statusCode() != OK) {
-            throw ModelFailure.status(response.statusCode());
-        }
-        return read(response.body());
-    }
-
-    /**
-     * The limit covers the whole answer, so a server that sends one byte a second cannot hold us.
-     */
-    private HttpResponse<String> send(HttpRequest request, Duration limit) throws ModelFailure {
-        CompletableFuture<HttpResponse<String>> answer =
-                http.sendAsync(
+        return http.sendAsync(
                         request,
                         HttpResponse.BodyHandlers.limiting(
                                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8),
-                                MAX_RESPONSE_BYTES));
+                                MAX_RESPONSE_BYTES))
+                .thenApply(this::toReply);
+    }
+
+    /** For an answer that has arrived. */
+    static Reply result(CompletableFuture<Reply> finished) throws ModelFailure {
         try {
-            return answer.get(limit.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException _) {
-            answer.cancel(true);
-            throw ModelFailure.silent();
-        } catch (InterruptedException _) {
-            answer.cancel(true);
-            Thread.currentThread().interrupt();
-            throw ModelFailure.broken("interrupted");
-        } catch (ExecutionException exception) {
+            return finished.join();
+        } catch (CompletionException exception) {
+            if (exception.getCause() instanceof ModelFailure failure) {
+                throw failure;
+            }
             // Without the message: it could repeat a part of the request.
             throw ModelFailure.broken(exception.getCause().getClass().getSimpleName());
+        }
+    }
+
+    private Reply toReply(HttpResponse<String> response) {
+        try {
+            if (response.statusCode() != OK) {
+                throw ModelFailure.status(response.statusCode());
+            }
+            return read(response.body());
+        } catch (ModelFailure failure) {
+            throw new CompletionException(failure);
         }
     }
 

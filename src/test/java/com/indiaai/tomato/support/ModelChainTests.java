@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ModelChainTests {
 
     private static final Prompt PROMPT = new Prompt("Be short.", "Where?", List.of());
-    private static final Duration TRY = Duration.ofMillis(500);
+    private static final Duration NEXT_MODEL_AFTER = Duration.ofMillis(500);
 
     private final FakeProvider provider = new FakeProvider();
     private Instant now = Instant.parse("2026-12-25T13:00:00Z");
@@ -58,8 +58,7 @@ class ModelChainTests {
     @ParameterizedTest
     @MethodSource("uselessAnswers")
     void theNextModelAnswersAndTheFailedOneIsPaused(Response useless) {
-        provider.answer(request ->
-                request.model().equals("first") ? useless : FakeProvider.text("On its way."));
+        provider.answer(request -> request.model().equals("first") ? useless : text());
 
         assertThat(askedModel()).contains("second");
         assertThat(askedModel()).contains("second");
@@ -85,8 +84,55 @@ class ModelChainTests {
         assertThat(models()).as("all are paused").hasSize(3);
 
         now = now.plusSeconds(30);
-        provider.answer(_ -> FakeProvider.text("On its way."));
+        provider.answer(_ -> text());
         assertThat(askedModel()).contains("first");
+    }
+
+    @Test
+    void aSlowModelMayStillAnswerWhileTheNextIsAsked() {
+        provider.answer(request ->
+                request.model().equals("first") ? after(800, text()) : FakeProvider.hang());
+
+        assertThat(askedModel()).contains("first");
+        assertThat(models()).containsExactly("first", "second");
+
+        // Its silence had paused it, and its answer ends that.
+        provider.answer(_ -> text());
+        assertThat(askedModel()).contains("first");
+    }
+
+    @Test
+    void theFirstAnswerCounts() {
+        provider.answer(request ->
+                request.model().equals("first") ? after(2000, text()) : after(100, text()));
+        long start = System.nanoTime();
+
+        assertThat(askedModel()).contains("second");
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start))
+                .isBetween(Duration.ofMillis(550), Duration.ofMillis(1500));
+        assertThat(models()).containsExactly("first", "second");
+    }
+
+    @Test
+    void twoSilentModelsLeaveTimeForTheThird() {
+        provider.answer(request -> request.model().equals("third") ? text() : FakeProvider.hang());
+
+        assertThat(askedModel()).contains("third");
+        assertThat(askedModel()).contains("third");
+        assertThat(models()).as("both are paused").endsWith("third", "third");
+    }
+
+    /** Otherwise one bad moment of the provider would use up the free limit of every model. */
+    @Test
+    void theNextIsNotAskedEarlierBecauseAnOlderOneFails() {
+        provider.answer(request ->
+                request.model().equals("first")
+                        ? after(600, FakeProvider.status(503))
+                        : after(300, text()));
+
+        assertThat(askedModel()).contains("second");
+        assertThat(models()).containsExactly("first", "second");
     }
 
     @Test
@@ -100,17 +146,15 @@ class ModelChainTests {
         assertThat(Duration.ofNanos(System.nanoTime() - start))
                 .isBetween(Duration.ofMillis(850), Duration.ofMillis(1400));
         assertThat(models()).containsExactly("first", "second");
-        // The second had only 400 of its 500 ms, so its silence proves nothing.
-        provider.answer(_ -> FakeProvider.text("On its way."));
+        // The second was silent for 400 of 500 ms only, which proves nothing.
+        provider.answer(_ -> text());
         assertThat(askedModel()).contains("second");
     }
 
     @Test
     void eachProviderGetsItsOwnKeyAndThinking() {
-        provider.answer(request ->
-                request.model().equals("third")
-                        ? FakeProvider.text("On its way.")
-                        : FakeProvider.status(503));
+        provider.answer(
+                request -> request.model().equals("third") ? text() : FakeProvider.status(503));
 
         assertThat(askedModel()).contains("third");
 
@@ -152,6 +196,20 @@ class ModelChainTests {
                 .isEqualTo("get_rider_search");
     }
 
+    private static Response text() {
+        return FakeProvider.text("On its way.");
+    }
+
+    /** Runs in a thread of the provider. */
+    private static Response after(int millis, Response response) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException _) {
+            Thread.currentThread().interrupt();
+        }
+        return response;
+    }
+
     private Optional<String> askedModel() {
         return chain.ask(PROMPT, Deadline.in(Duration.ofSeconds(3)))
                 .map(answer -> answer.model().name());
@@ -174,7 +232,7 @@ class ModelChainTests {
                         provider.url(), "g-key", List.of("first", "second"), "minimal"),
                 new SupportProperties.Provider(provider.url(), "o-key", List.of("third"), "none"),
                 Duration.ofSeconds(3),
-                TRY,
+                NEXT_MODEL_AFTER,
                 10,
                 Duration.ofSeconds(30),
                 Duration.ofMinutes(10),

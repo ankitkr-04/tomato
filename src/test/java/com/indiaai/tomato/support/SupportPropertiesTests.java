@@ -100,7 +100,7 @@ class SupportPropertiesTests {
                 gemini,
                 openai,
                 Duration.ofSeconds(6),
-                Duration.ofSeconds(3),
+                Duration.ofMillis(2500),
                 10,
                 Duration.ofSeconds(30),
                 Duration.ofMinutes(10),

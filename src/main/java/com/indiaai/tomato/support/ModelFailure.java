@@ -6,7 +6,6 @@ final class ModelFailure extends Exception {
     enum Kind {
         /** The next request will not help either: wrong key, model name or format. */
         OUR_MISTAKE,
-        SILENT,
         OTHER
     }
 
@@ -27,7 +26,7 @@ final class ModelFailure extends Exception {
     }
 
     static ModelFailure silent() {
-        return new ModelFailure(Kind.SILENT, "no answer in time");
+        return new ModelFailure(Kind.OTHER, "no answer in time");
     }
 
     static ModelFailure broken(String how) {

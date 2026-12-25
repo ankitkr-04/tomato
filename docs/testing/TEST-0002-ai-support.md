@@ -39,7 +39,7 @@ A model answers differently each time, so it cannot be tested like normal code. 
 | ... `answersWhateverPeopleType`, `survivesRandomTexts` | No text breaks anything | 16 chosen questions (scrambled, emoji, Hindi, Arabic, HTML, SQL, fake facts) and 400 random ones, also with broken Unicode. The provider must get valid JSON each time |
 | ... `slowModelsHoldNeitherAConnectionNorEveryThread` | A hanging provider does not stop the application | Ten calls really hang, and only then the eleventh question comes. It must be answered at once, and the database must still be reachable: the pool has exactly ten connections |
 | `NoFixedTextTests` | Without `none`, a failure is 503 `AI_UNAVAILABLE` | An application of its own, because the list is read at the start |
-| `ModelChainTests` | The next model takes over; a failing one is paused | 11 kinds of useless answers: overloaded, silent, cut off, endless, no JSON and so on. The clock is turned by the test, so a pause of a minute takes no time |
+| `ModelChainTests` | The next model takes over, a slow one may still answer, a failing one is paused | 11 kinds of useless answers: overloaded, silent, cut off, endless, no JSON and so on. The clock is turned by the test, so a pause of a minute takes no time |
 | `ModelPauseTests` | The pause doubles; ten failures at one moment count once | Otherwise one bad second would block a model for ten minutes |
 | `SupportPropertiesTests` | A wrong list of providers stops the start with a clear message | Better than an error at the first question |
 | `QuestionTests` | Invisible characters are removed, a complete order ID is found | |
@@ -100,6 +100,8 @@ Why run 3 fell back to the fixed text:
 
 So six of eight have one cause: **the free Gemini models are sometimes silent for more than 3 seconds, two of them at the same moment.** The caller still gets a true answer, only after 6 seconds and in fixed words.
 
+**Changed after these runs:** the next model is now asked after 2.5 seconds of silence, while the silent one may still answer. Whether this brings the 54 is **not measured yet**. The same 60 questions are asked again on another day, because three runs had used up much of the free limit.
+
 **Weak spots that are not false:** a question about something else ("what's the capital of France?") gets the status of the order without a word about the question. Some answers add a sentence that nobody asked for, such as "You cannot cancel this order".
 
 # What is not tested
@@ -111,4 +113,4 @@ So six of eight have one cause: **the free Gemini models are sometimes silent fo
 
 # History
 
-- 2026-12-25: written with the first three runs.
+- 2026-12-25: written with the first three runs. Later the same day the wait for a silent model was changed; a fourth run is open.
