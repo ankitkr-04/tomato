@@ -57,21 +57,21 @@ class DocsAndHealthTests {
         Map<String, String> expected =
                 Map.ofEntries(
                         entry("post /api/auth/login", "200 400 401 503"),
-                        entry("get /api/me", "200 401"),
-                        entry("post /api/users", "201 400 401 403 409 503"),
+                        entry("get /api/me", "200 401 429"),
+                        entry("post /api/users", "201 400 401 403 409 429 503"),
                         entry("post /api/eval/actors", "200 400 503"),
-                        entry("post /api/orders", "200 201 400 401 403 422 503"),
-                        entry("get /api/orders/{id}", "200 400 401 404 503"),
-                        entry("post /api/orders/{id}/status", "200 400 401 403 404 409 503"),
+                        entry("post /api/orders", "200 201 400 401 403 422 429 503"),
+                        entry("get /api/orders/{id}", "200 400 401 404 429 503"),
+                        entry("post /api/orders/{id}/status", "200 400 401 403 404 409 429 503"),
                         entry("get /api/orders/{id}/track", "200 400 401 403 404 429 503"),
                         entry("post /api/payments/webhook", "200 400 401 404 409 422 503"),
-                        entry("post /api/support/ask", "200 400 401 404 503"),
-                        entry("get /api/support/delays", "200 401 403 503"),
-                        entry("post /api/riders/{id}/location", "200 400 401 403 503"),
-                        entry("get /api/riders/{id}/offers", "200 400 401 403 503"),
+                        entry("post /api/support/ask", "200 400 401 404 429 503"),
+                        entry("get /api/support/delays", "200 401 403 429 503"),
+                        entry("post /api/riders/{id}/location", "200 400 401 403 429 503"),
+                        entry("get /api/riders/{id}/offers", "200 400 401 403 429 503"),
                         entry(
                                 "post /api/riders/{id}/offers/{offerId}/accept",
-                                "200 400 401 403 404 409 503"));
+                                "200 400 401 403 404 409 429 503"));
 
         Map<String, String> described = new HashMap<>();
         readDescription()
@@ -95,6 +95,8 @@ class DocsAndHealthTests {
                                         "/~1api~1riders~1{id}~1offers~1{offerId}~1accept/post/responses/409/description")
                                 .asString())
                 .contains("`OFFER_EXPIRED`", "`OFFER_UNAVAILABLE`");
+        assertThat(paths.at("/~1api~1orders~1{id}~1track/get/responses/429/description").asString())
+                .contains("`TOO_MANY_STREAMS`", "`TOO_MANY_REQUESTS`");
         assertThat(paths.at("/~1api~1orders/post/responses/201/content").findValuesAsString("$ref"))
                 .containsExactly("#/components/schemas/Order");
         assertThat(

@@ -13,6 +13,11 @@ tomato:
   support:
     # Whatever the environment of the machine says: no test may ask a real provider.
     providers: none
+  limits:
+    question:
+      # Tests ask hundreds of questions in a few seconds as the same customer. RateLimitTests has
+      # limits of its own.
+      requests: 0
   payments:
     webhook-secret: test-webhook-secret
   evaluation:

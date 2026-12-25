@@ -122,10 +122,24 @@ class OpenApiConfig {
             operation.addSecurityItem(new SecurityRequirement().addList(BEARER));
             addError(
                     operation, HttpStatus.UNAUTHORIZED, "The token is missing, invalid or expired");
+            addTooManyRequests(operation);
         }
         ApiResponses sorted = new ApiResponses();
         new TreeMap<>(operation.getResponses()).forEach(sorted::addApiResponse);
         operation.setResponses(sorted);
+    }
+
+    /**
+     * Every user has a limit, and an endpoint can have an error of its own with the same status.
+     */
+    private static void addTooManyRequests(Operation operation) {
+        String shared = textOf(List.of(ErrorCode.TOO_MANY_REQUESTS));
+        ApiResponse own =
+                operation.getResponses().get(String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()));
+        addError(
+                operation,
+                HttpStatus.TOO_MANY_REQUESTS,
+                own == null ? shared : own.getDescription() + " " + shared);
     }
 
     /** Endpoints without input answer from the token alone, or name BUSY themselves. */

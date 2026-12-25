@@ -18,6 +18,7 @@ In development. Nothing is deployed yet.
 | Live tracking: status, rider and arrival time as server-sent events | Done |
 | AI support | Done |
 | Simulator: 200 orders, 100 moving riders | Done |
+| Rate limits for each user | Done |
 | Public deployment | Pending |
 
 The plan for each part is in the [specifications](docs/README.md#specifications).

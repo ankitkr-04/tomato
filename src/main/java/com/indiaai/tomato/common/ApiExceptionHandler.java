@@ -1,6 +1,7 @@
 package com.indiaai.tomato.common;
 
 import com.indiaai.tomato.common.Problem.FieldProblem;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -27,14 +28,17 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
-    private static final String RETRY_AFTER_SECONDS = "1";
     private static final Pattern UPPER_CASE = Pattern.compile("([A-Z])");
 
     @ExceptionHandler
     ResponseEntity<Object> handleExpected(ApiException exception) {
         HttpHeaders headers = new HttpHeaders();
-        if (exception.problem().status() == ErrorCode.BUSY.status().value()) {
-            headers.set(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+        Duration wait = exception.retryAfterOrNull();
+        if (wait != null) {
+            // Rounded up, or a client that waits exactly this long would come too early.
+            headers.set(
+                    HttpHeaders.RETRY_AFTER,
+                    String.valueOf(wait.plusNanos(999_999_999).toSeconds()));
         }
         return respond(exception.problem(), headers);
     }

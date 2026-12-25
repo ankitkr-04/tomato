@@ -132,6 +132,19 @@ tomato:
     payment-wait: ${TOMATO_SUPPORT_PAYMENTWAIT:5m}
     # For the clock times in answers.
     time-zone: ${TOMATO_SUPPORT_TIMEZONE:Asia/Kolkata}
+  limits:
+    # Requests of one user over all endpoints: a burst at once, then so many in each period. 0
+    # requests switches a limit off. High on purpose: the test of the brief has 300 orders, and one
+    # customer may own them all and read each once a second.
+    user:
+      requests: ${TOMATO_LIMITS_USER_REQUESTS:300}
+      per: ${TOMATO_LIMITS_USER_PER:1s}
+      burst: ${TOMATO_LIMITS_USER_BURST:600}
+    # Questions of one user to support, because the free models have a daily limit.
+    question:
+      requests: ${TOMATO_LIMITS_QUESTION_REQUESTS:30}
+      per: ${TOMATO_LIMITS_QUESTION_PER:1m}
+      burst: ${TOMATO_LIMITS_QUESTION_BURST:60}
   payments:
     webhook-secret: ${TOMATO_PAYMENT_WEBHOOK_SECRET:}
   evaluation:
