@@ -6,11 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.indiaai.tomato.testing.ApiTest;
 import com.indiaai.tomato.testing.BlockedStatement;
+import com.indiaai.tomato.testing.Blocker;
 import com.indiaai.tomato.testing.BrokenTable;
 import com.indiaai.tomato.testing.TestUsers.User;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -65,7 +63,7 @@ class DispatchRaceTests {
         User rider = dispatch.riderAt(100);
         dispatch.riderAt(200);
         UUID order = dispatch.readyOrder();
-        try (Blocker blocker = new Blocker("LOCK TABLE offers IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE offers IN SHARE MODE")) {
             CompletableFuture<Boolean> first =
                     CompletableFuture.supplyAsync(dispatcher::runNextStep);
             BlockedStatement.await(jdbc, INSERT_OFFER);
@@ -81,10 +79,10 @@ class DispatchRaceTests {
     @Test
     void twoOrdersCannotTakeTheLastPlaceOfARider() throws Exception {
         User rider = dispatch.riderAt(100);
-        setCapacity(rider, 1);
+        dispatch.setCapacity(rider, 1);
         UUID first = dispatch.readyOrder();
         UUID second = dispatch.readyOrder();
-        try (Blocker blocker = new Blocker("LOCK TABLE offers IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE offers IN SHARE MODE")) {
             CompletableFuture<Boolean> worker =
                     CompletableFuture.supplyAsync(dispatcher::runNextStep);
             BlockedStatement.await(jdbc, INSERT_OFFER);
@@ -108,7 +106,9 @@ class DispatchRaceTests {
         User next = dispatch.riderAt(200);
         UUID order = dispatch.readyOrder();
         try (Blocker _ =
-                new Blocker("SELECT FROM riders WHERE id = '" + locked.id() + "' FOR UPDATE")) {
+                new Blocker(
+                        dataSource,
+                        "SELECT FROM riders WHERE id = '" + locked.id() + "' FOR UPDATE")) {
             dispatch.runDueSteps();
         }
         assertThat(dispatch.offeredTo(next)).containsExactly(order);
@@ -118,7 +118,7 @@ class DispatchRaceTests {
     void anAcceptJustBeforeTheEndBeatsTheExpiry() throws Exception {
         User rider = dispatch.riderAt(100);
         UUID order = offeredOrder();
-        try (Blocker blocker = new Blocker("LOCK TABLE orders IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE orders IN SHARE MODE")) {
             CompletableFuture<Integer> accept = acceptLater(rider, order);
             BlockedStatement.await(jdbc, ASSIGN_RIDER);
             // The offer itself is locked by the accept, so only the job can be made due.
@@ -141,7 +141,7 @@ class DispatchRaceTests {
         User rider = dispatch.riderAt(100);
         UUID order = offeredOrder();
         dispatch.letPass(order, OFFER_SECONDS);
-        try (Blocker blocker = new Blocker("LOCK TABLE riders IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE riders IN SHARE MODE")) {
             CompletableFuture<Boolean> worker =
                     CompletableFuture.supplyAsync(dispatcher::runNextStep);
             BlockedStatement.await(jdbc, CHANGE_LOAD);
@@ -172,6 +172,7 @@ class DispatchRaceTests {
         UUID row = lockedTable.equals("orders") ? order : offer;
         try (Blocker blocker =
                 new Blocker(
+                        dataSource,
                         "SELECT FROM " + lockedTable + " WHERE id = '" + row + "' FOR UPDATE")) {
             CompletableFuture<Integer> accept = acceptLater(rider, order);
             BlockedStatement.await(
@@ -191,7 +192,7 @@ class DispatchRaceTests {
     void cancellingAfterAnAcceptTakesTheOrderBack() throws Exception {
         User rider = dispatch.riderAt(100);
         UUID order = offeredOrder();
-        try (Blocker blocker = new Blocker("LOCK TABLE orders IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE orders IN SHARE MODE")) {
             CompletableFuture<Integer> accept = acceptLater(rider, order);
             BlockedStatement.await(jdbc, ASSIGN_RIDER);
             CompletableFuture<Integer> cancel = cancelLater(order);
@@ -209,7 +210,7 @@ class DispatchRaceTests {
     void acceptingDuringACancellationIsRefused() throws Exception {
         User rider = dispatch.riderAt(100);
         UUID order = offeredOrder();
-        try (Blocker blocker = new Blocker("LOCK TABLE order_events IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE order_events IN SHARE MODE")) {
             CompletableFuture<Integer> cancel = cancelLater(order);
             BlockedStatement.await(jdbc, INSERT_EVENT);
             CompletableFuture<Integer> accept = acceptLater(rider, order);
@@ -227,7 +228,7 @@ class DispatchRaceTests {
     void theSameAcceptTwiceAtOnceSucceedsTwiceAndTakesOnePlace() throws Exception {
         User rider = dispatch.riderAt(100);
         UUID order = offeredOrder();
-        try (Blocker blocker = new Blocker("LOCK TABLE orders IN SHARE MODE")) {
+        try (Blocker blocker = new Blocker(dataSource, "LOCK TABLE orders IN SHARE MODE")) {
             CompletableFuture<Integer> first = acceptLater(rider, order);
             BlockedStatement.await(jdbc, ASSIGN_RIDER);
             CompletableFuture<Integer> second = acceptLater(rider, order);
@@ -244,7 +245,7 @@ class DispatchRaceTests {
     @Test
     void manyWorkersFillEveryPlaceOnceAndNeverBlockEachOther(CapturedOutput output) {
         List<User> riders = List.of(dispatch.riderAt(100), dispatch.riderAt(200));
-        riders.forEach(rider -> setCapacity(rider, 10));
+        riders.forEach(rider -> dispatch.setCapacity(rider, 10));
         List<UUID> orders = Stream.generate(dispatch::readyOrder).limit(30).toList();
 
         // A rider who is locked at the wrong moment is passed over, so some orders need more
@@ -354,42 +355,10 @@ class DispatchRaceTests {
                                 dispatch.orders.admin, order, "'status': 'CANCELLED'")));
     }
 
-    private void setCapacity(User rider, int capacity) {
-        jdbc.sql("UPDATE riders SET capacity = :capacity WHERE id = :id")
-                .param("capacity", capacity)
-                .param("id", rider.id())
-                .update();
-    }
-
     private boolean isOver(UUID offer) {
         return jdbc.sql("SELECT expires_at <= clock_timestamp() FROM offers WHERE id = :id")
                 .param("id", offer)
                 .query(Boolean.class)
                 .single();
-    }
-
-    /** A transaction of somebody else that holds one lock. */
-    private final class Blocker implements AutoCloseable {
-
-        private final Connection connection;
-
-        Blocker(String lock) throws SQLException {
-            connection = dataSource.getConnection();
-            connection.setAutoCommit(false);
-            try (Statement statement = connection.createStatement()) {
-                statement.execute(lock);
-            }
-        }
-
-        void release() throws SQLException {
-            connection.rollback();
-        }
-
-        @Override
-        public void close() throws SQLException {
-            connection.rollback();
-            connection.setAutoCommit(true);
-            connection.close();
-        }
     }
 }

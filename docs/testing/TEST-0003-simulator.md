@@ -7,7 +7,7 @@ visibility: public
 summary: A simulator plays 200 orders with 100 moving riders through the public API and fails when an order gets two riders, a rider too many orders, or a customer a wrong live view.
 code: [simulator.py]
 tests: []
-related: [SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0009, DOM-0003, BENCH-0004, TEST-0001]
+related: [SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0009, SPEC-0010, DOM-0003, BENCH-0004, BENCH-0008, TEST-0001]
 supersedes: []
 superseded_by: []
 ---
@@ -36,6 +36,7 @@ It needs Python 3 and nothing else, and `TOMATO_EVAL_ENABLED=true` on the server
 | Orders, payments and accepts are sent **twice at the same moment** | A phone with a bad connection does that. The expected answers are 201 and 200, 200 and 409, 200 and 200 |
 | 10 of the 100 riders never answer, the others ignore 5 of 100 offers | Only then do offers run out after 30 seconds and move on to the next rider |
 | Riders ride in a straight line to the pickup and then to the customer, and send their position every 5 seconds | The nearest rider and the arrival time depend on real movement, not on random points |
+| A rider who has several orders of one restaurant takes them all, and brings the nearest one first. After a delivery with more to do, the rider needs 2 minutes at the door | The arrival time assumes the same (SPEC-0010) |
 | Riders are 30 times as fast as in real life. Pings, offers and the 30 seconds keep their real time | A ride of 15 minutes would otherwise make the run an hour long |
 | Each customer keeps a live view open until the server ends it | The view is compared with what the rider really did |
 | Everything is checked from outside | So it also works against a server whose database cannot be reached. The rules inside the database are checked by the load test ([BENCH-0004](../benchmarks/BENCH-0004-dispatch-under-load.md)) |
@@ -88,3 +89,4 @@ After the first runs the database was asked as well: no order accepted twice or 
 # History
 
 - 2026-12-25: written with the first runs.
+- 2026-12-25: riders bring several orders on one ride. The results above are from before.

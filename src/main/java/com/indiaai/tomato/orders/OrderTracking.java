@@ -7,6 +7,7 @@ import com.indiaai.tomato.common.GeoPoint;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,22 @@ public class OrderTracking {
             List<StatusEvent> events,
             Instant readAt) {}
 
+    /** An order that a rider has accepted and not finished. */
+    public record CarriedOrder(
+            UUID id, OrderStatus status, GeoPoint restaurant, GeoPoint customer) {}
+
+    public record CarriedOrders(Map<UUID, List<CarriedOrder>> byRider) {
+
+        /** Empty when the order has no rider or is the only one. */
+        public List<CarriedOrder> besides(Progress order) {
+            return order.riderIdOrNull() == null
+                    ? List.of()
+                    : byRider.getOrDefault(order.riderIdOrNull(), List.of()).stream()
+                            .filter(other -> !other.id().equals(order.id()))
+                            .toList();
+        }
+    }
+
     private final OrderRepository orders;
 
     OrderTracking(OrderRepository orders) {
@@ -45,5 +62,9 @@ public class OrderTracking {
 
     public List<Progress> read(Collection<UUID> ids) {
         return orders.findProgress(ids);
+    }
+
+    public CarriedOrders readCarried(Collection<UUID> riderIds) {
+        return new CarriedOrders(riderIds.isEmpty() ? Map.of() : orders.findCarried(riderIds));
     }
 }

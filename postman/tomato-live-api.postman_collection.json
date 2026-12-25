@@ -2221,6 +2221,74 @@
             },
             "url": "{{base_url}}/api/riders/{{rider_id}}/offers/00000000-0000-0000-0000-000000000000/accept"
           }
+        },
+        {
+          "name": "Where orders wait for riders (surge), as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: waiting orders, free riders and pairs\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys(\"pairing_enabled\", \"waiting_orders\", \"free_riders\", \"restaurants\", \"pairs_last_hour\");",
+                  "    pm.expect(body.pairs_last_hour).to.have.all.keys(\"offered\", \"accepted\");",
+                  "    pm.expect(body.restaurants.length).to.be.at.most(50);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/dispatch/surge",
+            "description": "A surge is when more orders wait around a restaurant than riders are free there. A rider who is already collecting at the restaurant is then asked first. See SPEC-0010."
+          }
+        },
+        {
+          "name": "Error: customers do not see the surge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403: FORBIDDEN\", () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/dispatch/surge"
+          }
         }
       ]
     },

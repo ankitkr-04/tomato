@@ -32,6 +32,7 @@ class SecurityConfig {
     private static final String RIDER_LOCATION = "/api/riders/*/location";
     private static final String RIDER_OFFERS = "/api/riders/*/offers";
     private static final String ACCEPT_OFFER = "/api/riders/*/offers/*/accept";
+    private static final String SURGE = "/api/dispatch/surge";
     private static final String SUPPORT_DELAYS = "/api/support/delays";
     private static final String PAYMENT_WEBHOOK = "/api/payments/webhook";
 
@@ -83,7 +84,7 @@ class SecurityConfig {
                                 .permitAll()
                                 .requestMatchers(HttpMethod.POST, UserController.PATH)
                                 .hasRole(Role.ADMIN.name())
-                                .requestMatchers(HttpMethod.GET, SUPPORT_DELAYS)
+                                .requestMatchers(HttpMethod.GET, SUPPORT_DELAYS, SURGE)
                                 .hasRole(Role.ADMIN.name())
                                 .requestMatchers(HttpMethod.POST, ORDERS)
                                 .hasRole(Role.CUSTOMER.name())

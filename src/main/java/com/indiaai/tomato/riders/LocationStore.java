@@ -4,6 +4,7 @@ import com.indiaai.tomato.common.GeoPoint;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,4 +35,13 @@ public interface LocationStore {
      */
     Optional<NearbyRider> lockNearestFree(
             GeoPoint centre, double radiusMetres, Collection<UUID> excluded);
+
+    /**
+     * The first of these riders who is online, has exactly one order or open offer, and a free
+     * place. Locks and passes over like {@link #lockNearestFree}.
+     */
+    Optional<UUID> lockFirstWithOneOrder(List<UUID> bestFirst);
+
+    /** Positions of the riders who are online and have no order and no open offer. */
+    List<GeoPoint> findWithoutOrders();
 }

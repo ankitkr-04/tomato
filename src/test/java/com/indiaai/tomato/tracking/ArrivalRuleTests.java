@@ -61,7 +61,11 @@ class ArrivalRuleTests {
 
         assertThat(
                         ArrivalRule.estimate(
-                                status, order(acceptedMinutesAgo), rider, TestSettings.DEFAULTS))
+                                status,
+                                order(acceptedMinutesAgo),
+                                rider,
+                                List.of(),
+                                TestSettings.DEFAULTS))
                 .contains(
                         new Eta(
                                 seconds,
@@ -72,7 +76,8 @@ class ArrivalRuleTests {
     @ParameterizedTest
     @EnumSource(names = {"PLACED", "DELIVERED", "CANCELLED", "DELIVERY_FAILED"})
     void estimatesNothingBeforeThePaymentAndAfterTheEnd(OrderStatus status) {
-        assertThat(ArrivalRule.estimate(status, order(20), null, TestSettings.DEFAULTS)).isEmpty();
+        assertThat(ArrivalRule.estimate(status, order(20), null, List.of(), TestSettings.DEFAULTS))
+                .isEmpty();
     }
 
     /**

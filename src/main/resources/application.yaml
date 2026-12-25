@@ -80,6 +80,13 @@ tomato:
       max-delay: ${TOMATO_DISPATCH_RETRY_MAXDELAY:10s}
     # For an order whose step failed with an error, so that it does not hold up the others.
     pause-after-error: ${TOMATO_DISPATCH_PAUSEAFTERERROR:5s}
+    # In a surge, a second order for a rider who is already collecting at the same restaurant.
+    pairing:
+      enabled: ${TOMATO_DISPATCH_PAIRING_ENABLED:true}
+      # How much later the second customer may get the food than by a direct ride.
+      max-delay: ${TOMATO_DISPATCH_PAIRING_MAXDELAY:6m}
+      # A surge is more waiting orders for each free rider than this. 0 means always.
+      surge-above: ${TOMATO_DISPATCH_PAIRING_SURGEABOVE:1.0}
   tracking:
     # How often the watched orders are read. 0 switches it off, then no stream gets an event.
     refresh-every: ${TOMATO_TRACKING_REFRESHEVERY:1s}
@@ -95,6 +102,8 @@ tomato:
     road-factor: ${TOMATO_TRACKING_ROADFACTOR:1.4}
     speed-kmh: ${TOMATO_TRACKING_SPEEDKMH:20}
     preparation: ${TOMATO_TRACKING_PREPARATION:15m}
+    # Handing over at a door, for the customers who come after it.
+    stop-time: ${TOMATO_TRACKING_STOPTIME:2m}
     # Without a new ping, a changed arrival time is sent only when it has moved by this much.
     resend-arrival-after: ${TOMATO_TRACKING_RESENDARRIVALAFTER:30s}
   support:

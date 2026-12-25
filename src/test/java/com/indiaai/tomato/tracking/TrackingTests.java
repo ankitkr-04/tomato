@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +47,11 @@ class TrackingTests {
     @Autowired private TestUsers users;
     @Autowired private JdbcClient jdbc;
     @Autowired private RestTestClient client;
+
+    @BeforeEach
+    void startWithoutOldOrders() {
+        tracking.orders.takeOldOrdersFromTheRider();
+    }
 
     @AfterEach
     void endAllStreams() {
@@ -89,17 +95,7 @@ class TrackingTests {
         try (TestStream stream = tracking.watch(tracking.orders.customer, order)) {
             tracker.refresh();
             JsonNode eta = stream.next("status").path("eta");
-            JsonNode arrival =
-                    client.post()
-                            .uri("/api/support/ask")
-                            .header("Authorization", "Bearer " + tracking.orders.customer.token())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .body("{\"question\": \"when?\", \"order_id\": \"" + order + "\"}")
-                            .exchange()
-                            .expectBody(JsonNode.class)
-                            .returnResult()
-                            .getResponseBody()
-                            .at("/facts/arrival");
+            JsonNode arrival = arrivalInSupport(order);
 
             assertThat(eta.path("seconds").asInt()).isEqualTo(841);
             assertThat(arrival.path("minutes_left").asInt()).isEqualTo(14);
@@ -113,6 +109,40 @@ class TrackingTests {
                                     || time.endsWith(clock.format(arrivesAt.plusSeconds(60)))
                                     || time.endsWith(clock.format(arrivesAt.minusSeconds(60))));
         }
+    }
+
+    /** One rider brings both. The other customer lives on the way, and a stop there takes time. */
+    @Test
+    void theArrivalCountsTheCustomerWhoComesFirst() throws Exception {
+        UUID second = tracking.order(PICKED_UP);
+        UUID first = tracking.order(PICKED_UP);
+        jdbc.sql("UPDATE orders SET lat = 12.92 WHERE id = :id").param("id", first).update();
+        tracking.ping(tracking.rider, 12.93);
+        try (TestStream stream = tracking.watch(tracking.orders.customer, second)) {
+            tracker.refresh();
+            // 280.2 to the first, 120 at the door, 560.4 to the second.
+            assertThat(stream.next("status").at("/eta/seconds").asInt()).isEqualTo(961);
+            assertThat(arrivalInSupport(second).path("minutes_left").asInt()).isEqualTo(16);
+
+            tracking.change(tracking.rider, first, "DELIVERED");
+            tracking.ping(tracking.rider, 12.92);
+            tracker.refresh();
+            assertThat(stream.next("location").at("/eta/seconds").asInt()).isEqualTo(560);
+            assertThat(arrivalInSupport(second).path("minutes_left").asInt()).isEqualTo(9);
+        }
+    }
+
+    private JsonNode arrivalInSupport(UUID order) {
+        return client.post()
+                .uri("/api/support/ask")
+                .header("Authorization", "Bearer " + tracking.orders.customer.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"question\": \"when?\", \"order_id\": \"" + order + "\"}")
+                .exchange()
+                .expectBody(JsonNode.class)
+                .returnResult()
+                .getResponseBody()
+                .at("/facts/arrival");
     }
 
     @Test

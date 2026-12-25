@@ -3,6 +3,7 @@ package com.indiaai.tomato.dispatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.indiaai.tomato.dispatch.DispatchProperties.Pairing;
 import com.indiaai.tomato.dispatch.DispatchProperties.Retry;
 import java.time.Duration;
 import java.util.List;
@@ -53,6 +54,9 @@ class DispatchPropertiesTests {
         expectRefusal(() -> new Retry(SECOND, 0.9, SECOND), "retry.multiplier");
         expectRefusal(() -> new Retry(SECOND, Double.NaN, SECOND), "retry.multiplier");
         expectRefusal(() -> new Retry(SECOND, 1, Duration.ofMillis(999)), "retry.max-delay");
+        expectRefusal(() -> new Pairing(true, Duration.ofMillis(-1), 1), "pairing.max-delay");
+        expectRefusal(() -> new Pairing(true, SECOND, -0.1), "pairing.surge-above");
+        expectRefusal(() -> new Pairing(true, SECOND, Double.NaN), "pairing.surge-above");
     }
 
     private static void expectRefusal(Runnable settings, String name) {
@@ -72,6 +76,7 @@ class DispatchPropertiesTests {
                 wideRadiusKm,
                 Duration.ofSeconds(30),
                 new Retry(SECOND, 1, SECOND),
-                Duration.ofSeconds(5));
+                Duration.ofSeconds(5),
+                new Pairing(true, Duration.ofMinutes(6), 1));
     }
 }

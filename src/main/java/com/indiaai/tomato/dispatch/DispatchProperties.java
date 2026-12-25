@@ -14,7 +14,8 @@ record DispatchProperties(
         double wideRadiusKm,
         Duration widenAfter,
         Retry retry,
-        Duration pauseAfterError) {
+        Duration pauseAfterError,
+        Pairing pairing) {
 
     private static final String NAME = "tomato.dispatch.";
 
@@ -28,6 +29,21 @@ record DispatchProperties(
         require(radiusKm > 0, "radius-km must be positive");
         require(wideRadiusKm >= radiusKm, "wide-radius-km must not be below radius-km");
         require(retry != null, "retry is missing");
+        require(pairing != null, "pairing is missing");
+    }
+
+    /**
+     * When a rider gets a second order on the same route. {@code surgeAbove} counts waiting orders
+     * for each free rider, so 0 means always. See SPEC-0010.
+     */
+    record Pairing(boolean enabled, Duration maxDelay, double surgeAbove) {
+
+        Pairing {
+            require(
+                    maxDelay != null && !maxDelay.isNegative(),
+                    "pairing.max-delay must not be negative");
+            require(surgeAbove >= 0, "pairing.surge-above must not be negative");
+        }
     }
 
     /** How long an order waits before the next search while no rider is free. */

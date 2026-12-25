@@ -15,6 +15,7 @@ final class TestSettings {
                     1.4,
                     20,
                     Duration.ofMinutes(15),
+                    Duration.ofMinutes(2),
                     Duration.ofSeconds(30));
 
     private TestSettings() {}

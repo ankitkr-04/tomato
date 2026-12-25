@@ -7,7 +7,7 @@ visibility: public
 summary: Every test class of the project with the rule it proves and the reason for its design, and the result of the last full run.
 code: [scripts/test-report.py]
 tests: [src/test/java/com/indiaai/tomato]
-related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, SPEC-0009, DOM-0003, RUN-0002, TEST-0002, TEST-0003]
+related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, SPEC-0009, SPEC-0010, DOM-0003, RUN-0002, TEST-0002, TEST-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -77,6 +77,9 @@ Workers and the refresh of live tracking are off in the tests. Each test runs th
 | `OfferTests` | Who is asked, for how long, and who comes next | One step at a time, with offers moved into the past |
 | `DispatchRaceTests` | Never two riders for one order, never more orders than a rider can carry | Nine forced races, such as an accept during the expiry. Then many workers at once, and the database is asked for broken rules |
 | `DispatchWorkersTests` | The whole flow works without help | The only class with running workers |
+| `PairTests` (SPEC-0010) | In a surge a rider who is already collecting there is asked, and nobody who does not fit | One situation, changed in one point each time: food picked up, no free place, offline, wrong direction. The unchanged situation is a case too and must give a pair, otherwise the others would prove nothing |
+| `PairRaceTests` (SPEC-0010) | A second order breaks no rule of the first | Forced races: the last place, a locked rider, the first order picked up or cancelled in the middle |
+| `SurgeTests` (SPEC-0010) | More waiting orders than free riders, counted around the restaurant | Values without a database |
 | `DispatchMigrationTests`, `DispatchPropertiesTests` | Orders from before dispatch existed get a rider; the waits grow as they should | Builds a database as it was before, puts orders in, then updates it |
 
 ## Live tracking (SPEC-0005)
@@ -84,6 +87,7 @@ Workers and the refresh of live tracking are off in the tests. Each test runs th
 | Test | Proves | How, and why like this |
 |---|---|---|
 | `ArrivalRuleTests` | The table of arrival times | All points lie on one meridian, where a distance can be calculated by hand |
+| `RouteRuleTests` (SPEC-0010) | The time with several orders, and how much later the second customer gets the food | One kilometre is a ride of 252 seconds, so every way can be added by hand |
 | `TrackingStreamTests` | Which event is sent when | A recorder instead of a connection, and a clock to turn, because "30 seconds later" cannot be waited for |
 | `TrackingTests` | What a real client receives, and that support names the same arrival time | A client that reads line by line like `curl -N` |
 | `TrackingLimitsTests` | A client that stops reading delays nobody | An application of its own with small limits, so that a test can reach them |

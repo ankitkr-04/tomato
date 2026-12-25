@@ -2,12 +2,12 @@
 id: SPEC-0010
 title: Two orders on one route, when riders are scarce
 type: spec
-status: proposed
+status: approved
 visibility: public
 summary: When more orders wait than riders are free around a restaurant, a second order goes to a rider who is already collecting there, if nobody gets the food much later.
-code: []
-tests: []
-related: [SPEC-0004, SPEC-0005, SPEC-0007, DOM-0001, DOM-0002, DOM-0003, ADR-0005, TEST-0003]
+code: [src/main/java/com/indiaai/tomato/dispatch, src/main/java/com/indiaai/tomato/tracking/RouteRule.java, src/main/java/com/indiaai/tomato/tracking/ArrivalRule.java, src/main/java/com/indiaai/tomato/orders/OrderAssignments.java, src/main/java/com/indiaai/tomato/orders/OrderTracking.java, src/main/java/com/indiaai/tomato/riders/RiderPlaces.java, src/main/resources/db/migration/V6__pairs.sql, src/main/resources/application.yaml]
+tests: [src/test/java/com/indiaai/tomato/dispatch/PairTests.java, src/test/java/com/indiaai/tomato/dispatch/PairRaceTests.java, src/test/java/com/indiaai/tomato/dispatch/SurgeTests.java, src/test/java/com/indiaai/tomato/tracking/RouteRuleTests.java]
+related: [SPEC-0004, SPEC-0005, SPEC-0007, DOM-0001, DOM-0002, DOM-0003, ADR-0005, TEST-0003, BENCH-0008]
 supersedes: []
 superseded_by: []
 ---
@@ -128,15 +128,17 @@ DOM-0003, all rules unchanged. **This feature changes only who is asked, never w
 The step of a worker in SPEC-0004 gets one addition before point 4:
 
 1. Read the riders who are collecting at this restaurant, with their customers. Mostly there are none, and nothing else is read.
-2. Read waiting orders and free riders. No surge: go on as before.
-3. Calculate the delays in Java and sort the fitting riders.
+2. Calculate the delays in Java and sort the fitting riders. Nobody fits: go on as before.
+3. Read waiting orders and free riders. No surge: go on as before.
 4. In **one** statement lock the best of them that is not locked (`FOR NO KEY UPDATE OF riders SKIP LOCKED LIMIT 1`), and check again that the load is 1 and below capacity. Then add 1 and insert the offer.
 
 The lock order stays job, order, offer, rider. The first order is only read, never locked, because a transaction locks one order.
 
-If step 4 finds nobody, the nearest rider is searched as before. The first statement has then locked no rider, which a test must prove on PostgreSQL 19.
+If step 4 finds nobody, the nearest rider is searched as before. A rider who was locked by somebody else is then not held (tested). One case is different, checked on PostgreSQL 19.0: a rider who changes in the milliseconds **while** the statement runs, and no longer fits, stays locked until this transaction ends. Two riders are then locked for a moment. That cannot become a deadlock, because after this point the worker never waits for a rider: the next search passes over locked ones too.
 
-Migration V6: column `offers.paired_with`, and two partial indexes on `orders`, for active orders by rider and by restaurant.
+Storing `paired_with` checks that the first order exists. That check does not wait for somebody who is changing the order, because all changes use `FOR NO KEY UPDATE` (tested). Otherwise a worker could hold a rider and wait for an order, against the lock order.
+
+Migration V6: column `offers.paired_with`, and one partial index on `orders` with the few that are on the way. Measured with 100,000 orders, 1,700 of them on the way: the riders who are collecting at a restaurant are found in 0.4 ms, without the index in 8.7 ms. A second index by restaurant would need 0.1 ms, which nobody would notice, and would have to be kept up to date with every order.
 
 # Authorization and visibility
 
@@ -201,7 +203,7 @@ On PostgreSQL 19 unless marked *unit*. All existing tests must pass **unchanged*
 **Load**
 
 18. The load test of BENCH-0004 with pairing on: the same audit, no rule broken, READY to first offer not noticeably slower.
-19. The simulator, with riders who collect two orders at once: the same seed with pairing off and on. Reported: kilometres, READY to delivered (median, 95 of 100, longest), number of pairs. **If pairing does not make things better, it is switched off by default and the document says so.**
+19. The simulator, with riders who collect two orders at once: the same seed with pairing off and on. Reported: kilometres, READY to delivered (median, 95 of 100, longest), number of pairs. **If pairing does not make things better, it is switched off by default and the document says so.** Result (BENCH-0008): 4 of 100 kilometres less, no noticeable gain in time, no harm. The owner decided to leave it on.
 20. Planted mistakes in the new code, as for dispatch.
 
 # Open questions
@@ -211,3 +213,6 @@ None.
 # History
 
 - 2026-12-25: proposed. The owner wants the limit as a setting, the admin endpoint, and the first stop in the arrival time of the second customer.
+- 2026-12-25: rules, settings, admin endpoint, change of the arrival time and test plan approved by the owner.
+- 2026-12-25: implemented. Two details of the plan were wrong and are corrected under "Transactions and concurrency": one index is enough, and a search that finds nobody can keep one rider locked for a moment.
+- 2026-12-25: measured (BENCH-0008). The gain is small. The owner decided that pairs stay on by default, because they do no harm.

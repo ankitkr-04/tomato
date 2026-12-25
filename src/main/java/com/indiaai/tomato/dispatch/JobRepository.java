@@ -2,6 +2,7 @@ package com.indiaai.tomato.dispatch;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -46,6 +47,19 @@ class JobRepository {
                         """)
                 .query(Job.class)
                 .optional();
+    }
+
+    /** Also orders that have ended in the meantime; their job goes when it is next due. */
+    List<UUID> findWithoutOffer() {
+        return jdbc.sql(
+                        """
+                        SELECT order_id FROM dispatch_jobs
+                        WHERE NOT EXISTS (
+                            SELECT FROM offers
+                            WHERE offers.order_id = dispatch_jobs.order_id AND status IN ('PENDING', 'ACCEPTED'))
+                        """)
+                .query(UUID.class)
+                .list();
     }
 
     /** After an offer, or while one runs. The next search counts its tries from the start. */

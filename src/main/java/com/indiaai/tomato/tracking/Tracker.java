@@ -1,6 +1,7 @@
 package com.indiaai.tomato.tracking;
 
 import com.indiaai.tomato.orders.OrderTracking;
+import com.indiaai.tomato.orders.OrderTracking.CarriedOrders;
 import com.indiaai.tomato.orders.OrderTracking.Progress;
 import com.indiaai.tomato.riders.LocationStore;
 import com.indiaai.tomato.riders.LocationStore.LastPosition;
@@ -74,11 +75,12 @@ class Tracker {
                         .collect(Collectors.toSet());
         Map<UUID, LastPosition> positions =
                 riderIds.isEmpty() ? Map.of() : locations.findLast(riderIds);
+        CarriedOrders carried = orders.readCarried(riderIds);
         Map<UUID, TrackedOrder> orderById = new HashMap<>();
         for (Progress order : progress) {
             LastPosition rider =
                     order.riderIdOrNull() == null ? null : positions.get(order.riderIdOrNull());
-            orderById.put(order.id(), new TrackedOrder(order, rider));
+            orderById.put(order.id(), new TrackedOrder(order, rider, carried.besides(order)));
         }
         return orderById;
     }

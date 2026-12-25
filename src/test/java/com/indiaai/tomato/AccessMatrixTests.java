@@ -44,6 +44,7 @@ class AccessMatrixTests {
                     entry("GET /api/riders/{id}/offers", EnumSet.of(RIDER, ADMIN)),
                     entry("POST /api/support/ask", EnumSet.allOf(Role.class)),
                     entry("GET /api/support/delays", EnumSet.of(ADMIN)),
+                    entry("GET /api/dispatch/surge", EnumSet.of(ADMIN)),
                     entry("POST /api/riders/{id}/offers/{offerId}/accept", EnumSet.of(RIDER)));
 
     private static final Set<String> OPEN =

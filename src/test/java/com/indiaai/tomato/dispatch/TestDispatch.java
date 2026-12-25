@@ -10,6 +10,7 @@ import com.indiaai.tomato.riders.LocationStore;
 import com.indiaai.tomato.testing.TestUsers;
 import com.indiaai.tomato.testing.TestUsers.User;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -68,6 +69,50 @@ class TestDispatch {
         UUID order = orders.orderWith(OrderStatus.ACCEPTED);
         change(orders.restaurant, order, "READY", 200);
         return order;
+    }
+
+    /** An order for a customer who lives this far north of the restaurant, or south if negative. */
+    UUID readyOrder(double customerKm) {
+        return readyOrder(north(customerKm));
+    }
+
+    UUID readyOrder(GeoPoint customer) {
+        UUID order = orders.orderWith(OrderStatus.ACCEPTED);
+        jdbc.sql("UPDATE orders SET lat = :lat, lng = :lng WHERE id = :id")
+                .param("lat", customer.lat())
+                .param("lng", customer.lng())
+                .param("id", order)
+                .update();
+        change(orders.restaurant, order, "READY", 200);
+        return order;
+    }
+
+    static GeoPoint north(double km) {
+        GeoPoint restaurant = TestUsers.POSITION;
+        return new GeoPoint(restaurant.lat() + km * 1000 / METRES_PER_DEGREE, restaurant.lng());
+    }
+
+    /** Fails when somebody else is nearer, or was chosen because of the route. */
+    UUID acceptedOrder(User rider, GeoPoint customer) {
+        UUID order = readyOrder(customer);
+        runDueSteps();
+        accept(rider, rider.id(), lastOffer(order)).expectStatus().isOk();
+        return order;
+    }
+
+    /** Empty when the rider was the nearest one. */
+    Optional<UUID> pairedWith(UUID order) {
+        return jdbc.sql("SELECT paired_with FROM offers WHERE id = :offer")
+                .param("offer", lastOffer(order))
+                .query(UUID.class)
+                .optional();
+    }
+
+    void setCapacity(User rider, int capacity) {
+        jdbc.sql("UPDATE riders SET capacity = :capacity WHERE id = :id")
+                .param("capacity", capacity)
+                .param("id", rider.id())
+                .update();
     }
 
     void change(User caller, UUID order, String status, int expected) {

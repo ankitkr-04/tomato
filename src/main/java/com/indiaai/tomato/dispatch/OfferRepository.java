@@ -24,6 +24,9 @@ class OfferRepository {
     /** {@code secondsAgo} counts from the end of the last offer to this rider. */
     record AskedRider(UUID riderId, double secondsAgo) {}
 
+    /** Offers of a second order on the same route. */
+    record PairCount(int offered, int accepted) {}
+
     private final JdbcClient jdbc;
 
     OfferRepository(JdbcClient jdbc) {
@@ -93,18 +96,30 @@ class OfferRepository {
                 .single();
     }
 
+    PairCount countPairsOfLastHour() {
+        return jdbc.sql(
+                        """
+                        SELECT count(*) AS offered, count(*) FILTER (WHERE accepted_at IS NOT NULL) AS accepted
+                        FROM offers
+                        WHERE paired_with IS NOT NULL AND created_at > statement_timestamp() - interval '1 hour'
+                        """)
+                .query(PairCount.class)
+                .single();
+    }
+
     /** Returns when the offer ends. */
-    OffsetDateTime insert(UUID orderId, UUID riderId, Duration validFor) {
+    OffsetDateTime insert(UUID orderId, UUID riderId, UUID pairedWithOrNull, Duration validFor) {
         return jdbc.sql(
                         // One reading of the clock, so that the offer has exactly its length.
                         """
-                        INSERT INTO offers (order_id, rider_id, created_at, expires_at)
-                        SELECT :orderId, :riderId, time, time + make_interval(secs => :seconds)
+                        INSERT INTO offers (order_id, rider_id, paired_with, created_at, expires_at)
+                        SELECT :orderId, :riderId, CAST(:pairedWith AS uuid), time, time + make_interval(secs => :seconds)
                         FROM clock_timestamp() AS time
                         RETURNING expires_at
                         """)
                 .param("orderId", orderId)
                 .param("riderId", riderId)
+                .param("pairedWith", pairedWithOrNull)
                 .param("seconds", validFor.toMillis() / 1000.0)
                 .query(OffsetDateTime.class)
                 .single();

@@ -58,6 +58,11 @@ class SupportTests {
         PROVIDER.answer(_ -> text("I do not have this information about your order."));
     }
 
+    @BeforeEach
+    void startWithoutOldOrders() {
+        support.orders.takeOldOrdersFromTheRider();
+    }
+
     @Test
     void theModelWordsTheFactsAndTheCallerSeesBoth() {
         UUID order = support.order(OrderStatus.PICKED_UP, 40, 39, 10, 5);

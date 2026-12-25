@@ -19,6 +19,7 @@ In development. Nothing is deployed yet.
 | AI support | Done |
 | Simulator: 200 orders, 100 moving riders | Done |
 | Rate limits for each user | Done |
+| Surge: when riders are scarce, two orders of one restaurant on one route go to one rider | Done |
 | Public deployment | Pending |
 
 The plan for each part is in the [specifications](docs/README.md#specifications).

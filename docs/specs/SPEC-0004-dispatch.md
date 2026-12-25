@@ -18,7 +18,7 @@ Within seconds of READY the nearest free rider gets an offer. An offer that is n
 
 In scope: the job queue, the workers, offers, accepting, reserving and releasing places, and what a rider may see of an offered order.
 
-Out of scope: declining an offer, taking an accepted order away from a rider, two orders planned together, surge (see "Later").
+Out of scope: declining an offer, taking an accepted order away from a rider, the choice of a rider for two orders on one route during a surge (SPEC-0010).
 
 # Contract
 
@@ -211,10 +211,6 @@ On PostgreSQL 19. The workers are off, and the test starts each step itself, unl
 
 # Later
 
-Only when all mandatory parts work, and switched off without any effect on them:
-
-- **Two orders for one rider:** same restaurant, not picked up yet, both sequences of delivery compared, the first customer at most 6 minutes later. Two separate offers, because an offer has one order. Preferred only while more orders wait than riders are free.
-- **Surge:** waiting orders divided by free riders in an area. It switches the pairing on. No prices.
 - **Version 2:** an admin takes an accepted order away from a rider, and it is offered again.
 
 # Open questions
@@ -230,3 +226,4 @@ None.
 - 2026-12-24: implemented, tests 1 to 15. Two details differ from the plan and are corrected above: one call for every status change instead of two, and what the warning about overdue jobs can show. The contract is unchanged.
 - 2026-12-24: tests 16 and 17 done (BENCH-0004, BENCH-0001). No rule broken. A thousand orders without a rider delay new ones by more than 4 seconds, so other retry defaults are proposed there.
 - 2026-12-24: the owner approved `multiplier: 2.0` as the default. Measured in the second run of BENCH-0004.
+- 2026-12-25: the bonus parts moved from "Later" to SPEC-0010.

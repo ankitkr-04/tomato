@@ -258,7 +258,7 @@ class TrackingStreamTests {
     private static final UUID ORDER = UUID.randomUUID();
 
     private void refresh(Progress order, LastPosition riderOrNull) {
-        stream.update(new TrackedOrder(order, riderOrNull), now);
+        stream.update(new TrackedOrder(order, riderOrNull, List.of()), now);
     }
 
     private String nextSent() throws InterruptedException {

@@ -1,12 +1,14 @@
 package com.indiaai.tomato.tracking;
 
-import com.indiaai.tomato.common.GeoPoint;
 import com.indiaai.tomato.orders.OrderStatus;
+import com.indiaai.tomato.orders.OrderTracking.CarriedOrder;
 import com.indiaai.tomato.orders.OrderTracking.Progress;
 import com.indiaai.tomato.riders.LocationStore.LastPosition;
 import com.indiaai.tomato.tracking.TrackingState.Eta;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -14,39 +16,34 @@ import java.util.Optional;
  */
 final class ArrivalRule {
 
-    private static final double SECONDS_PER_HOUR = 3600;
-
     private ArrivalRule() {}
 
     /**
      * The status is passed separately, because an event may tell about one that the order has left
-     * already.
+     * already. {@code others} are the rider's other orders, which may come first.
      */
     static Optional<Eta> estimate(
             OrderStatus status,
             Progress order,
             LastPosition riderOrNull,
+            List<CarriedOrder> others,
             TrackingProperties settings) {
-        double delivery = ride(order.restaurant(), order.customer(), settings);
+        double delivery = RouteRule.ride(order.restaurant(), order.customer(), settings);
         return switch (status) {
             case ACCEPTED -> {
                 double kitchen = kitchenSecondsLeft(order, settings);
                 yield eta(order, Math.max(0, kitchen) + delivery, kitchen < 0);
             }
-            case READY ->
+            case READY, PICKED_UP ->
                     riderOrNull == null
                             ? eta(order, delivery, true)
                             : eta(
                                     order,
-                                    ride(riderOrNull.point(), order.restaurant(), settings)
-                                            + delivery,
-                                    !riderOrNull.online());
-            case PICKED_UP ->
-                    riderOrNull == null
-                            ? eta(order, delivery, true)
-                            : eta(
-                                    order,
-                                    ride(riderOrNull.point(), order.customer(), settings),
+                                    RouteRule.secondsUntil(
+                                            order.id(),
+                                            riderOrNull.point(),
+                                            with(order, status, others),
+                                            settings),
                                     !riderOrNull.online());
             case PLACED, DELIVERED, CANCELLED, DELIVERY_FAILED -> Optional.empty();
         };
@@ -54,7 +51,15 @@ final class ArrivalRule {
 
     /** From the restaurant to the customer. */
     static Duration ride(Progress order, TrackingProperties settings) {
-        return Duration.ofSeconds(Math.round(ride(order.restaurant(), order.customer(), settings)));
+        return Duration.ofSeconds(
+                Math.round(RouteRule.ride(order.restaurant(), order.customer(), settings)));
+    }
+
+    private static List<CarriedOrder> with(
+            Progress order, OrderStatus status, List<CarriedOrder> others) {
+        List<CarriedOrder> all = new ArrayList<>(others);
+        all.add(new CarriedOrder(order.id(), status, order.restaurant(), order.customer()));
+        return all;
     }
 
     /** Negative when the kitchen needs longer than assumed. */
@@ -64,13 +69,6 @@ final class ArrivalRule {
                                 order.acceptedAtOrNull().plus(settings.preparation()))
                         .toMillis()
                 / 1000.0;
-    }
-
-    private static double ride(GeoPoint from, GeoPoint to, TrackingProperties settings) {
-        return from.kilometresTo(to)
-                * settings.roadFactor()
-                / settings.speedKmh()
-                * SECONDS_PER_HOUR;
     }
 
     private static Optional<Eta> eta(Progress order, double seconds, boolean uncertain) {

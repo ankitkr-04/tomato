@@ -4,6 +4,7 @@ import com.indiaai.tomato.common.GeoPoint;
 import com.indiaai.tomato.common.OpenTransaction;
 import com.indiaai.tomato.riders.LocationStore.NearbyRider;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,6 +35,19 @@ public class RiderPlaces {
                         .map(NearbyRider::riderId);
         rider.ifPresent(id -> changeLoad(id, 1));
         return rider;
+    }
+
+    /** Takes a place of the first of these riders who is online and has exactly one order. */
+    public Optional<UUID> reserveSecond(List<UUID> bestFirst) {
+        OpenTransaction.require();
+        Optional<UUID> rider = locations.lockFirstWithOneOrder(bestFirst);
+        rider.ifPresent(id -> changeLoad(id, 1));
+        return rider;
+    }
+
+    /** Where the riders are who are online and have neither an order nor an open offer. */
+    public List<GeoPoint> findFreeRiders() {
+        return locations.findWithoutOrders();
     }
 
     public void release(UUID riderId) {

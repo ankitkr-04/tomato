@@ -3,7 +3,10 @@ package com.indiaai.tomato.orders;
 import com.indiaai.tomato.auth.Caller;
 import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.common.GeoPoint;
+import com.indiaai.tomato.orders.OrderAssignments.CollectedOrder;
+import com.indiaai.tomato.orders.OrderAssignments.WaitingRestaurant;
 import com.indiaai.tomato.orders.OrderQuestions.RecentOrder;
+import com.indiaai.tomato.orders.OrderTracking.CarriedOrder;
 import com.indiaai.tomato.orders.OrderTracking.Progress;
 import com.indiaai.tomato.orders.OrderTracking.StatusEvent;
 import java.math.BigDecimal;
@@ -14,7 +17,9 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,7 +36,12 @@ class OrderRepository {
             String idempotencyKey,
             String requestJson) {}
 
-    record Pickup(OrderStatus status, UUID riderIdOrNull, GeoPoint restaurant) {}
+    record Pickup(
+            OrderStatus status,
+            UUID riderIdOrNull,
+            UUID restaurantId,
+            GeoPoint restaurant,
+            GeoPoint customer) {}
 
     /** {@code created} is false when the key already had an order, which is then returned. */
     record Insertion(Order order, boolean created, boolean sameRequest) {}
@@ -125,16 +135,14 @@ class OrderRepository {
                         ) AS events
                         WHERE orders.id = ANY (CAST(:ids AS uuid[]))
                         """)
-                .param("ids", ids.stream().map(UUID::toString).toArray(String[]::new))
+                .param("ids", toArray(ids))
                 .query((row, _) ->
                         new Progress(
                                 row.getObject("id", UUID.class),
                                 OrderStatus.valueOf(row.getString("status")),
                                 row.getObject("rider_id", UUID.class),
-                                new GeoPoint(
-                                        row.getDouble("restaurant_lat"),
-                                        row.getDouble("restaurant_lng")),
-                                new GeoPoint(row.getDouble("lat"), row.getDouble("lng")),
+                                restaurantOf(row),
+                                customerOf(row),
                                 instantOrNull(row, "accepted_at"),
                                 toEvents(row),
                                 instantOrNull(row, "read_at")))
@@ -208,7 +216,9 @@ class OrderRepository {
     Optional<Pickup> lockForDispatch(UUID id) {
         return jdbc.sql(
                         """
-                        SELECT orders.status, orders.rider_id, restaurants.lat, restaurants.lng
+                        SELECT orders.status, orders.rider_id, orders.restaurant_id,
+                               orders.lat, orders.lng,
+                               restaurants.lat AS restaurant_lat, restaurants.lng AS restaurant_lng
                         FROM orders JOIN restaurants ON restaurants.id = orders.restaurant_id
                         WHERE orders.id = :id
                         FOR NO KEY UPDATE OF orders
@@ -218,8 +228,69 @@ class OrderRepository {
                         new Pickup(
                                 OrderStatus.valueOf(row.getString("status")),
                                 row.getObject("rider_id", UUID.class),
-                                new GeoPoint(row.getDouble("lat"), row.getDouble("lng"))))
+                                row.getObject("restaurant_id", UUID.class),
+                                restaurantOf(row),
+                                customerOf(row)))
                 .optional();
+    }
+
+    List<CollectedOrder> findCollected(UUID restaurantId) {
+        return jdbc.sql(
+                        """
+                        SELECT id, rider_id, lat, lng FROM orders
+                        WHERE restaurant_id = :restaurantId AND status = 'READY' AND rider_id IS NOT NULL
+                        """)
+                .param("restaurantId", restaurantId)
+                .query((row, _) ->
+                        new CollectedOrder(
+                                row.getObject("id", UUID.class),
+                                row.getObject("rider_id", UUID.class),
+                                customerOf(row)))
+                .list();
+    }
+
+    List<WaitingRestaurant> countWaiting(Collection<UUID> ids) {
+        return jdbc.sql(
+                        """
+                        SELECT restaurants.id, restaurants.lat, restaurants.lng, count(*) AS orders
+                        FROM orders JOIN restaurants ON restaurants.id = orders.restaurant_id
+                        WHERE orders.id = ANY (CAST(:ids AS uuid[]))
+                          AND orders.status = 'READY' AND orders.rider_id IS NULL
+                        GROUP BY restaurants.id
+                        ORDER BY orders DESC, restaurants.id
+                        """)
+                .param("ids", toArray(ids))
+                .query((row, _) ->
+                        new WaitingRestaurant(
+                                row.getObject("id", UUID.class),
+                                new GeoPoint(row.getDouble("lat"), row.getDouble("lng")),
+                                row.getInt("orders")))
+                .list();
+    }
+
+    /** All that these riders have accepted and not finished. */
+    Map<UUID, List<CarriedOrder>> findCarried(Collection<UUID> riderIds) {
+        Map<UUID, List<CarriedOrder>> byRider = new HashMap<>();
+        jdbc.sql(
+                        """
+                        SELECT orders.id, orders.status, orders.rider_id, orders.lat, orders.lng,
+                               restaurants.lat AS restaurant_lat, restaurants.lng AS restaurant_lng
+                        FROM orders JOIN restaurants ON restaurants.id = orders.restaurant_id
+                        WHERE orders.rider_id = ANY (CAST(:riderIds AS uuid[]))
+                          AND orders.status IN ('READY', 'PICKED_UP')
+                        """)
+                .param("riderIds", toArray(riderIds))
+                .query(row -> {
+                    byRider.computeIfAbsent(
+                                    row.getObject("rider_id", UUID.class), _ -> new ArrayList<>())
+                            .add(
+                                    new CarriedOrder(
+                                            row.getObject("id", UUID.class),
+                                            OrderStatus.valueOf(row.getString("status")),
+                                            restaurantOf(row),
+                                            customerOf(row)));
+                });
+        return byRider;
     }
 
     /** The number of changed orders: 0 when it is not waiting for a rider. */
@@ -299,6 +370,18 @@ class OrderRepository {
                             numbers[i], OrderStatus.valueOf(statuses[i]), times[i].toInstant()));
         }
         return List.copyOf(events);
+    }
+
+    private static String[] toArray(Collection<UUID> ids) {
+        return ids.stream().map(UUID::toString).toArray(String[]::new);
+    }
+
+    private static GeoPoint restaurantOf(ResultSet row) throws SQLException {
+        return new GeoPoint(row.getDouble("restaurant_lat"), row.getDouble("restaurant_lng"));
+    }
+
+    private static GeoPoint customerOf(ResultSet row) throws SQLException {
+        return new GeoPoint(row.getDouble("lat"), row.getDouble("lng"));
     }
 
     private static Instant instantOrNull(ResultSet row, String column) throws SQLException {

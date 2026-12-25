@@ -67,6 +67,7 @@ class DocsAndHealthTests {
                         entry("post /api/payments/webhook", "200 400 401 404 409 422 503"),
                         entry("post /api/support/ask", "200 400 401 404 429 503"),
                         entry("get /api/support/delays", "200 401 403 429 503"),
+                        entry("get /api/dispatch/surge", "200 401 403 429 503"),
                         entry("post /api/riders/{id}/location", "200 400 401 403 429 503"),
                         entry("get /api/riders/{id}/offers", "200 400 401 403 429 503"),
                         entry(

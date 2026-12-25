@@ -14,6 +14,7 @@ record TrackingProperties(
         double roadFactor,
         double speedKmh,
         Duration preparation,
+        Duration stopTime,
         Duration resendArrivalAfter) {
 
     TrackingProperties {
@@ -25,6 +26,7 @@ record TrackingProperties(
         require(roadFactor >= 1, "road-factor must be at least 1");
         require(speedKmh > 0, "speed-kmh must be positive");
         requireNotNegative(preparation, "preparation");
+        requireNotNegative(stopTime, "stop-time");
         requirePositive(resendArrivalAfter, "resend-arrival-after");
     }
 

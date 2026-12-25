@@ -3,6 +3,7 @@ package com.indiaai.tomato.support;
 import com.indiaai.tomato.dispatch.RiderSearches;
 import com.indiaai.tomato.orders.OrderStatus;
 import com.indiaai.tomato.orders.OrderTracking;
+import com.indiaai.tomato.orders.OrderTracking.CarriedOrders;
 import com.indiaai.tomato.orders.OrderTracking.Progress;
 import com.indiaai.tomato.orders.OrderTracking.StatusEvent;
 import com.indiaai.tomato.riders.LocationStore;
@@ -53,7 +54,7 @@ class OrderWays {
                         settings.paymentWait());
     }
 
-    /** Four queries, however many orders. The caller opens the transaction. */
+    /** Five queries, however many orders. The caller opens the transaction. */
     List<OrderWay> read(Collection<UUID> orderIds) {
         if (orderIds.isEmpty()) {
             return List.of();
@@ -67,19 +68,25 @@ class OrderWays {
                         .collect(Collectors.toSet());
         Map<UUID, LastPosition> positions =
                 riderIds.isEmpty() ? Map.of() : locations.findLast(riderIds);
+        CarriedOrders carried = orders.readCarried(riderIds);
         return read.stream()
-                .map(order ->
-                        toWay(
-                                order,
-                                riderAccepted.get(order.id()),
-                                order.riderIdOrNull() == null
-                                        ? null
-                                        : positions.get(order.riderIdOrNull())))
+                .map(order -> {
+                    LastPosition rider =
+                            order.riderIdOrNull() == null
+                                    ? null
+                                    : positions.get(order.riderIdOrNull());
+                    Arrival arrival =
+                            arrivals.expected(order, rider, carried.besides(order)).orElse(null);
+                    return toWay(order, riderAccepted.get(order.id()), rider, arrival);
+                })
                 .toList();
     }
 
-    private OrderWay toWay(Progress order, Instant riderAcceptedOrNull, LastPosition riderOrNull) {
-        Arrival arrival = arrivals.expected(order, riderOrNull).orElse(null);
+    private OrderWay toWay(
+            Progress order,
+            Instant riderAcceptedOrNull,
+            LastPosition riderOrNull,
+            Arrival arrivalOrNull) {
         Instant delivered = timeOf(order, OrderStatus.DELIVERED);
         Way way =
                 new Way(
@@ -89,11 +96,11 @@ class OrderWays {
                         timeOf(order, OrderStatus.READY),
                         riderAcceptedOrNull,
                         timeOf(order, OrderStatus.PICKED_UP),
-                        arrival == null ? delivered : arrival.at(),
+                        arrivalOrNull == null ? delivered : arrivalOrNull.at(),
                         arrivals.ride(order),
                         riderOrNull != null && riderOrNull.online(),
                         order.readAt());
-        return new OrderWay(order, way, arrival, riderOrNull, DelayRule.judge(way, allowed));
+        return new OrderWay(order, way, arrivalOrNull, riderOrNull, DelayRule.judge(way, allowed));
     }
 
     private static Instant timeOf(Progress order, OrderStatus status) {

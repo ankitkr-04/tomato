@@ -1,6 +1,6 @@
 # Every scenario of the automatic tests
 
-Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 12:27, on top of commit `6b17aee`. **707 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
+Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:02, on top of commit `6ce7f69`. **749 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
 
 ## AccessMatrixTests
 
@@ -218,6 +218,58 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 12:27, on to
 | nobody else can accept |  | passed |
 | the end of a delivery frees one place | end = "DELIVERED" | passed |
 | the end of a delivery frees one place | end = "DELIVERY\_FAILED" | passed |
+
+## dispatch.PairRaceTests
+
+7 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| a locked rider is passed over and not held |  | passed |
+| many workers fill every place once |  | passed |
+| storing the pair does not wait for the first order |  | passed |
+| two orders cannot take the one place of a collecting rider |  | passed |
+| the first order changes after it was read | "PICKED\_UP": load "2", pair "true" | passed |
+| the first order changes after it was read | "CANCELLED": load "1", pair "false" | passed |
+| a failure halfway leaves no offer and the old load |  | passed |
+
+## dispatch.PairTests
+
+17 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| who does not fit is not asked | hindrance = NONE | passed |
+| who does not fit is not asked | hindrance = PICKED\_UP | passed |
+| who does not fit is not asked | hindrance = OTHER\_RESTAURANT | passed |
+| who does not fit is not asked | hindrance = NO\_FREE\_PLACE | passed |
+| who does not fit is not asked | hindrance = OFFLINE | passed |
+| who does not fit is not asked | hindrance = TWO\_ORDERS | passed |
+| who does not fit is not asked | hindrance = OPPOSITE\_DIRECTION | passed |
+| switched off the nearest rider is asked also in a surge |  | passed |
+| who has not accepted the first order is not collecting |  | passed |
+| without a surge the nearest rider is asked |  | passed |
+| of two who fit the one with the shorter delay is asked |  | passed |
+| in a surge the collecting rider is asked although a free one is nearer |  | passed |
+| an admin sees where orders wait |  | passed |
+| the limit itself still fits | limit "0" s above the delay: pair "true" | passed |
+| the limit itself still fits | limit "-1" s above the delay: pair "false" | passed |
+| a free rider who is too far away does not end the surge |  | passed |
+| an unanswered second offer frees one place and asks somebody else |  | passed |
+
+## dispatch.SurgeTests
+
+7 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| is counted around the restaurant |  | passed |
+| is when more orders wait than riders are free | "1" waiting, "0" free, above "1": "true" | passed |
+| is when more orders wait than riders are free | "3" waiting, "3" free, above "1": "false" | passed |
+| is when more orders wait than riders are free | "4" waiting, "3" free, above "1": "true" | passed |
+| is when more orders wait than riders are free | "6" waiting, "3" free, above "2": "false" | passed |
+| is when more orders wait than riders are free | "7" waiting, "3" free, above "2": "true" | passed |
+| is when more orders wait than riders are free | "1" waiting, "9" free, above "0": "true" | passed |
 
 ## evaluation.ActorHookDisabledTests
 
@@ -943,6 +995,23 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 12:27, on to
 | estimates nothing before the payment and after the end | status = CANCELLED | passed |
 | estimates nothing before the payment and after the end | status = DELIVERY\_FAILED | passed |
 
+## tracking.RouteRuleTests
+
+10 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| what is on the bike goes to the nearest customer first |  | passed |
+| what is on the bike comes before what has to be collected |  | passed |
+| two orders of one restaurant are collected together |  | passed |
+| three orders one on the bike and two to collect |  | passed |
+| of two restaurants the one of the older order is first |  | passed |
+| the delay of the second customer | "same road": "2.0" minutes | passed |
+| the delay of the second customer | "next door": "2.0" minutes | passed |
+| the delay of the second customer | "60 degrees apart": "10.4" minutes | passed |
+| the delay of the second customer | "opposite sides": "10.4" minutes | passed |
+| the delay of the second customer | "opposite sides and far": "27.2" minutes | passed |
+
 ## tracking.TrackingLimitsTests
 
 3 scenarios
@@ -983,7 +1052,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 12:27, on to
 
 ## tracking.TrackingTests
 
-21 scenarios
+22 scenarios
 
 | Rule | Scenario | Result |
 |---|---|---|
@@ -1003,6 +1072,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 12:27, on to
 | refusals have the error format also for a streaming client |  | passed |
 | a malformed id is a bad request |  | passed |
 | a rider who has only been asked stays hidden |  | passed |
+| the arrival counts the customer who comes first |  | passed |
 | an old position makes the arrival uncertain until the next ping |  | passed |
 | streams of one order and of others do not mix |  | passed |
 | the first event has the whole state |  | passed |

@@ -29,6 +29,8 @@ class Dispatcher {
 
     private static final int METRES_PER_KM = 1000;
 
+    private record Choice(UUID riderId, UUID pairedWithOrNull) {}
+
     /** Carries the order out of a transaction that is rolled back. */
     private static final class StepFailed extends RuntimeException {
 
@@ -44,6 +46,7 @@ class Dispatcher {
     private final OfferRepository offers;
     private final OrderAssignments orders;
     private final RiderPlaces places;
+    private final PairFinder pairs;
     private final DispatchProperties properties;
     private final TransactionTemplate transaction;
     private final OverdueWarning overdue = new OverdueWarning();
@@ -53,12 +56,14 @@ class Dispatcher {
             OfferRepository offers,
             OrderAssignments orders,
             RiderPlaces places,
+            PairFinder pairs,
             DispatchProperties properties,
             TransactionTemplate transaction) {
         this.jobs = jobs;
         this.offers = offers;
         this.orders = orders;
         this.places = places;
+        this.pairs = pairs;
         this.properties = properties;
         this.transaction = transaction;
     }
@@ -112,30 +117,53 @@ class Dispatcher {
                 job.secondsReady() >= seconds(properties.widenAfter())
                         ? properties.wideRadiusKm()
                         : properties.radiusKm();
-        Optional<UUID> rider = reserve(job.orderId(), order, radiusKm * METRES_PER_KM);
-        if (rider.isEmpty()) {
+        Optional<Choice> choice = reserve(job.orderId(), order, radiusKm);
+        if (choice.isEmpty()) {
             jobs.retryIn(job.orderId(), properties.retry().delayAfter(job.tries()));
             return;
         }
-        OffsetDateTime end = offers.insert(job.orderId(), rider.get(), properties.offerValidFor());
+        UUID rider = choice.get().riderId();
+        OffsetDateTime end =
+                offers.insert(
+                        job.orderId(),
+                        rider,
+                        choice.get().pairedWithOrNull(),
+                        properties.offerValidFor());
         jobs.sleepUntil(job.orderId(), end);
-        log.debug("Offered order {} to rider {}", job.orderId(), rider.get());
+        log.debug("Offered order {} to rider {}", job.orderId(), rider);
     }
 
-    /** Riders who let an offer for this order pass come last, and only after a while. */
-    private Optional<UUID> reserve(UUID orderId, LockedOrder order, double radiusMetres) {
+    /**
+     * In a surge a rider who is already collecting there, otherwise the nearest one. Riders who let
+     * an offer for this order pass come last, and only after a while.
+     */
+    private Optional<Choice> reserve(UUID orderId, LockedOrder order, double radiusKm) {
         List<AskedRider> asked = offers.findAsked(orderId);
         List<UUID> all = asked.stream().map(AskedRider::riderId).toList();
+        Optional<Choice> second =
+                pairs.reserve(order, radiusKm, all)
+                        .map(pair -> new Choice(pair.riderId(), pair.firstOrderId()));
+        if (second.isPresent()) {
+            return second;
+        }
+        Optional<Choice> nearest = reserveNearest(order, radiusKm, all);
+        if (nearest.isPresent()) {
+            return nearest;
+        }
         List<UUID> askedJustNow =
                 asked.stream()
                         .filter(rider -> rider.secondsAgo() < seconds(properties.askAgainAfter()))
                         .map(AskedRider::riderId)
                         .toList();
-        Optional<UUID> rider = places.reserveNearest(order.restaurant(), radiusMetres, all);
-        if (rider.isPresent() || askedJustNow.size() == all.size()) {
-            return rider;
-        }
-        return places.reserveNearest(order.restaurant(), radiusMetres, askedJustNow);
+        return askedJustNow.size() == all.size()
+                ? Optional.empty()
+                : reserveNearest(order, radiusKm, askedJustNow);
+    }
+
+    private Optional<Choice> reserveNearest(
+            LockedOrder order, double radiusKm, List<UUID> excluded) {
+        return places.reserveNearest(order.restaurant(), radiusKm * METRES_PER_KM, excluded)
+                .map(rider -> new Choice(rider, null));
     }
 
     private static double seconds(Duration duration) {

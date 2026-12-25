@@ -4,10 +4,10 @@ title: Live tracking and ETA (M5)
 type: spec
 status: approved
 visibility: public
-summary: Customers and restaurants follow status, rider position and an updating arrival time over SSE. Once a second two queries read all watched orders and positions, and every event holds the whole state.
+summary: Customers and restaurants follow status, rider position and an updating arrival time over SSE. Once a second three queries read all watched orders, positions and what else the riders carry, and every event holds the whole state.
 code: [src/main/java/com/indiaai/tomato/tracking, src/main/java/com/indiaai/tomato/orders/OrderTracking.java, src/main/java/com/indiaai/tomato/riders/LocationStore.java, src/main/resources/application.yaml]
 tests: [src/test/java/com/indiaai/tomato/tracking, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
-related: [ADR-0002, ADR-0007, ADR-0011, BENCH-0006, DOM-0001, SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004]
+related: [ADR-0002, ADR-0007, ADR-0011, BENCH-0006, DOM-0001, SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0010]
 supersedes: []
 superseded_by: []
 ---
@@ -59,6 +59,7 @@ Every status is sent, also when two follow each other within a second. After a f
 | ACCEPTED or READY, no rider yet | kitchen + ride(restaurant, customer) |
 | READY, a rider has accepted | ride(rider, restaurant) + ride(restaurant, customer) |
 | PICKED_UP | ride(rider, customer) |
+| The rider has other orders too | The ways and stops before this customer count as well, see SPEC-0010 |
 
 `uncertain` is true when
 
@@ -67,11 +68,11 @@ Every status is sent, also when two follow each other within a second. After a f
 - the last position is older than 60 seconds. It is still shown with its time; we never invent a movement,
 - a rider has accepted but no position is stored, for example after a crash of the database (ADR-0006). `rider_location` is then null, and the time is ride(restaurant, customer).
 
-**Known limit:** a rider may carry two orders. The way to the other customer is not in the time.
+**Known limit:** no endpoint tells the rider a sequence. If the rider takes another one than we assume, the time corrects itself with the next ping or status.
 
 ## Settings (`tomato.tracking`)
 
-All in `application.yaml`: `refresh-every: 1s`, `keepalive-every: 15s`, `max-streams: 2000`, `max-streams-per-user: 300`, `max-duration: 2h`, `road-factor: 1.4`, `speed-kmh: 20`, `preparation: 15m`, `resend-arrival-after: 30s`. The three values for the arrival time are assumptions, not measured.
+All in `application.yaml`: `refresh-every: 1s`, `keepalive-every: 15s`, `max-streams: 2000`, `max-streams-per-user: 300`, `max-duration: 2h`, `road-factor: 1.4`, `speed-kmh: 20`, `preparation: 15m`, `stop-time: 2m`, `resend-arrival-after: 30s`. The four values for the arrival time are assumptions, not measured.
 
 300 for each user, because the test of the brief has 300 orders and may give them all to one customer. A write to a client that does not read fails after 10 seconds. That is `server.tomcat.connection-timeout`, because only the web server can end a blocked write.
 
@@ -102,7 +103,7 @@ None. Tracking only reads.
 
 # Transactions and concurrency
 
-- **One thread** refreshes. Once a second it reads all watched orders in one query (status, event log, rider) and the positions of their riders in a second one. Without open streams it reads nothing.
+- **One thread** refreshes. Once a second it reads all watched orders in one query (status, event log, rider) the positions of their riders in a second one, and the other orders of these riders in a third one. Without open streams it reads nothing.
 - Each stream remembers the number of the last status event it has sent and the last state. Everything newer is sent. So no event can be lost between connecting and listening, and no queue can grow: an order goes through at most five statuses, and of positions only the newest counts.
 - **One virtual thread per send,** at most one at a time for each stream. A blocked client blocks only itself. Tomcat threads are not held by open streams.
 - No database connection is held while sending.
@@ -160,3 +161,4 @@ None.
 - 2026-12-24: login, slow clients and ETA values answered by the owner.
 - 2026-12-24: full contract, rejected alternatives and test plan proposed. Not approved yet.
 - 2026-12-24: approved by the owner with these additions: restaurants see the rider (SPEC-0001 changed to match), 300 streams for each user instead of 20, when a `location` is sent, 10 seconds for a write, missing position, late kitchen, 400 for a malformed ID. Positions are read by a query of their own, so that ADR-0002 stays possible.
+- 2026-12-25: the arrival time counts the other orders of the rider (SPEC-0010, approved by the owner).

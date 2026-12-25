@@ -71,6 +71,17 @@ public class TestOrders {
         return id;
     }
 
+    /** The rider of all tests would otherwise carry their orders too, and bring them first. */
+    public void takeOldOrdersFromTheRider() {
+        jdbc.sql(
+                        "UPDATE orders SET status = 'DELIVERED' WHERE rider_id = :rider AND status = 'PICKED_UP'")
+                .param("rider", rider.id())
+                .update();
+        jdbc.sql("UPDATE orders SET rider_id = NULL WHERE rider_id = :rider AND status = 'READY'")
+                .param("rider", rider.id())
+                .update();
+    }
+
     public RestTestClient.ResponseSpec changeStatus(User caller, UUID order, String fields) {
         return post("/api/orders/" + order + "/status", caller, null, fields);
     }

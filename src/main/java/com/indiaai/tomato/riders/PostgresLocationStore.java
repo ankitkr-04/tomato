@@ -4,6 +4,7 @@ import com.indiaai.tomato.common.GeoPoint;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -129,6 +130,39 @@ class PostgresLocationStore implements LocationStore {
                 .param("excluded", toArray(excluded))
                 .query(NearbyRider.class)
                 .optional();
+    }
+
+    @Override
+    public Optional<UUID> lockFirstWithOneOrder(List<UUID> bestFirst) {
+        return jdbc.sql(
+                        """
+                        SELECT riders.id
+                        FROM unnest(CAST(:riderIds AS uuid[])) WITH ORDINALITY AS wanted (id, place)
+                        JOIN riders ON riders.id = wanted.id
+                        JOIN rider_locations ON rider_id = riders.id
+                        WHERE load = 1 AND load < capacity
+                          AND received_at >= statement_timestamp() - make_interval(secs => :onlineSeconds)
+                        ORDER BY place
+                        LIMIT 1
+                        FOR NO KEY UPDATE OF riders SKIP LOCKED
+                        """)
+                .param("riderIds", toArray(bestFirst))
+                .param("onlineSeconds", onlineSeconds)
+                .query(UUID.class)
+                .optional();
+    }
+
+    @Override
+    public List<GeoPoint> findWithoutOrders() {
+        return jdbc.sql(
+                        """
+                        SELECT lat, lng FROM rider_locations JOIN riders ON riders.id = rider_id
+                        WHERE load = 0
+                          AND received_at >= statement_timestamp() - make_interval(secs => :onlineSeconds)
+                        """)
+                .param("onlineSeconds", onlineSeconds)
+                .query(GeoPoint.class)
+                .list();
     }
 
     private static String[] toArray(Collection<UUID> ids) {
