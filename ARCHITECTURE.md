@@ -10,6 +10,16 @@ The answer in one sentence: **one application and one database, and every rule t
 - What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
 - How to run it: [README](README.md). Running: <https://tomato.ankitkr.dev/docs>
 
+## The size of the problem
+
+| | Calculated | Tried on a laptop |
+|---|---|---|
+| Orders | 50,000 a day are 0.6 a second. If a fifth of them come in one hour, 2.8 a second | 5 and 10 a second for 2 minutes, no rule broken ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)) |
+| Positions | One every 5 seconds: 100 riders send 20 a second, 5,000 riders 1,000 | 1,000 a second, 95 of 100 under 3 ms. From 1,500 on it gets slower ([BENCH-0003](docs/benchmarks/BENCH-0003-rider-pings-over-http.md)) |
+| Live views | One for each customer who is waiting | 2,000 at once ([BENCH-0006](docs/benchmarks/BENCH-0006-live-tracking.md)) |
+
+So the amount is small. **The difficulty is what happens at the same moment,** and that is where the effort went.
+
 ## The parts
 
 ```mermaid
@@ -78,6 +88,16 @@ erDiagram
 | `offers` | Which rider was asked, until when, and how it ended. A unique index allows one live offer for each order |
 | `rider_locations` | One row for each rider, overwritten by every ping |
 
+**Rules that the database keeps itself,** so that not even wrong code gets past them:
+
+| This must not happen | What refuses it |
+|---|---|
+| Two riders are asked for, or have, the same order | Unique index `one_live_offer_per_order` over the offers that are open or accepted |
+| A rider has more orders than places | Check `load_within_capacity` |
+| An order takes an illegal step | Trigger `legal_order_status` with the table `order_transitions` |
+| One request makes two orders | Unique pair of customer and `Idempotency-Key` |
+| A payment counts twice | The ID of the event is the primary key, and the unique index `one_payment_per_order` |
+
 The exact columns: [database migrations](src/main/resources/db/migration).
 
 ## The life of an order
@@ -101,6 +121,34 @@ stateDiagram-v2
 4. **Dispatch.** A worker takes the job, locks the nearest free rider, takes a place of that rider and saves the offer, all in one transaction.
 5. **Accept** within 30 seconds, or the place is given back and the next rider is asked.
 6. **Live view.** The customer sees each status, the position and a new arrival time until the delivery.
+
+Steps 3 to 5 in detail:
+
+```mermaid
+sequenceDiagram
+    participant K as Restaurant
+    participant A as Application
+    participant P as PostgreSQL
+    participant W as Worker
+    participant R as Rider
+    K->>A: READY
+    A->>P: status and job, one transaction
+    A-->>K: 200, nobody was searched yet
+    W->>P: take the job, lock the nearest free rider, take a place, save the offer
+    Note over W,P: one transaction
+    R->>A: which offers do I have?
+    A-->>R: this one
+    alt accepts within 30 seconds
+        R->>A: accept
+        A->>P: lock order and offer, then read the clock
+        A-->>R: 200, the order is yours
+    else no answer
+        W->>P: close the offer, give the place back
+        W->>P: next step: ask the next rider
+        R->>A: accept, too late
+        A-->>R: 409 OFFER_EXPIRED
+    end
+```
 
 The legal steps stand in Java **and** in the database, where a trigger refuses all others. A test compares the two.
 
@@ -127,6 +175,10 @@ If the application stops in the middle of a step, the transaction has either hap
 | Server-sent events ([ADR-0007](docs/adr/ADR-0007-sse-live-tracking.md)) | WebSocket | Only the server has something to say. It is plain HTTP, and browsers reconnect by themselves | One direction only |
 | One reader for all streams, once a second | Push after each change | Nothing can be forgotten or arrive in the wrong order, and 2,000 streams need no more queries than one | An event is half a second late on average |
 | Code finds the facts, AI only words them ([ADR-0009](docs/adr/ADR-0009-grounded-ai-support.md)) | Let the model answer | The text is checked against the facts. A false status is thrown away, and a fixed sentence takes over | Less free answers |
+| Ask one rider at a time | Ask several, the first one wins | The brief wants it, and no rider accepts in vain | A rider who does not answer costs 30 seconds |
+| Take the place when the offer is made ([ADR-0005](docs/adr/ADR-0005-reserve-capacity-at-offer-time.md)) | Take it when the rider accepts | A rider is never offered more than they can carry | An unanswered offer blocks one place for 30 seconds |
+| Plain SQL ([ADR-0003](docs/adr/ADR-0003-plain-sql-explicit-transactions.md)) | JPA and Hibernate | Locks and conditions decide here, and they can be read line by line | More SQL by hand |
+| Signed tokens | Sessions in the database | No query for each request | A token cannot be called back before its 24 hours end |
 | One application ([ADR-0001](docs/adr/ADR-0001-modular-monolith.md)) | Services | One transaction instead of messages between services. Packages keep the parts apart | Parts cannot be scaled one by one |
 
 ## What was measured
@@ -172,6 +224,32 @@ The whole strategy, with commands to try the attacks: [Security](docs/SECURITY_D
 | Errors that tell too much | One format with a code. The cause is only in the log | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
 
 The test hook that creates users is open to everybody on the demo server, because the organisers need it. It is off unless switched on, and never creates an admin.
+
+## When something fails
+
+| What | What happens |
+|---|---|
+| A worker fails in the middle of a step | The transaction leaves nothing behind. That order pauses for 5 seconds, the others go on |
+| The application stops | Orders and jobs are in the database and go on after the start. Live views reconnect and get the present state first |
+| PostgreSQL does not answer | Nothing can be decided, so requests get 503 with `Retry-After` after 3 seconds. Nothing is half done |
+| PostgreSQL crashes | Orders are safe. Positions are gone and come back with the next pings, within 5 seconds |
+| One order is locked for long | Requests for it get 503 after 3 seconds, so that they do not use up the connections of all others |
+| No rider is free | The order waits. It is tried again after 1, 2, 4, 8, then every 10 seconds, and shown as late to operations |
+| A rider goes silent | After 60 seconds no new offers. An open offer runs to its end, then the next rider is asked. After accepting: see [known limits](#known-limits) |
+| The payment arrives twice, or too late | It counts once. For an order that has ended, a refund is marked |
+| The AI provider is slow or down | After 2.5 seconds the next model is asked too, after 6 seconds a fixed text answers from the same facts |
+| One customer has a slow connection | Only that live view waits, and it is closed after 10 seconds |
+
+## When the city grows
+
+In this order, each with the sign that it is time. Steps 1 to 4 are plans and were not tried.
+
+| | Change | Sign |
+|---|---|---|
+| 1 | A bigger machine for PostgreSQL, with a copy that can take over | One machine must no longer stop everything. This comes first for safety, not for speed |
+| 2 | A second application. Orders, dispatch and live views work without a change, because every lock is in the database. Rate limits and the number of open live views then count for each one | The processor of the application is busy |
+| 3 | Positions out of PostgreSQL, into Redis or a database for each city. The rest reaches them only through one interface, `LocationStore`. PostgreSQL would still decide who is free | More than about 1,000 pings a second |
+| 4 | A broker instead of the job table, filled from the same transaction | Thousands of jobs a second. 50,000 orders a day are far from it |
 
 ## Known limits
 
