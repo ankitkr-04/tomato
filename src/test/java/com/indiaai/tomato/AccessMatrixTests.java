@@ -4,6 +4,7 @@ import static com.indiaai.tomato.auth.Role.ADMIN;
 import static com.indiaai.tomato.auth.Role.CUSTOMER;
 import static com.indiaai.tomato.auth.Role.RESTAURANT;
 import static com.indiaai.tomato.auth.Role.RIDER;
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.indiaai.tomato.auth.Role;
@@ -32,16 +33,18 @@ class AccessMatrixTests {
      * here.
      */
     private static final Map<String, Set<Role>> PROTECTED =
-            Map.of(
-                    "GET /api/me", EnumSet.allOf(Role.class),
-                    "POST /api/users", EnumSet.of(ADMIN),
-                    "POST /api/orders", EnumSet.of(CUSTOMER),
-                    "GET /api/orders/{id}", EnumSet.allOf(Role.class),
-                    "POST /api/orders/{id}/status", EnumSet.allOf(Role.class),
-                    "GET /api/orders/{id}/track", EnumSet.of(CUSTOMER, RESTAURANT, ADMIN),
-                    "POST /api/riders/{id}/location", EnumSet.of(RIDER),
-                    "GET /api/riders/{id}/offers", EnumSet.of(RIDER, ADMIN),
-                    "POST /api/riders/{id}/offers/{offerId}/accept", EnumSet.of(RIDER));
+            Map.ofEntries(
+                    entry("GET /api/me", EnumSet.allOf(Role.class)),
+                    entry("POST /api/users", EnumSet.of(ADMIN)),
+                    entry("POST /api/orders", EnumSet.of(CUSTOMER)),
+                    entry("GET /api/orders/{id}", EnumSet.allOf(Role.class)),
+                    entry("POST /api/orders/{id}/status", EnumSet.allOf(Role.class)),
+                    entry("GET /api/orders/{id}/track", EnumSet.of(CUSTOMER, RESTAURANT, ADMIN)),
+                    entry("POST /api/riders/{id}/location", EnumSet.of(RIDER)),
+                    entry("GET /api/riders/{id}/offers", EnumSet.of(RIDER, ADMIN)),
+                    entry("POST /api/support/ask", EnumSet.allOf(Role.class)),
+                    entry("GET /api/support/delays", EnumSet.of(ADMIN)),
+                    entry("POST /api/riders/{id}/offers/{offerId}/accept", EnumSet.of(RIDER)));
 
     private static final Set<String> OPEN =
             Set.of(

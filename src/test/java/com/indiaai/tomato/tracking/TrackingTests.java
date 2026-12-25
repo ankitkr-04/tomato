@@ -16,6 +16,8 @@ import com.indiaai.tomato.testing.TestUsers;
 import com.indiaai.tomato.testing.TestUsers.User;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -76,6 +78,40 @@ class TrackingTests {
             assertThat(Instant.parse(eta.path("arrives_at").asString()))
                     .isBetween(Instant.now().plusSeconds(240), Instant.now().plusSeconds(281));
             assertThat(eta.path("uncertain").asBoolean()).isFalse();
+        }
+    }
+
+    /** Support has its own words for the arrival, but must not have its own estimate. */
+    @Test
+    void supportNamesTheSameArrival() throws Exception {
+        UUID order = tracking.order(PICKED_UP);
+        tracking.ping(tracking.rider, 12.93);
+        try (TestStream stream = tracking.watch(tracking.orders.customer, order)) {
+            tracker.refresh();
+            JsonNode eta = stream.next("status").path("eta");
+            JsonNode arrival =
+                    client.post()
+                            .uri("/api/support/ask")
+                            .header("Authorization", "Bearer " + tracking.orders.customer.token())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body("{\"question\": \"when?\", \"order_id\": \"" + order + "\"}")
+                            .exchange()
+                            .expectBody(JsonNode.class)
+                            .returnResult()
+                            .getResponseBody()
+                            .at("/facts/arrival");
+
+            assertThat(eta.path("seconds").asInt()).isEqualTo(841);
+            assertThat(arrival.path("minutes_left").asInt()).isEqualTo(14);
+            // Support rounds to whole minutes.
+            Instant arrivesAt = Instant.parse(eta.path("arrives_at").asString());
+            DateTimeFormatter clock =
+                    DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Asia/Kolkata"));
+            assertThat(arrival.path("clock_time").asString())
+                    .matches(time ->
+                            time.endsWith(clock.format(arrivesAt))
+                                    || time.endsWith(clock.format(arrivesAt.plusSeconds(60)))
+                                    || time.endsWith(clock.format(arrivesAt.minusSeconds(60))));
         }
     }
 

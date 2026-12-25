@@ -10,6 +10,9 @@ tomato:
   tracking:
     # Tests start each refresh themselves, for the same reason.
     refresh-every: 0s
+  support:
+    # Whatever the environment of the machine says: no test may ask a real provider.
+    providers: none
   payments:
     webhook-secret: test-webhook-secret
   evaluation:

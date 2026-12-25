@@ -128,7 +128,7 @@ class OpenApiConfig {
         operation.setResponses(sorted);
     }
 
-    /** Endpoints without input answer from the token alone and never ask the database. */
+    /** Endpoints without input answer from the token alone, or name BUSY themselves. */
     private static boolean takesInput(Operation operation) {
         return operation.getRequestBody() != null
                 || (operation.getParameters() != null

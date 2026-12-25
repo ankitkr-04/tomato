@@ -31,6 +31,9 @@ public enum ErrorCode {
     TOO_MANY_STREAMS(
             HttpStatus.TOO_MANY_REQUESTS, "You have too many open streams. Close one first."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side."),
+    AI_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "No AI answer is available now, and the fixed text is switched off."),
     BUSY(HttpStatus.SERVICE_UNAVAILABLE, "The server is busy. Try again shortly.");
 
     private final HttpStatus status;

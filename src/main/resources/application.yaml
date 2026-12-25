@@ -93,6 +93,39 @@ tomato:
     preparation: 15m
     # Without a new ping, a changed arrival time is sent only when it has moved by this much.
     resend-arrival-after: 30s
+  support:
+    # Who words the answers, in this order. none is the fixed text and can only be the last. Without
+    # it, a question that no model answers gets 503.
+    providers: ${TOMATO_AI_PROVIDERS:none}
+    # The models of a provider are asked in the order of the list, each one only if the one before
+    # fails. Thinking takes time, and wording a few facts does not need it.
+    gemini:
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      api-key: ${TOMATO_GEMINI_API_KEY:}
+      models: ${TOMATO_GEMINI_MODELS:gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3-flash-preview,gemma-4-26b-a4b-it}
+      thinking: ${TOMATO_GEMINI_THINKING:minimal}
+    openai:
+      base-url: https://api.openai.com/v1
+      api-key: ${TOMATO_OPENAI_API_KEY:}
+      models: ${TOMATO_OPENAI_MODELS:gpt-6-luna}
+      thinking: ${TOMATO_OPENAI_THINKING:none}
+    # The longest wait for all models together, and for one of them.
+    deadline: ${TOMATO_SUPPORT_DEADLINE:6s}
+    try-timeout: ${TOMATO_SUPPORT_TRYTIMEOUT:3s}
+    # More questions at once get the last step, so that a slow provider cannot take all threads.
+    max-concurrent-calls: 10
+    # A failing model is left alone for this long, and twice as long after each further failure. Short
+    # at first, because a model that is silent once usually answers again within seconds.
+    pause: 5s
+    max-pause: 10m
+    max-answer-tokens: 300
+    # Planned time of each step. The kitchen has tomato.tracking.preparation.
+    find-rider: 2m
+    pickup: 10m
+    # Then an unpaid order counts as held up.
+    payment-wait: 5m
+    # For the clock times in answers.
+    time-zone: Asia/Kolkata
   payments:
     webhook-secret: ${TOMATO_PAYMENT_WEBHOOK_SECRET:}
   evaluation:
