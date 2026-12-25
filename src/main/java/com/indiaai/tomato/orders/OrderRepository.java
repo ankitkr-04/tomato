@@ -46,9 +46,12 @@ class OrderRepository {
     /** {@code created} is false when the key already had an order, which is then returned. */
     record Insertion(Order order, boolean created, boolean sameRequest) {}
 
+    // Subqueries instead of a join, because INSERT and UPDATE return the same columns.
     private static final String COLUMNS =
             " id, status, total, customer_id, restaurant_id, rider_id, lat, lng, reason, refund_due,"
-                    + " created_at, updated_at ";
+                    + " created_at, updated_at,"
+                    + " (SELECT lat FROM restaurants WHERE id = orders.restaurant_id) AS restaurant_lat,"
+                    + " (SELECT lng FROM restaurants WHERE id = orders.restaurant_id) AS restaurant_lng ";
 
     // An account has one role, so its ID can match only the column of that role. A rider also sees
     // an order while it is offered to them.
@@ -397,8 +400,9 @@ class OrderRepository {
                 row.getBigDecimal("total"),
                 row.getObject("customer_id", UUID.class),
                 row.getObject("restaurant_id", UUID.class),
+                restaurantOf(row),
                 row.getObject("rider_id", UUID.class),
-                new GeoPoint(row.getDouble("lat"), row.getDouble("lng")),
+                customerOf(row),
                 reason == null ? null : EndReason.valueOf(reason),
                 row.getBoolean("refund_due"),
                 row.getObject("created_at", OffsetDateTime.class).toInstant(),

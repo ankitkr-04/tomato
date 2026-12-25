@@ -12,6 +12,7 @@ record Order(
         BigDecimal total,
         UUID customerId,
         UUID restaurantId,
+        GeoPoint restaurantLocation,
         UUID riderId,
         GeoPoint location,
         EndReason reason,

@@ -1,6 +1,6 @@
 # Every scenario of the automatic tests
 
-Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:02, on top of commit `6ce7f69`. **749 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
+Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 14:10, on top of commit `521b18d`. **749 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
 
 ## AccessMatrixTests
 

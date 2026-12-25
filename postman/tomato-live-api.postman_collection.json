@@ -821,6 +821,7 @@
                   "pm.test(\"200: order\", () => {",
                   "    pm.response.to.have.status(200);",
                   "    pm.expect(pm.response.json().total).to.eql(250);",
+                  "    pm.expect(pm.response.json().restaurant_location).to.have.all.keys(\"lat\", \"lng\");",
                   "});"
                 ]
               }

@@ -35,14 +35,16 @@ All three return the order in its current state:
 ```json
 {
   "id": "0199...", "status": "PLACED", "total": 250.00,
-  "customer_id": "0199...", "restaurant_id": "0199...", "rider_id": null,
+  "customer_id": "0199...",
+  "restaurant_id": "0199...", "restaurant_location": {"lat": 12.95, "lng": 77.61},
+  "rider_id": null,
   "location": {"lat": 12.97, "lng": 77.59},
   "reason": null, "refund_due": false,
   "created_at": "2026-12-24T10:00:00Z", "updated_at": "2026-12-24T10:00:00Z"
 }
 ```
 
-`rider_id` is always present and is `null` until a rider has accepted. `location` is where the order is delivered. `reason` is set when an order was cancelled or its delivery failed.
+`rider_id` is always present and is `null` until a rider has accepted. `location` is where the order is delivered, `restaurant_location` where the rider picks it up. `reason` is set when an order was cancelled or its delivery failed.
 
 ## Create
 
@@ -163,6 +165,9 @@ An order the caller may not see answers 404, the same as one that does not exist
 | Legal pairs also in the database, checked by a trigger | Only in Java | One place to change | Dispatch and payments will write orders too; one wrong statement would break the main rule | No reason expected |
 | Roles only in Java | Roles in the database as well | Everything in one place | The database does not know the caller | No reason expected |
 | Refund mark on the order | A row in the payments table | Next to the money it concerns | The order decides it, and a late payment has to be marked as well; one place is enough while nothing is paid out | Refunds are really paid |
+| `restaurant_location` in every order | An endpoint of its own, `GET /api/restaurants/{id}` | The position is not repeated in each order, and a restaurant could show more | A rider needs both places at the same moment, and a second request after every accept is one more thing that can fail on the road | Restaurants get a name, menu or opening hours |
+| `restaurant_location` for everybody who sees the order | Only for the rider | Less data for others | A restaurant is a public place, and one shape of an order is easier than two | No reason expected |
+| Position read from the restaurant each time | Copied into the order when it is placed | Stays as it was when the restaurant moves | Dispatch and tracking read the restaurant too, so all agree. No endpoint moves a restaurant | Restaurants can move |
 | PostgreSQL `text` with a check | `enum` type | Smaller, typed | Values cannot be removed, and adding one is a special migration | No reason expected |
 
 **The price of the trigger:** a new transition changes a migration and the Java table. A test compares the two, so they cannot drift apart.
@@ -171,7 +176,7 @@ An order the caller may not see answers 404, the same as one that does not exist
 
 Over HTTP on PostgreSQL 19, unless marked *SQL*.
 
-1. **Create:** full body, only `restaurant_id`, flat `lat` and `lng`, unknown fields. The answer has every documented field, and one event exists.
+1. **Create:** full body, only `restaurant_id`, flat `lat` and `lng`, unknown fields. The answer has every documented field, the position of the restaurant included, and one event exists.
 2. **Validation:** every rule at and just beyond its limit, including the key, a null character and a huge number.
 3. **Repeat:** same body, reordered body, `250` against `250.00`: 200 with the same ID, one order, one event. After a status change, the repeat shows the new status.
 4. **Changed body:** a known field and an unknown field: 422, order unchanged.
@@ -202,3 +207,4 @@ None.
 - 2026-12-23: wording of test 10 corrected: it named 409 for both orders, but by the approved table a restaurant that cancels after READY gets 403. The contract is unchanged.
 - 2026-12-24: the internal payment step (test 9) is now `OrderPayments` and is tested through the webhook of SPEC-0006. The contract is unchanged.
 - 2026-12-24: dispatch reacts to status changes, and riders see offered orders, as announced (SPEC-0004). The contract is unchanged.
+- 2026-12-25: `restaurant_location` added on the wish of the owner. Before that no endpoint told a rider where to pick up the food; the simulator found it.

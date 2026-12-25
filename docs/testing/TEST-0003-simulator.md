@@ -43,13 +43,13 @@ It needs Python 3 and nothing else, and `TOMATO_EVAL_ENABLED=true` on the server
 
 **Settings** are read from `.env` or from the shell, which wins (all are listed in `.env.example`): `SIM_ORDERS=200`, `SIM_SECONDS=60`, `SIM_WAVE=10`, `SIM_RIDERS=100`, `SIM_CAPACITY=2`, `SIM_SILENT_RIDERS=10`, `SIM_IGNORED_OFFERS=0.05`, `SIM_RESTAURANTS=20`, `SIM_CUSTOMERS=50`, `SIM_SPEED=30`, `SIM_LAT` and `SIM_LNG` (Bengaluru), `SIM_SEED=1`, `SIM_GIVE_UP_AFTER=300` seconds. The seed fixes the places and the choices of the riders, but not the order in which the threads run.
 
-**One simplification:** the API does not tell a rider where the restaurant is, so all food is picked up in the centre, at most 2 km from the real place. The arrival time is therefore compared only from the pickup on.
+**One simplification:** the arrival time is compared only from the pickup on, because before that it depends on how long riders take to answer.
 
 # Did the tests find mistakes?
 
 Not in the application. To see whether the simulator notices any, it was given three faults: a rider with one place too few, an order that a second rider also claims, and a wrong key for the payments. It failed each time and named the reason.
 
-It showed one gap in the API: an accepted order names the restaurant but not its position, which a real rider would need.
+It showed one gap in the API: an accepted order named the restaurant but not its position, which a real rider needs. The order has had `restaurant_location` since then, and the riders of the simulator read it after they accept.
 
 # Results
 
@@ -89,4 +89,4 @@ After the first runs the database was asked as well: no order accepted twice or 
 # History
 
 - 2026-12-25: written with the first runs.
-- 2026-12-25: riders bring several orders on one ride. The results above are from before.
+- 2026-12-25: riders bring several orders on one ride and go to the real restaurant. The first two columns are from before.

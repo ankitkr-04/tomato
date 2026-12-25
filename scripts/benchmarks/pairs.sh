@@ -44,10 +44,10 @@ query() { docker exec "$CONTAINER" psql --username tomato --dbname "pairs_$1" --
 
 for pairs in false true; do
     docker exec "$CONTAINER" createdb --username tomato "pairs_$pairs"
-    # All restaurants are in one place, because the simulator picks up all food in the centre.
+    # All restaurants are in one place, as when BENCH-0008 was measured. TOMATO_EVAL_SPREADKM=2 spreads them.
     TOMATO_DB_HOST=localhost TOMATO_DB_PORT=$DB_PORT TOMATO_DB_NAME=pairs_$pairs TOMATO_DB_USER=tomato \
         TOMATO_DB_PASSWORD=benchmark TOMATO_JWT_SECRET=$(openssl rand -base64 48) \
-        TOMATO_EVAL_ENABLED=true TOMATO_EVAL_SPREADKM=0.001 SERVER_PORT=${PORT[$pairs]} \
+        TOMATO_EVAL_ENABLED=true TOMATO_EVAL_SPREADKM=${TOMATO_EVAL_SPREADKM:-0.001} SERVER_PORT=${PORT[$pairs]} \
         TOMATO_DISPATCH_PAIRING_ENABLED=$pairs \
         java -Xmx512m -jar build/libs/tomato-0.0.1-SNAPSHOT.jar >"$files/$pairs.log" 2>&1 &
     app[$pairs]=$!

@@ -95,6 +95,7 @@ class Results:
 class Order:
     def __init__(self, order_id, customer, restaurant, place):
         self.id, self.customer, self.restaurant, self.place = order_id, customer, restaurant, place
+        self.pickup = None
         self.ready_at = self.picked_up_at = self.left_at = self.delivered_at = None
         self.promised_seconds = None
         self.riders = set()
@@ -234,6 +235,9 @@ class Rider:
         with results.lock:
             order.riders.add(self.id)
         results.took("ready until accepted", time.monotonic() - order.ready_at)
+        status, seen = self.client.call("GET", f"/orders/{order.id}")
+        results.rule(status == 200, f"a rider who accepted got {status} for the order")
+        order.pickup = seen["restaurant_location"]["lat"], seen["restaurant_location"]["lng"]
         results.count("accepted")
         self.jobs.append(order)
 
@@ -242,9 +246,10 @@ class Rider:
         if not self.jobs or time.monotonic() < self.at_the_door_until:
             return
         on_the_bike = [order for order in self.jobs if order.picked_up_at]
-        # The API does not say where the restaurant is, so the food is picked up in the centre.
+        # The IDs grow with time.
+        oldest = min(self.jobs, key=lambda order: order.id)
         target = min((order.place for order in on_the_bike),
-                     key=lambda place: kilometres(self.position, place), default=(LAT, LNG))
+                     key=lambda place: kilometres(self.position, place), default=oldest.pickup)
         before = self.position
         self.position, arrived = step(self.position, target, km)
         self.ridden_km += kilometres(before, self.position)
@@ -255,7 +260,7 @@ class Rider:
         if on_the_bike:
             self.deliver(next(order for order in on_the_bike if order.place == target))
         else:
-            self.collect()
+            self.collect(oldest.restaurant)
 
     def deliver(self, order):
         order.delivered_at = time.monotonic()
@@ -266,9 +271,7 @@ class Rider:
         if self.jobs:
             self.at_the_door_until = time.monotonic() + STOP_SECONDS / SPEED
 
-    def collect(self):
-        # The IDs grow with time.
-        restaurant = min(self.jobs, key=lambda order: order.id).restaurant
+    def collect(self, restaurant):
         together = [order for order in self.jobs if order.restaurant == restaurant]
         for order in together:
             order.picked_up_at = time.monotonic()

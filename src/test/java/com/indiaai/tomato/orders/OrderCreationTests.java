@@ -72,6 +72,7 @@ class OrderCreationTests {
                         "total",
                         "customer_id",
                         "restaurant_id",
+                        "restaurant_location",
                         "rider_id",
                         "location",
                         "reason",
@@ -84,6 +85,7 @@ class OrderCreationTests {
                 .isEqualTo(orders.customer.id().toString());
         assertThat(order.path("rider_id").isNull()).isTrue();
         assertThat(order.path("location").path("lat").doubleValue()).isEqualTo(12.97);
+        assertThat(order.path("restaurant_location")).hasToString("{\"lat\":12.95,\"lng\":77.61}");
         assertThat(order.path("created_at").stringValue()).matches("20\\d\\d-.*T.*Z");
         assertThat(orders.events(id(order))).containsExactly(">PLACED by " + orders.customer.id());
     }
