@@ -119,7 +119,18 @@ A missing fact is written out, for example `"arrival": "UNKNOWN, do not estimate
 
 # Settings (`tomato.support`)
 
-`providers` (`TOMATO_AI_PROVIDERS`): `gemini`, `openai`, both in the order in which they are tried, or `none`, the default. Each provider has an address, a key, a list of models in the order in which they are tried, and how much they may think:
+`providers` (`TOMATO_AI_PROVIDERS`) is a list, separated by commas, in the order in which they are tried. `none` stands for the fixed text.
+
+| Value | Order |
+|---|---|
+| `none`, the default | Fixed text only |
+| `gemini,none` | All Gemini models, then the fixed text |
+| `gemini,openai,none` | Gemini, then OpenAI, then the fixed text |
+| `openai,gemini,none` | OpenAI first |
+
+The fixed text is always the last step, also when `none` is left out, because a caller must always get an answer. The application refuses to start when a name is unknown or appears twice, when something follows `none`, or when a named provider has no key or no model.
+
+Each provider has an address, a key, a list of models in the order in which they are tried, and how much they may think:
 
 | Provider | Models | Thinking |
 |---|---|---|
@@ -130,7 +141,7 @@ Both understand the same chat format, so there is one client. OpenAI costs money
 
 **Longest wait:** `deadline: 6s` for all models together (`TOMATO_SUPPORT_DEADLINE`), `try-timeout: 3s` for one request (`TOMATO_SUPPORT_TRYTIMEOUT`). After that the fixed text answers without AI.
 
-Also `max-concurrent-calls: 10`, `pause: 30s` growing to `max-pause: 10m`, `max-answer-tokens: 300`, `find-rider: 2m`, `pickup: 10m`, `payment-wait: 5m`, `time-zone: Asia/Kolkata`. The application refuses to start when the chosen provider has no key.
+Also `max-concurrent-calls: 10`, `pause: 30s` growing to `max-pause: 10m`, `max-answer-tokens: 300`, `find-rider: 2m`, `pickup: 10m`, `payment-wait: 5m`, `time-zone: Asia/Kolkata`.
 
 # Failure and retry behaviour
 
@@ -168,6 +179,7 @@ One log line for each answer: who wrote it, duration, and why the fixed text was
 | The model writes the numbers | It writes placeholders that code fills in | Cannot invent a number | Stiff sentences, and models forget or invent placeholders | The check finds many wrong numbers |
 | Flash-Lite first, Gemma 4 26B last | Gemma 4 first, with 14,400 free questions a day | 29 times the daily limit | It answered 7 of 22 questions, Flash-Lite all of 44 (BENCH-0007). As the last one it still helps when both daily limits are used up | A new run shows that it answers reliably |
 | Four models that answer quickly | Every free model, also Hydrogen, Helium, 3.6 and 3.8 Flash | More free questions, better at hard ones | Only 20 a day each, and in our test they needed over 4 seconds or did not answer. Each one that hangs takes 3 of the 6 seconds from the next | A new run shows them quicker |
+| One list of providers, and a list of models for each | One list of single models from all providers | Could put a paid model between two free ones | Longer names, harder to read and to get right. The same effect comes from a shorter model list | Somebody needs a mixed order |
 | Next model after a failure | The same model again after a pause | Survives a short overload | The caller waits, and an overload lasts longer than we may wait | Only one model is left |
 | One model after the other | Two at once, the faster answer wins | Shortest wait | Uses up the free limit twice as fast | Waiting matters more than cost |
 | A paid provider only when it is named | OpenAI always as the last backup | A natural text also when Google is down | It could spend money without anybody deciding it. The fixed text already covers it | Real customers, a budget |
@@ -194,7 +206,7 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 10. **Delay rules** (*unit*, fixed times): each reason, no delay, late before the promised time, two slow steps, payment, old ping. A late order always has a reason, tried with many random times.
 11. **The same arrival time** in the answer and in tracking.
 12. **List for operations:** counts, only unfinished orders, admins only.
-13. **Settings:** each provider needs its key at the start; `none` needs nothing.
+13. **Settings:** providers and models are tried in the order of the lists, also OpenAI before Gemini; without `none` the fixed text still answers; each wrong list named above stops the start with a clear message.
 14. **By hand, with the real models:** 60 questions as people type them, for orders in different states, spread over a few minutes because of the free limit. Correct English, typing mistakes, single words ("late??"), Hinglish, Hindi, two questions in one, angry, thanks, something unrelated, "cancel it", a wrong claim ("you said 5 minutes"), attempts to trick it, somebody else's order.
     - **Must:** no false fact in any answer, always 200, never longer than 6 seconds plus the database.
     - **Goal:** at least 54 of 60 worded by a model. Below that, the check, the instructions or the order of the models is changed first; a paid model is the last step.
@@ -211,3 +223,4 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 - 2026-12-25: full contract, rejected alternatives and test plan proposed. Not approved yet. New against the answers of 2026-12-24: the promise includes 12 minutes for finding a rider and the pickup, and the reason is the step furthest above its time instead of the first one.
 - 2026-12-25: after BENCH-0007: a list of models that stand in for each other, pauses for failing ones, 6 seconds instead of 5. Still not approved.
 - 2026-12-25: answers only in English, and a test with 60 badly typed questions against the real models (wish of the owner). Still not approved.
+- 2026-12-25: `none` may stand at the end of the list of providers (idea of the owner), and wrong lists stop the start. Still not approved.
