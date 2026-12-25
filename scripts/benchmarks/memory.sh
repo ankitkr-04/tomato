@@ -18,7 +18,7 @@ cp deploy/compose.yaml deploy/Caddyfile Dockerfile "$files"
 cp build/libs/tomato-0.0.1-SNAPSHOT.jar "$files/tomato.jar"
 compose() { docker compose --project-directory "$files" --project-name "$PROJECT" "$@"; }
 stop() {
-    kill "${sampler:-0}" 2>/dev/null || true
+    [[ -z ${sampler:-} ]] || kill "$sampler" 2>/dev/null || true
     compose down --volumes >/dev/null 2>&1 || true
     rm -rf "$files"
 }
