@@ -1,6 +1,6 @@
 # Every scenario of the automatic tests
 
-Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 16:58, on top of commit `0fbe034`. **772 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
+Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 17:58, on top of commit `3edf0ed`. **772 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
 
 ## AccessMatrixTests
 
@@ -293,11 +293,11 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 16:58, on to
 | refuses values outside the limits and creates nothing | body = "{\"rider\_capacity\": 0, \"customers\": 1}" | passed |
 | refuses values outside the limits and creates nothing | body = "{\"rider\_capacity\": 11, \"customers\": 1}" | passed |
 | refuses values outside the limits and creates nothing | body = "{\"near\": {\"lat\": 91, \"lng\": 0}, \"customers\": 1}" | passed |
-| places actors within two kilometres |  | passed |
 | missing fields get defaults |  | passed |
 | new riders are online within two kilometres |  | passed |
 | failure halfway creates no actors | broken = "rider\_locations" | passed |
 | failure halfway creates no actors | broken = "customers" | passed |
+| places restaurants at the centre and customers around it |  | passed |
 | creates many actors with working tokens |  | passed |
 
 ## limits.RateLimitPropertiesTests
