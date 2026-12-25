@@ -2,7 +2,7 @@
 id: SPEC-0009
 title: Rate limits
 type: spec
-status: proposed
+status: approved
 visibility: public
 summary: How many requests one user may send, how a client learns that it is too fast, and why the limits are higher than a real application needs.
 code: [src/main/java/com/indiaai/tomato/limits, src/main/java/com/indiaai/tomato/common/ApiException.java, src/main/java/com/indiaai/tomato/common/OpenApiConfig.java, src/main/resources/application.yaml]
@@ -111,7 +111,7 @@ Each refusal is a DEBUG line with role and user ID. Not higher: a client that se
 | The same limit for each role | More for riders and restaurants, less for customers | Closer to real use | The limit is already far above every role's need, and three more values would have no measured reason | Limits are lowered for real users |
 | 429 for too many questions | The fixed text of SPEC-0007 | The caller still gets an answer | The caller would not learn that it is too fast, and each answer still reads the database | Users complain |
 | Only `Retry-After` | The headers `RateLimit` and `RateLimit-Policy` as well | A client can slow down before it is refused | Still a draft whose fields have changed between versions | It becomes a standard |
-| Login attempts are not limited for each user | For example 10 a minute | Harder to guess a password | It would change the approved SPEC-0001, and a limit on the name alone lets a stranger lock an account out | The owner wants it. Then by name and address together |
+| Login attempts are not limited for each user (owner) | For example 10 a minute | Harder to guess a password | Few accounts have a password at all: the admin and users an admin has created. Test users get a token directly. A limit on the name alone lets a stranger lock the admin out. Passwords have at least 12 characters, and only two checks run at a time. **Price:** slow guessing stays possible, so the admin password on a server must be long and random | People can sign up themselves. Then by name and address together |
 
 # Acceptance tests
 
@@ -134,8 +134,9 @@ Each refusal is a DEBUG line with role and user ID. Not higher: a client that se
 
 # Open questions
 
-Should login attempts be limited for each user? See the last row of the table above.
+None.
 
 # History
 
 - 2026-12-25: drafted and implemented. The owner asked for rate limiting; this document waits for the approval.
+- 2026-12-25: approved by the owner as built, without a limit on login attempts.
