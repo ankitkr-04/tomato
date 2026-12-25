@@ -77,7 +77,7 @@ A package shows the others only what they need. `dispatch`, for example, may loc
 
 ## Changing the database
 
-Add a new file such as `V7__what_it_does.sql` to `src/main/resources/db/migration`. It runs at the next start. **Never edit a file that is there already:** the server has run it, and the application does not start when a file has changed.
+Add a new file such as `V8__what_it_does.sql` to `src/main/resources/db/migration`. It runs at the next start. **Never edit a file that is there already:** the server has run it, and the application does not start when a file has changed.
 
 ## Before a commit and a push
 

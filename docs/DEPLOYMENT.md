@@ -66,7 +66,7 @@ At its start the application brings the database to the newest version with Flyw
 
 **The break:** for 15 to 30 seconds the application does not answer. Open live views end cleanly and reconnect. Orders that wait for a rider are not lost, because the queue is a table.
 
-**The way back** takes one line and about the same time. It works when the new version did not change the database.
+**The way back** takes one line and about the same time. It works when the new version did not change the database. Otherwise the old version may not understand what the new one has written.
 
 The tests run before, not on the server: every push to GitHub runs all of them first ([How we test](TESTING.md)).
 

@@ -83,10 +83,18 @@ deploy/deploy.sh USER@SERVER
 
 It builds the jar here, copies it, builds the image on the server and waits until everything is healthy. The application is away for about 15 to 30 seconds and open live views reconnect. Flyway updates the database at the start.
 
+**Before a version that changes the database,** make a backup: `/opt/tomato/backup.sh` on the server.
+
 **The way back** to the version before, if the new one did not change the database:
 
 ```sh
 cd /opt/tomato && docker tag tomato:previous tomato && docker compose up --detach --no-build --wait
+```
+
+Back to a version before migration V7 (ADR-0016): it starts, but answers 500 for orders with the reason `NOT_PAID`, which it does not know. Give them one that it knows:
+
+```sh
+docker compose exec -T postgres psql --username tomato tomato -c "UPDATE orders SET reason = 'OTHER' WHERE reason = 'NOT_PAID'"
 ```
 
 # 5. Check it
@@ -148,3 +156,4 @@ In [ADR-0015](../adr/ADR-0015-one-server-with-containers.md): platforms, Kuberne
 - 2026-12-25: written.
 - 2026-12-25: first deployment, on Azure.
 - 2026-12-25: approved by the owner.
+- 2026-12-25: second deployment, with migration V7 (ADR-0016): backup first, 27 seconds in total, 20 of 20 orders of the simulator delivered. The first unpaid orders ended by themselves, each less than a minute after their hour. The step for the way back before V7 follows from the code; that the old version fails without it was tried on a laptop, the step itself was not.
