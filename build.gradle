@@ -100,4 +100,16 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// Each process has its own PostgreSQL container, so test classes cannot disturb each other.
 	maxParallelForks = 2
+	// For scripts/test-report.py. The usual report files leave out which test a scenario belongs to.
+	// afterTest is deprecated for Gradle 10; its replacement does not fit the configuration cache as simply.
+	def scenarios = layout.buildDirectory.file('test-results/scenarios.tsv').get().asFile
+	doFirst {
+		scenarios.parentFile.mkdirs()
+		scenarios.text = ''
+	}
+	afterTest { test, result ->
+		def message = result.exception?.message ?: ''
+		scenarios << [test.className, test.parent.displayName, test.displayName, result.resultType.name(), message]
+			.collect { it.replaceAll(/\s+/, ' ') }.join('\t') + '\n'
+	}
 }

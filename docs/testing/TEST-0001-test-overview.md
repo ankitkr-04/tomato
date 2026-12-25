@@ -1,0 +1,144 @@
+---
+id: TEST-0001
+title: What the tests prove, and why they work this way
+type: test
+status: draft
+visibility: public
+summary: Every test class of the project with the rule it proves and the reason for its design, and the result of the last full run.
+code: [scripts/test-report.py]
+tests: [src/test/java/com/indiaai/tomato]
+related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, DOM-0003, RUN-0002, TEST-0002]
+supersedes: []
+superseded_by: []
+---
+
+# What must be true
+
+The rules stand in the [specifications and domain rules](../README.md). Each specification lists its own acceptance tests. This page says which class proves them.
+
+# How it is tested
+
+**Five ideas behind all tests:**
+
+1. **Real HTTP, real PostgreSQL 19.** Most tests send a request to the whole application. A replaced database would have neither our SQL nor our locks, and those are where the mistakes are.
+2. **A race is forced, not hoped for.** A second connection holds a lock until PostgreSQL reports that the request is waiting for it. Only then the test goes on. A race that did not happen would prove nothing.
+3. **Time is moved, not waited for.** The test writes a time in the past into a row, or has a clock of its own. Nobody waits 30 seconds for an offer to end.
+4. **The expected result is written by hand,** never calculated with the code under test. Otherwise both would make the same mistake.
+5. **After a refusal, the test looks whether something was changed,** not only at the answer.
+
+Workers and the refresh of live tracking are off in the tests. Each test runs the steps itself, so nothing happens by chance.
+
+## Whole application
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `AccessMatrixTests` | Each role reaches exactly its endpoints | Reads all registered routes and fails for one that is not in its list. So nobody can add an endpoint and forget who may use it |
+| `ErrorFormatTests` | Every failure has the same format and shows nothing internal | Also requests that fail before our code runs, such as a refused address |
+| `NoDatabaseConnectionTests` | Without a free connection the answer is 503 after 3 seconds | Takes all connections of the pool. The default would be 30 seconds (BENCH-0005) |
+| `ConfigurationFilesTests` | No setting is misspelled or has a wrong type | Spring ignores an unknown key silently. Runs without starting the application |
+| `DocsAndHealthTests` | The API page lists every endpoint and every status; no other management page is open | The list is written by hand, so a new endpoint fails until somebody has thought about its errors |
+
+## Login and users (SPEC-0001)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `LoginTests` | Wrong password and unknown user look the same; too many logins at once get 503 | Occupies every place for a password hash, because a hash is expensive on purpose |
+| `TokenTests` | Broken, expired, foreign and incomplete tokens are refused | Signs tokens itself, each with one mistake |
+| `UserCreationTests` | One account for one name, also at the same moment | Forced race; a table that refuses to write proves that nothing is left behind |
+| `AdminBootstrapTests`, `StartupRulesTests` | The first admin is created once; the application does not start with a weak secret | A wrong secret must be found at the start, not at the first login |
+
+## Orders (SPEC-0002, DOM-0001)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `OrderCreationTests` | The same key makes one order | Forced race, then 8 free-running requests as an addition |
+| `OrderStatusTests` | Every change of status, for every role | A matrix with a line for each of the 49 pairs, written by hand. Two changes at once: both orders of them are played |
+| `OrderDatabaseTests` | PostgreSQL refuses an illegal status even when the application is wrong, and knows the same pairs as Java | The rule exists twice, so a test compares both |
+| `CancellationRulesTests` | Who bears the loss | A table of values without a database: the rule needs none |
+
+## Payments (SPEC-0006)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `WebhookSignatureTests` | Only a right, fresh signature is accepted | One signature was made outside the project, so code and test cannot share a mistake |
+| `PaymentTests` | An event counts once; payment and cancellation fit together in any order | Forced races: the same event twice, two events for one order, one event for two orders, both orders of payment and cancellation |
+
+## Rider locations (SPEC-0003)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `RiderPingTests` | Only the rider can write their position; an old ping does not replace a newer one; a ping never waits for dispatch | Holds the lock of dispatch while a ping arrives |
+| `NearestRiderTests` | The nearest free rider who is online is found | The distances were calculated outside the project. Asks the store directly, because the search has no endpoint |
+
+## Dispatch (SPEC-0004, DOM-0002, DOM-0003)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `OfferTests` | Who is asked, for how long, and who comes next | One step at a time, with offers moved into the past |
+| `DispatchRaceTests` | Never two riders for one order, never more orders than a rider can carry | Nine forced races, such as an accept during the expiry. Then many workers at once, and the database is asked for broken rules |
+| `DispatchWorkersTests` | The whole flow works without help | The only class with running workers |
+| `DispatchMigrationTests`, `DispatchPropertiesTests` | Orders from before dispatch existed get a rider; the waits grow as they should | Builds a database as it was before, puts orders in, then updates it |
+
+## Live tracking (SPEC-0005)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `ArrivalRuleTests` | The table of arrival times | All points lie on one meridian, where a distance can be calculated by hand |
+| `TrackingStreamTests` | Which event is sent when | A recorder instead of a connection, and a clock to turn, because "30 seconds later" cannot be waited for |
+| `TrackingTests` | What a real client receives, and that support names the same arrival time | A client that reads line by line like `curl -N` |
+| `TrackingLimitsTests` | A client that stops reading delays nobody | An application of its own with small limits, so that a test can reach them |
+| `TrackingThreadTests` | Events come by themselves, and open streams do not hold up a stop | A second application with the real refresh |
+
+## AI support (SPEC-0007)
+
+See [TEST-0002](TEST-0002-ai-support.md).
+
+## Evaluation hook (SPEC-0008)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `ActorHookTests` | The answer has exactly the shape of the brief; 450 people in one request, each with a working token | The names of the fields are compared exactly, because the organisers' tests depend on them |
+| `ActorHookDisabledTests` | Without the switch the endpoint does not exist | Runs without a profile, like the server, and compares the answer with one for an unknown address |
+
+# Did the tests find mistakes?
+
+Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, and others in tracking and support. Each one that was not noticed led to a new test.
+
+# Results
+
+25 December 2026, with everything up to AI support:
+
+| Part | Scenarios | Failed |
+|---|---|---|
+| Whole application | 22 | 0 |
+| Login and users | 39 | 0 |
+| Orders | 115 | 0 |
+| Payments | 71 | 0 |
+| Rider locations | 48 | 0 |
+| Dispatch | 40 | 0 |
+| Live tracking | 56 | 0 |
+| AI support | 275 | 0 |
+| Evaluation hook | 15 | 0 |
+| **All** | **681** | **0** |
+
+The whole check took 1 minute 43 seconds. [Every scenario with its result](results/automatic-tests.md) stands in a table of its own, failed ones first.
+
+A test method with a table of values counts once for each row. AI support has so many because each sentence for the check is one scenario.
+
+# What is not tested
+
+- **Load** is measured, not tested: see the benchmarks.
+- **The deployment** does not exist yet.
+- **Real AI models** are asked by hand (TEST-0002), because they cost the daily limit and answer differently each time.
+
+# Repeat it
+
+```sh
+./gradlew check
+```
+
+Runs everything, also formatting and warnings, in two processes with one PostgreSQL each. `scripts/test-report.py` then writes the table of all scenarios. Only the tests without Docker: `./gradlew fastTest`.
+
+# History
+
+- 2026-12-25: written, with the state of all parts up to AI support.
