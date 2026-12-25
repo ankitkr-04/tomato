@@ -7,7 +7,7 @@ visibility: public
 summary: Idempotent order creation, status changes by permitted callers, the order JSON, and an event for every change.
 code: [src/main/java/com/indiaai/tomato/orders, src/main/resources/db/migration/V2__orders.sql]
 tests: [src/test/java/com/indiaai/tomato/orders, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
-related: [ADR-0003, ADR-0011, ADR-0013, DOM-0001, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0006]
+related: [ADR-0003, ADR-0011, ADR-0013, DOM-0001, DOM-0003, SPEC-0001, SPEC-0004, SPEC-0005, SPEC-0006, ADR-0016]
 supersedes: []
 superseded_by: []
 ---
@@ -64,6 +64,8 @@ The brief does not define this body, so it is lenient: only the restaurant canno
 Body: `{"status": "READY"}`. DOM-0001 lists the legal changes and who may make them.
 
 CANCELLED and DELIVERY_FAILED may add a `reason`: `CHANGED_MIND`, `ITEM_UNAVAILABLE`, `NO_RIDER_FOUND`, `CUSTOMER_UNREACHABLE`, `RIDER_PROBLEM` or `OTHER`. Without one, `NOT_GIVEN` is stored. Any other text counts as `OTHER` and is not kept. With other statuses it is ignored. ADR-0013 says when a refund is due.
+
+**An order that is not paid within an hour** is cancelled by the system with the reason `NOT_PAID` (ADR-0016). A caller who sends that reason gets `OTHER`. The time is a setting: `tomato.orders.unpaid-for`, looked at every `tomato.orders.unpaid-check-every`.
 
 ## Error codes added
 
@@ -130,6 +132,7 @@ Connections use `lock_timeout = 3s`, so a blocked request ends with 503 and does
 - `orders`: ID (`uuidv7()`), customer, restaurant, rider, status, total `numeric(10,2)`, position, idempotency key, request body as `jsonb`, reason, refund mark, two timestamps. Unique (customer, key).
 - `order_transitions`: the legal pairs. A trigger on `orders` refuses every other change of `status`, and every new order that is not PLACED.
 - `order_events`: number, order, from, to, who (empty for the system), time.
+- Migration V7 adds an index on the time of creation that holds only PLACED orders. It keeps the search for unpaid ones small (ADR-0016).
 
 # Authorization and visibility
 
@@ -208,3 +211,4 @@ None.
 - 2026-12-24: the internal payment step (test 9) is now `OrderPayments` and is tested through the webhook of SPEC-0006. The contract is unchanged.
 - 2026-12-24: dispatch reacts to status changes, and riders see offered orders, as announced (SPEC-0004). The contract is unchanged.
 - 2026-12-25: `restaurant_location` added on the wish of the owner. Before that no endpoint told a rider where to pick up the food; the simulator found it.
+- 2026-12-25: unpaid orders end after an hour, with the reason `NOT_PAID` (ADR-0016), approved by the owner.

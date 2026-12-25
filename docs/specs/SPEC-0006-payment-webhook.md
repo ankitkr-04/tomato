@@ -7,7 +7,7 @@ visibility: public
 summary: Verify signed payment events, apply each payment once, and accept an order only after it is paid.
 code: [src/main/java/com/indiaai/tomato/payments, src/main/java/com/indiaai/tomato/orders/OrderPayments.java, src/main/resources/db/migration/V3__payments.sql, src/main/resources/application.yaml]
 tests: [src/test/java/com/indiaai/tomato/payments, src/test/java/com/indiaai/tomato/AccessMatrixTests.java]
-related: [ADR-0003, ADR-0011, ADR-0013, ADR-0008, DOM-0001, DOM-0003, SPEC-0001, SPEC-0002]
+related: [ADR-0003, ADR-0011, ADR-0013, ADR-0008, DOM-0001, DOM-0003, SPEC-0001, SPEC-0002, ADR-0016]
 supersedes: []
 superseded_by: []
 ---
@@ -172,3 +172,4 @@ None.
 - 2026-12-24: answer to repeated events changed: a copy and a reused ID get 409, a newly signed repeat gets 200. Not approved yet.
 - 2026-12-24: a first implementation exists for review. Test 17 added.
 - 2026-12-24: approved by the owner with the implementation.
+- 2026-12-25: orders that are not paid within an hour are cancelled now (ADR-0016), so a payment that comes later gets `REFUND_DUE`. The contract is unchanged.

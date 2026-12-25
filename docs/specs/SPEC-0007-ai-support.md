@@ -7,7 +7,7 @@ visibility: public
 summary: Order questions are answered from facts that code reads with tools. A model words them, code checks the text, and a fixed text takes over when anything goes wrong, if it is named as the last step. Delay reasons are calculated by rules, also as a list for operations.
 code: [src/main/java/com/indiaai/tomato/support, src/main/java/com/indiaai/tomato/tracking/Arrivals.java, src/main/java/com/indiaai/tomato/orders/OrderQuestions.java, src/main/java/com/indiaai/tomato/dispatch/RiderSearches.java, src/main/java/com/indiaai/tomato/payments/PaymentQuestions.java, scripts/benchmarks/support-questions.py]
 tests: [src/test/java/com/indiaai/tomato/support, src/test/java/com/indiaai/tomato/tracking/TrackingTests.java]
-related: [ADR-0009, ADR-0011, ADR-0013, BENCH-0007, DOM-0001, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0004, SPEC-0005]
+related: [ADR-0009, ADR-0011, ADR-0013, BENCH-0007, DOM-0001, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0004, SPEC-0005, ADR-0016]
 supersedes: []
 superseded_by: []
 ---
@@ -87,7 +87,7 @@ When an order is accepted, each step gets an allowed time. The sum is the promis
 - **Late** = the arrival, real or expected now by SPEC-0005, is at least one minute after the promised one. So an order can be late before the promised time has passed.
 - **Reason** = the step that is furthest above its allowed time. The minutes above it are given for every step. The step that is running counts with its time so far plus what it still needs.
 - `RIDER_NOT_REPORTING` replaces the reason when that step is a running pickup or ride and the last ping is older than 60 seconds.
-- `WAITING_FOR_PAYMENT`: an order still PLACED after 5 minutes. It has no promised time yet, so it is held up, not late.
+- `WAITING_FOR_PAYMENT`: an order still PLACED after 5 minutes. It has no promised time yet, so it is held up, not late. After an hour the system cancels it (ADR-0016), and support says that the payment did not arrive in time.
 
 The steps add up to the whole way, so a late order always has at least one step above its time, and therefore always a reason.
 
@@ -267,3 +267,4 @@ Over HTTP on PostgreSQL 19 unless marked. The provider is a small HTTP server in
 - 2026-12-25: **approved by the owner**, with one change: without `none` at the end of the list there is no fixed text, the caller gets 503. Also from the owner: thinking is a setting, more tests with unreadable questions, and the exact request to the provider is written down.
 - 2026-12-25: built. Test 15: no false fact, but 52 of 60 worded by a model instead of 54 (TEST-0002), mostly because the free models were silent. After the first run the pause of a failing model was shortened from 30 to 5 seconds.
 - 2026-12-25: **changed with the owner's approval** after test 15: a silent model no longer blocks the next one. It is asked too after 2.5 seconds, and the first answer counts. The setting `try-timeout` is replaced by `next-model-after`. Not yet measured with the real models.
+- 2026-12-25: the reason `NOT_PAID` of ADR-0016 is known to the answers and their check.

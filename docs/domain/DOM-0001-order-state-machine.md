@@ -7,7 +7,7 @@ visibility: public
 summary: Legal order statuses and transitions, who may trigger them, and the cancellation rules.
 code: [src/main/java/com/indiaai/tomato/orders/OrderTransitions.java, src/main/java/com/indiaai/tomato/orders/OrderService.java, src/main/resources/db/migration/V2__orders.sql]
 tests: [src/test/java/com/indiaai/tomato/orders/OrderStatusTests.java, src/test/java/com/indiaai/tomato/orders/OrderDatabaseTests.java]
-related: [ADR-0011, ADR-0013, DOM-0002, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0006]
+related: [ADR-0011, ADR-0013, DOM-0002, DOM-0003, SPEC-0001, SPEC-0002, SPEC-0006, ADR-0016]
 supersedes: []
 superseded_by: []
 ---
@@ -41,7 +41,7 @@ superseded_by: []
 | READY | PICKED_UP | Assigned rider, admin | None on load |
 | PICKED_UP | DELIVERED | Assigned rider, admin | Rider slot released |
 | PICKED_UP | DELIVERY_FAILED | Assigned rider, admin | Reason stored, refund marked if due. Rider slot released |
-| PLACED | CANCELLED | The order's customer or restaurant, admin | Reason stored |
+| PLACED | CANCELLED | The order's customer or restaurant, admin; the system after one hour without a payment (ADR-0016) | Reason stored, `NOT_PAID` for the system |
 | ACCEPTED | CANCELLED | The order's customer or restaurant, admin | Reason stored, refund marked if due |
 | READY | CANCELLED | Admin | Reason stored, refund marked if due. Live offer ended, slot released; the worker discards the job when it finds the order is no longer READY |
 
@@ -76,3 +76,4 @@ None.
 - 2026-12-23: proposed with SPEC-0002: admin rights, nobody but a payment accepts an order, repeating a status is harmless, legal pairs also checked by the database. Not approved yet.
 - 2026-12-23: approved by the owner, together with the reason, the refund mark and DELIVERY_FAILED (ADR-0013).
 - 2026-12-24: pickup by an offered rider before accepting answers 409, not 403 as planned here before. Approved by the owner; it is what SPEC-0002 already said.
+- 2026-12-25: the system cancels an order that is not paid within an hour (ADR-0016), approved by the owner. The legal pairs are unchanged.

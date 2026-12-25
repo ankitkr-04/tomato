@@ -7,7 +7,7 @@ visibility: public
 summary: Who may cancel an order at each status, who pays for it, what happens when a delivery fails, which options were rejected, and how to change the rules.
 code: [src/main/java/com/indiaai/tomato/orders/CancellationRules.java, src/main/java/com/indiaai/tomato/orders/EndReason.java, src/main/resources/db/migration/V2__orders.sql]
 tests: [src/test/java/com/indiaai/tomato/orders/CancellationRulesTests.java, src/test/java/com/indiaai/tomato/orders/OrderStatusTests.java]
-related: [ADR-0005, ADR-0011, DOM-0001, DOM-0003, SPEC-0002, SPEC-0004, SPEC-0006, SPEC-0007]
+related: [ADR-0005, ADR-0011, DOM-0001, DOM-0003, SPEC-0002, SPEC-0004, SPEC-0006, SPEC-0007, ADR-0016]
 supersedes: [ADR-0012]
 superseded_by: []
 ---
@@ -33,7 +33,7 @@ The brief fixes the path PLACED, ACCEPTED, READY, PICKED_UP, DELIVERED. We may a
 
 At READY a rider may be on the way and three parties are affected, so a neutral person decides. After pickup nothing is cancelled: the food is delivered, or the delivery fails.
 
-**The reason** comes from a short list. Two reasons say that the customer caused it: `CHANGED_MIND` and `CUSTOMER_UNREACHABLE`. The others are `ITEM_UNAVAILABLE`, `NO_RIDER_FOUND`, `RIDER_PROBLEM` and `OTHER`. A request without a reason still works and is stored as `NOT_GIVEN`; a text that is not on the list counts as `OTHER`. A restaurant's cancellation always gives the money back, whatever reason it names, so it cannot shift the loss to the customer.
+**The reason** comes from a short list. Two reasons say that the customer caused it: `CHANGED_MIND` and `CUSTOMER_UNREACHABLE`. The others are `ITEM_UNAVAILABLE`, `NO_RIDER_FOUND`, `RIDER_PROBLEM` and `OTHER`. The system itself uses one more, `NOT_PAID` (ADR-0016). A request without a reason still works and is stored as `NOT_GIVEN`; a text that is not on the list counts as `OTHER`. A restaurant's cancellation always gives the money back, whatever reason it names, so it cannot shift the loss to the customer.
 
 **Refunds are only marked.** The order gets `refund_due`. There is no refund call, because the payment provider in the brief is a mock without one. A payment that arrives after the cancellation is marked in the same way (SPEC-0006).
 
@@ -99,3 +99,4 @@ None.
 # History
 
 - 2026-12-23: approved by the owner, who asked for reasons, for a clear answer to who bears the loss, and for the case of a customer who does not answer. Replaces ADR-0012 before it was implemented.
+- 2026-12-25: `NOT_PAID` added for orders that the system ends (ADR-0016). The rules are unchanged.

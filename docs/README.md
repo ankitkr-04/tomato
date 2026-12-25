@@ -2,7 +2,7 @@
 
 Tomato Live is an order dispatch and live tracking backend. The guides below explain it in plain words. The numbered documents after them are the exact decisions, rules and behaviour; if the two differ, the numbered ones are right.
 
-**Status:** `approved` documents are settled, a `deprecated` one was replaced. A `proposed` or `draft` one would describe intent, not implemented behaviour; there is none at the moment. The runbooks describe what exists, and the benchmarks what was measured, including wrong expectations. The [README](../README.md) shows what is built.
+**Status:** `approved` documents are settled, a `deprecated` one was replaced. A `proposed` decision or specification would describe intent, not implemented behaviour; there is none at the moment. A `draft` is written but not reviewed. The runbooks describe what exists, and the benchmarks what was measured, including wrong expectations. The [README](../README.md) shows what is built.
 
 ## Start here
 
@@ -35,6 +35,7 @@ Tomato Live is an order dispatch and live tracking backend. The guides below exp
 | [ADR-0013: Whoever causes an order to end early bears the loss](adr/ADR-0013-ending-an-order-early.md) | approved |
 | [ADR-0014: Find the nearest rider with a square and an exact distance](adr/ADR-0014-nearest-rider-square-then-distance.md) | approved |
 | [ADR-0015: One small server with containers](adr/ADR-0015-one-server-with-containers.md) | approved |
+| [ADR-0016: Orders that are never paid are cancelled after an hour](adr/ADR-0016-unpaid-orders-end.md) | approved |
 
 ## Domain rules
 
@@ -92,3 +93,4 @@ What the tests prove, why they work the way they do, and every result.
 | [BENCH-0007: Which free models answer in time](benchmarks/BENCH-0007-free-ai-models.md) | approved |
 | [BENCH-0008: Two orders on one route in a surge](benchmarks/BENCH-0008-pairs-in-a-surge.md) | approved |
 | [BENCH-0009: How much memory the whole system needs](benchmarks/BENCH-0009-memory-of-the-whole-system.md) | approved |
+| [BENCH-0010: What looking for unpaid orders costs](benchmarks/BENCH-0010-looking-for-unpaid-orders.md) | draft |

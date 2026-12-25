@@ -90,13 +90,13 @@ stateDiagram-v2
     READY --> PICKED_UP: rider who accepted
     PICKED_UP --> DELIVERED: rider
     PICKED_UP --> DELIVERY_FAILED: rider
-    PLACED --> CANCELLED: customer, restaurant
+    PLACED --> CANCELLED: customer, restaurant, or 1 hour unpaid
     ACCEPTED --> CANCELLED: customer, restaurant
     READY --> CANCELLED: admin
 ```
 
 1. **Order.** The `Idempotency-Key` is a unique column of the order itself. Two equal requests at the same moment make one order.
-2. **Payment.** The signature is checked over the raw body. Event, payment and new status are saved in one transaction, and a unique event ID makes a repeat harmless.
+2. **Payment.** The signature is checked over the raw body. Event, payment and new status are saved in one transaction, and a unique event ID makes a repeat harmless. An order that nobody pays is cancelled after an hour, so that a late payment becomes a refund and not a meal ([ADR-0016](docs/adr/ADR-0016-unpaid-orders-end.md)).
 3. **READY** saves the status and a job for dispatch in one transaction. The request ends here: no rider is searched inside it.
 4. **Dispatch.** A worker takes the job, locks the nearest free rider, takes a place of that rider and saves the offer, all in one transaction.
 5. **Accept** within 30 seconds, or the place is given back and the next rider is asked.
@@ -141,7 +141,7 @@ On a laptop with two cores that ran the application, the database and the load a
 | Memory of the whole server | 670 MB with 600 orders in 2 minutes and 200 riders, twice the expected load ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)) |
 | A whole evening from outside | 200 orders and 100 riders, with orders, payments and accepts sent twice at the same moment: all delivered once ([TEST-0003](docs/testing/TEST-0003-simulator.md)) |
 | The same load on the public server | 300 of 300 orders delivered, no rule broken, at most 42 % processor ([TEST-0003](docs/testing/TEST-0003-simulator.md)) |
-| Automatic tests | 749 scenarios against a real PostgreSQL 19 ([TEST-0001](docs/testing/TEST-0001-test-overview.md)) |
+| Automatic tests | 772 scenarios against a real PostgreSQL 19 ([TEST-0001](docs/testing/TEST-0001-test-overview.md)) |
 
 What did not work, or less than expected, stands in the same documents. Two orders on one ride, for example, save 4 of 100 kilometres and no noticeable time ([BENCH-0008](docs/benchmarks/BENCH-0008-pairs-in-a-surge.md)).
 
@@ -178,7 +178,6 @@ The test hook that creates users is open to everybody on the demo server, becaus
 - **One machine.** If it fails, everything stops until it is back. Orders are safe on its disk, positions come back after 5 seconds.
 - **A second instance** of the application would work for orders and dispatch without a change, because all locks are in the database. The rate limits and the number of open streams would then count for each instance.
 - **A rider who disappears after accepting** keeps the order. An admin can only cancel it.
-- **Orders that are never paid** stay open.
 - **The arrival time** is a straight line times 1.4 at 20 km/h, not a route on real streets.
 - **Login attempts are not limited.** The names and passwords are made by an admin, and the hash is slow on purpose.
 
