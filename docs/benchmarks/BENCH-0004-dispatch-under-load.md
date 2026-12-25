@@ -111,8 +111,23 @@ No rule was broken: all seven checks 0 in each round, 1,802 orders.
 
 **Doubling is now the default.** Orders without any rider nearby never go away by themselves, so on a server that runs for weeks they add up and would slow down everybody. Three seconds more in a rush that fills every rider is the smaller harm. To try the other way: `TOMATO_DISPATCH_RETRY_MULTIPLIER=1`.
 
+# Third run: with pairs of orders
+
+25 December 2026, after two orders on one route were added (SPEC-0010), which gives every step of a worker one more query. One round, everything else as in the second run.
+
+| | 300 orders in 120 s | 300 orders in 10 s |
+|---|---|---|
+| Ready to first offer: median, 95 of 100 within, longest | 0.10 s, 0.20, 0.24 | 0.18 s, 15.68, 15.81 |
+| Ready to accepted, median | 0.65 s | 1.05 s |
+| Position ping, 95 of 100 within | 17.7 ms | 12.1 ms |
+| Accept, 95 of 100 within | 39.1 ms | 50.6 ms |
+| Application, share of one of 4 processors | 58 % | 41 % |
+
+All seven checks 0, 601 orders and 658 offers, no wrong answer. **The first offer is as fast as before.** The application needs a little more of the processor.
+
 # History
 
 - 2026-12-24: expectation written, then measured.
 - 2026-12-24: second run with waits that double.
 - 2026-12-24: approved by the owner.
+- 2026-12-25: third run with pairs of orders.
