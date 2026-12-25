@@ -22,6 +22,12 @@ fi
 
 # Check exactly what is staged. The working tree may hold unstaged edits that hide an error.
 tree=$(git rev-parse --absolute-git-dir)/checked-tree
+# A commit and a push at the same moment, for example in the editor and the terminal, would share the
+# folder and break each other. The second one waits. macOS has no flock and goes on without.
+if command -v flock >/dev/null; then
+    exec 9>"$tree.lock"
+    flock 9
+fi
 mkdir -p "$tree"
 # Build output stays, so that the next check is incremental.
 find "$tree" -mindepth 1 -maxdepth 1 ! -name build ! -name .gradle -exec rm -rf {} +
@@ -29,7 +35,8 @@ git checkout-index --all --prefix="$tree/"
 
 compose_changed=$(git diff --cached --name-only -- docker-compose.yml)
 cd "$tree"
-if ! ./gradlew --quiet --console=plain spotlessCheck testClasses fastTest; then
+# Without 9>&- the Gradle daemon would keep the lock after we are done.
+if ! ./gradlew --quiet --console=plain spotlessCheck testClasses fastTest 9>&-; then
     echo 'Commit refused, see above. Formatting is repaired by ./gradlew spotlessApply; stage the result.' >&2
     exit 1
 fi

@@ -3,13 +3,20 @@
 set -euo pipefail
 
 tree=$(git rev-parse --absolute-git-dir)/checked-tree
+# A commit and a push at the same moment, for example in the editor and the terminal, would share the
+# folder and break each other. The second one waits. macOS has no flock and goes on without.
+if command -v flock >/dev/null; then
+    exec 9>"$tree.lock"
+    flock 9
+fi
 while read -r _ commit _ _; do
     # A deleted branch is announced with a commit ID of zeros.
     [[ $commit =~ ^0+$ ]] && continue
     mkdir -p "$tree"
     find "$tree" -mindepth 1 -maxdepth 1 ! -name build ! -name .gradle -exec rm -rf {} +
     git archive "$commit" | tar -x -C "$tree"
-    if ! (cd "$tree" && ./gradlew --quiet --console=plain check </dev/null); then
+    # Without 9>&- the Gradle daemon would keep the lock after we are done.
+    if ! (cd "$tree" && ./gradlew --quiet --console=plain check </dev/null 9>&-); then
         echo "Push refused, the checks failed for commit $commit." >&2
         exit 1
     fi
