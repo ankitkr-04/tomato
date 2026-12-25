@@ -4,6 +4,14 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 
 **Status:** only documents marked `approved` are settled, and a `deprecated` one was replaced. `proposed` and `draft` decisions, rules and specifications describe intent, not implemented behaviour. The runbooks describe what exists, and the benchmarks what was measured, including wrong expectations. The [README](../README.md) shows what is built.
 
+## Start here
+
+| Guide | Answers |
+|---|---|
+| [ARCHITECTURE.md](../ARCHITECTURE.md) | The parts, the data, the important decisions, security, known limits |
+| [Using the API](API.md) | Every endpoint, one order from start to end, all error codes |
+| [How we deploy](DEPLOYMENT.md) | The server, what happens at a deployment and why, backup, what happens when something breaks |
+
 ## Decisions
 
 | Document | Status |
@@ -22,6 +30,7 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [ADR-0012: Cancellation rules and where they live](adr/ADR-0012-cancellation-rules.md) | deprecated, replaced by ADR-0013 |
 | [ADR-0013: Whoever causes an order to end early bears the loss](adr/ADR-0013-ending-an-order-early.md) | approved |
 | [ADR-0014: Find the nearest rider with a square and an exact distance](adr/ADR-0014-nearest-rider-square-then-distance.md) | approved |
+| [ADR-0015: One small server with containers](adr/ADR-0015-one-server-with-containers.md) | proposed |
 
 ## Domain rules
 

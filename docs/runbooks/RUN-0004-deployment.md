@@ -7,7 +7,7 @@ visibility: public
 summary: From an empty AWS or Azure account to a running server with HTTPS, a nightly backup and a check from outside, and how to remove everything at the end.
 code: [Dockerfile, .dockerignore, deploy, scripts/benchmarks/memory.sh]
 tests: []
-related: [ADR-0001, ADR-0002, BENCH-0009, SPEC-0005, SPEC-0008, TEST-0003, RUN-0001]
+related: [ADR-0001, ADR-0002, ADR-0015, BENCH-0009, SPEC-0005, SPEC-0008, TEST-0003, RUN-0001]
 supersedes: []
 superseded_by: []
 ---
@@ -25,7 +25,7 @@ Used for the first deployment on 25 December 2026: Azure, India South Central, `
 
 # When to use
 
-For the first deployment, for a new version, and when the server has a problem.
+For the first deployment, for a new version, and when the server has a problem. To understand how it works and why, read [How we deploy](../DEPLOYMENT.md) first.
 
 # What runs there
 
@@ -35,9 +35,9 @@ Three containers from [deploy/compose.yaml](../../deploy/compose.yaml): Caddy wi
 
 | | AWS | Azure |
 |---|---|---|
-| Region | Mumbai, `ap-south-1` | Central India (Pune) |
+| Region | Mumbai, `ap-south-1` | Central India (Pune), or another one that the subscription allows: "Policy", "Assignments", "Allowed resource deployment regions" |
 | Machine | `t4g.small` (2 GB, ARM) | `B2als_v2` (2 AMD processors, 4 GB) |
-| Disk | 20 GB `gp3`, deleted with the machine | 32 GB standard SSD |
+| Disk | 20 GB `gp3`, deleted with the machine | 30 GB premium SSD. Every order waits for the disk |
 | System | Official Debian 13 arm64 image | Ubuntu Server 24.04 LTS, x64 |
 | Address | An Elastic IP | A static public IP |
 | Open ports | TCP 22, 80, 443 and UDP 443. **Nothing else** | The same |
@@ -100,7 +100,7 @@ cd /opt/tomato && docker tag tomato:previous tomato && docker compose up --detac
 4. One question to `POST /api/support/ask` says `"answered_by": "MODEL"`.
 5. **The load of the organisers:** `SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py https://NAME`. On the server at the same time `vmstat 1` (`si` and `so` stay at 0) and `docker stats`. Afterwards `sudo dmesg | grep -i oom` finds nothing. If memory is short, stop the machine, choose the size with 4 GB and start it again.
 6. Restart it and do not log in: `sudo reboot`. After two minutes the first check works again.
-7. From outside, only 22, 80 and 443 are open: `nmap -Pn -p 22,80,443,5432,8080 NAME`.
+7. From outside, only 22, 80 and 443 are open: `nmap -Pn -p 22,80,443,5432,8080 NAME`. Without `nmap`: `timeout 5 bash -c 'exec 3<>/dev/tcp/NAME/5432'; echo $?` prints 124 for a closed port.
 8. A free service asks `https://NAME/actuator/health` every few minutes and sends a mail when it fails.
 
 # 6. Backup
@@ -141,14 +141,7 @@ Copy a last backup first. Shutting the machine down does **not** stop the bill.
 
 # Alternatives rejected
 
-| Choice made | Rejected option | What it does better | Why it lost here | Reconsider when |
-|---|---|---|---|---|
-| Three containers | Java, PostgreSQL and Caddy installed on the system, with systemd | Saves the memory of Docker, 100 to 350 MB | One file describes the whole server and can be tried on a laptop, exactly as it runs there | 2 GB turn out to be too little. Measured: they are enough |
-| Build the image on the server from a finished jar | Build it here and send it through a registry | Nothing to do on the server | Needs an account more. The laptop is Intel and the server ARM, but a jar runs on both | Several servers |
-| The database on the same machine | A managed PostgreSQL | Backups and updates by others | Costs more than the whole server, and PostgreSQL 19 is too new for most | Real customers |
-| Caddy | nginx with certbot | Better known | Gets and renews certificates by itself and passes events on without extra settings | No reason expected |
-| A short break for each new version | Two versions side by side | No break | Twice the memory; a live view has to reconnect either way | New versions while people order |
-| A virtual machine | App Runner, Container Apps, App Service | No system to look after | They end a connection after 2 to 4 minutes, so a live view would break | They allow long connections |
+In [ADR-0015](../adr/ADR-0015-one-server-with-containers.md): platforms, Kubernetes, a managed database, a registry, nginx and others.
 
 # History
 
