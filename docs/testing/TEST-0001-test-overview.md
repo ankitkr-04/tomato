@@ -7,7 +7,7 @@ visibility: public
 summary: Every test class of the project with the rule it proves and the reason for its design, and the result of the last full run.
 code: [scripts/test-report.py]
 tests: [src/test/java/com/indiaai/tomato]
-related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, DOM-0003, RUN-0002, TEST-0002, TEST-0003]
+related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, SPEC-0009, DOM-0003, RUN-0002, TEST-0002, TEST-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -100,28 +100,38 @@ See [TEST-0002](TEST-0002-ai-support.md).
 | `ActorHookTests` | The answer has exactly the shape of the brief; 450 people in one request, each with a working token | The names of the fields are compared exactly, because the organisers' tests depend on them |
 | `ActorHookDisabledTests` | Without the switch the endpoint does not exist | Runs without a profile, like the server, and compares the answer with one for an unknown address |
 
+## Rate limits (SPEC-0009)
+
+| Test | Proves | How, and why like this |
+|---|---|---|
+| `RateLimiterTests` | Exactly the allowed number passes, and the named wait is exact | A clock of its own, also at the point where it overflows. Eight threads at a clock that stands still: each request too many would be a mistake |
+| `RetryAfterTests` | The wait is rounded up | A wait of 3 ms would otherwise become "come back in 0 seconds" |
+| `RateLimitPropertiesTests` | 0 switches a limit off, impossible values stop the start | Looks at what was registered, without starting the application |
+| `RateLimitTests` | 429 with the wait, for the user and not the token; nothing is changed; open routes are never limited | An application of its own with a burst of 4, where a place comes back after an hour, so a slow computer changes nothing |
+
 # Did the tests find mistakes?
 
-Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, and others in tracking and support. Each one that was not noticed led to a new test.
+Mistakes were planted on purpose in a copy of the project, to see whether a test notices: a missing `IS NOT TRUE`, a square that is too narrow, 13 mistakes in dispatch, others in tracking and support, and 9 in the rate limits (time without requests that saves up more than one burst was noticed only after a new test). Each one that was not noticed led to a new test.
 
 # Results
 
-25 December 2026, with everything up to AI support:
+25 December 2026, with everything up to the rate limits:
 
 | Part | Scenarios | Failed |
 |---|---|---|
-| Whole application | 22 | 0 |
+| Whole application, shared code | 26 | 0 |
 | Login and users | 39 | 0 |
 | Orders | 115 | 0 |
 | Payments | 71 | 0 |
 | Rider locations | 48 | 0 |
 | Dispatch | 40 | 0 |
 | Live tracking | 56 | 0 |
-| AI support | 275 | 0 |
+| AI support | 279 | 0 |
+| Rate limits | 18 | 0 |
 | Evaluation hook | 15 | 0 |
-| **All** | **681** | **0** |
+| **All** | **707** | **0** |
 
-The whole check took 1 minute 43 seconds. [Every scenario with its result](results/automatic-tests.md) stands in a table of its own, failed ones first.
+[Every scenario with its result](results/automatic-tests.md) stands in a table of its own, failed ones first.
 
 A test method with a table of values counts once for each row. AI support has so many because each sentence for the check is one scenario.
 
@@ -142,3 +152,4 @@ Runs everything, also formatting and warnings, in two processes with one Postgre
 # History
 
 - 2026-12-25: written, with the state of all parts up to AI support.
+- 2026-12-25: rate limits added. The first full run failed: the tests of AI support ask more than 30 questions in a few seconds as one customer. The burst was raised to 60, and the limit for questions is off in the test profile.

@@ -1,6 +1,6 @@
 # Every scenario of the automatic tests
 
-Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 11:10, on top of commit `8690c0a`. **681 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
+Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 12:27, on top of commit `6b17aee`. **707 scenarios, 0 failed.** What the classes prove and why they work this way: [TEST-0001](../TEST-0001-test-overview.md).
 
 ## AccessMatrixTests
 
@@ -133,6 +133,17 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 11:10, on to
 | stores the row that belongs to the role |  | passed |
 | refuses a fractional capacity |  | passed |
 
+## common.RetryAfterTests
+
+4 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| names whole seconds rounded up | "PT0.003S" -\> "1" | passed |
+| names whole seconds rounded up | "PT1S" -\> "1" | passed |
+| names whole seconds rounded up | "PT1.001S" -\> "2" | passed |
+| names whole seconds rounded up | "PT1H" -\> "3600" | passed |
+
 ## dispatch.DispatchMigrationTests
 
 1 scenarios
@@ -236,6 +247,45 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 11:10, on to
 | failure halfway creates no actors | broken = "rider\_locations" | passed |
 | failure halfway creates no actors | broken = "customers" | passed |
 | creates many actors with working tokens |  | passed |
+
+## limits.RateLimitPropertiesTests
+
+4 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| refuses values that make no sense | "question.requests must not be negative" | passed |
+| refuses values that make no sense | "question.per must be positive" | passed |
+| refuses values that make no sense | "question.burst must be positive" | passed |
+| zero requests switch a limit off |  | passed |
+
+## limits.RateLimitTests
+
+6 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| a stream counts once also when it ends |  | passed |
+| questions have a limit of their own |  | passed |
+| a refused order is not created |  | passed |
+| a new token of the same user does not help |  | passed |
+| one more than the burst gets429 and the wait |  | passed |
+| open routes and requests without a valid token are not counted |  | passed |
+
+## limits.RateLimiterTests
+
+8 scenarios
+
+| Rule | Scenario | Result |
+|---|---|---|
+| users do not share a limit |  | passed |
+| a rest gives back one burst and no more | 30 seconds | passed |
+| a rest gives back one burst and no more | 3600 seconds | passed |
+| forgets only users without a booked slot |  | passed |
+| a steady client below the rate is never refused |  | passed |
+| allows the burst then one request after the other |  | passed |
+| parallel requests never pass together |  | passed |
+| never allows more than burst and rate together |  | passed |
 
 ## orders.CancellationRulesTests
 
@@ -715,12 +765,15 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 11:10, on to
 
 ## support.ModelChainTests
 
-15 scenarios
+19 scenarios
 
 | Rule | Scenario | Result |
 |---|---|---|
+| two silent models leave time for the third |  | passed |
 | a model that works again is asked again |  | passed |
 | stops at the deadline even if more models are left |  | passed |
+| the next is not asked earlier because an older one fails |  | passed |
+| the first answer counts |  | passed |
 | the next model answers and the failed one is paused | useless = overloaded | passed |
 | the next model answers and the failed one is paused | useless = over its limit | passed |
 | the next model answers and the failed one is paused | useless = wrong key | passed |
@@ -732,6 +785,7 @@ Written by `scripts/test-report.py`, do not edit. Run of 2026-12-25 11:10, on to
 | the next model answers and the failed one is paused | useless = empty text | passed |
 | the next model answers and the failed one is paused | useless = cut off | passed |
 | the next model answers and the failed one is paused | useless = endless | passed |
+| a slow model may still answer while the next is asked |  | passed |
 | describes the tools that are offered |  | passed |
 | each provider gets its own key and thinking |  | passed |
 

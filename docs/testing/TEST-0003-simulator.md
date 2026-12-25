@@ -7,7 +7,7 @@ visibility: public
 summary: A simulator plays 200 orders with 100 moving riders through the public API and fails when an order gets two riders, a rider too many orders, or a customer a wrong live view.
 code: [simulator.py]
 tests: []
-related: [SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, DOM-0003, BENCH-0004, TEST-0001]
+related: [SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0009, DOM-0003, BENCH-0004, TEST-0001]
 supersedes: []
 superseded_by: []
 ---
@@ -64,6 +64,8 @@ It showed one gap in the API: an accepted order names the restaurant but not its
 | Positions sent, live events received | 3,453 and 2,207 | 4,589 and 3,169 |
 
 After the first runs the database was asked as well: no order accepted twice or offered to two riders at the same moment, no accept after the end of an offer, no rider with a wrong number of orders.
+
+**With rate limits** (SPEC-0009), the hardest fair case: 300 orders in 60 seconds, all from **one** customer and **one** restaurant (`SIM_ORDERS=300 SIM_CUSTOMERS=1 SIM_RESTAURANTS=1 ./simulator.py`). 300 of 300 delivered, no rule broken, **no request refused**; ready until accepted: median 1.2 s, longest 60.9 s. Then a client that sends without any pause: in 10 seconds 3,593 requests passed, where 3,600 are allowed, and 6,574 were refused. A second user beside it got all of 171 answers, half of them within 4.8 ms.
 
 **Why some orders wait long:** the slowest ones were offered to riders who never answer. Each of those costs the full 30 seconds that the brief demands.
 
