@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /** Why an order ended without a delivery. */
-enum EndReason {
+public enum EndReason {
     CHANGED_MIND(true),
     CUSTOMER_UNREACHABLE(true),
     ITEM_UNAVAILABLE(false),

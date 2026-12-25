@@ -1,6 +1,9 @@
 package com.indiaai.tomato.payments;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -29,6 +32,18 @@ class PaymentRepository {
                 .param("orderId", orderId)
                 .query(Boolean.class)
                 .single();
+    }
+
+    Optional<Instant> findPaidAt(UUID orderId) {
+        return jdbc.sql(
+                        """
+                        SELECT received_at FROM payment_events
+                        WHERE order_id = :orderId AND result IN ('ACCEPTED', 'REFUND_DUE')
+                        """)
+                .param("orderId", orderId)
+                .query(OffsetDateTime.class)
+                .optional()
+                .map(OffsetDateTime::toInstant);
     }
 
     /** Waits when another transaction is just inserting an event with the same ID. */

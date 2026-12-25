@@ -3,11 +3,13 @@ package com.indiaai.tomato.orders;
 import com.indiaai.tomato.auth.Caller;
 import com.indiaai.tomato.auth.Role;
 import com.indiaai.tomato.common.GeoPoint;
+import com.indiaai.tomato.orders.OrderQuestions.RecentOrder;
 import com.indiaai.tomato.orders.OrderTracking.Progress;
 import com.indiaai.tomato.orders.OrderTracking.StatusEvent;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -109,13 +111,14 @@ class OrderRepository {
                         """
                         SELECT orders.id, orders.status, orders.rider_id, orders.lat, orders.lng,
                                restaurants.lat AS restaurant_lat, restaurants.lng AS restaurant_lng,
-                               events.accepted_at, events.numbers, events.statuses,
+                               events.accepted_at, events.numbers, events.statuses, events.times,
                                statement_timestamp() AS read_at
                         FROM orders
                         JOIN restaurants ON restaurants.id = orders.restaurant_id
                         CROSS JOIN LATERAL (
                             SELECT coalesce(array_agg(number ORDER BY number), '{}') AS numbers,
                                    coalesce(array_agg(to_status ORDER BY number), '{}') AS statuses,
+                                   coalesce(array_agg(created_at ORDER BY number), '{}') AS times,
                                    max(created_at) FILTER (WHERE to_status = 'ACCEPTED') AS accepted_at
                             FROM order_events
                             WHERE order_id = orders.id
@@ -135,6 +138,61 @@ class OrderRepository {
                                 instantOrNull(row, "accepted_at"),
                                 toEvents(row),
                                 instantOrNull(row, "read_at")))
+                .list();
+    }
+
+    /** An unfinished order comes before a finished one, then the newest. */
+    Optional<UUID> findNewest(UUID customerId) {
+        return jdbc.sql(
+                        """
+                        SELECT id FROM orders WHERE customer_id = :customerId
+                        ORDER BY status IN ('PLACED', 'ACCEPTED', 'READY', 'PICKED_UP') DESC, id DESC
+                        LIMIT 1
+                        """)
+                .param("customerId", customerId)
+                .query(UUID.class)
+                .optional();
+    }
+
+    int countOtherUnfinished(UUID customerId, UUID exceptId) {
+        return jdbc.sql(
+                        """
+                        SELECT count(*) FROM orders
+                        WHERE customer_id = :customerId AND id <> :exceptId
+                          AND status IN ('PLACED', 'ACCEPTED', 'READY', 'PICKED_UP')
+                        """)
+                .param("customerId", customerId)
+                .param("exceptId", exceptId)
+                .query(Integer.class)
+                .single();
+    }
+
+    List<RecentOrder> findRecent(UUID customerId, int limit) {
+        return jdbc.sql(
+                        """
+                        SELECT status, total, created_at FROM orders WHERE customer_id = :customerId
+                        ORDER BY id DESC LIMIT :limit
+                        """)
+                .param("customerId", customerId)
+                .param("limit", limit)
+                .query((row, _) ->
+                        new RecentOrder(
+                                OrderStatus.valueOf(row.getString("status")),
+                                row.getBigDecimal("total"),
+                                instantOrNull(row, "created_at")))
+                .list();
+    }
+
+    /** Oldest first: the IDs grow with time. */
+    List<UUID> findUnfinished(int limit) {
+        return jdbc.sql(
+                        """
+                        SELECT id FROM orders
+                        WHERE status IN ('PLACED', 'ACCEPTED', 'READY', 'PICKED_UP')
+                        ORDER BY id LIMIT :limit
+                        """)
+                .param("limit", limit)
+                .query(UUID.class)
                 .list();
     }
 
@@ -233,9 +291,12 @@ class OrderRepository {
     private static List<StatusEvent> toEvents(ResultSet row) throws SQLException {
         Long[] numbers = (Long[]) row.getArray("numbers").getArray();
         String[] statuses = (String[]) row.getArray("statuses").getArray();
+        Timestamp[] times = (Timestamp[]) row.getArray("times").getArray();
         List<StatusEvent> events = new ArrayList<>();
         for (int i = 0; i < numbers.length; i++) {
-            events.add(new StatusEvent(numbers[i], OrderStatus.valueOf(statuses[i])));
+            events.add(
+                    new StatusEvent(
+                            numbers[i], OrderStatus.valueOf(statuses[i]), times[i].toInstant()));
         }
         return List.copyOf(events);
     }

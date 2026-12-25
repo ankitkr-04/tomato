@@ -1,8 +1,13 @@
 package com.indiaai.tomato.dispatch;
 
+import com.indiaai.tomato.dispatch.RiderSearches.RiderSearch;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -56,6 +61,36 @@ class OfferRepository {
                 .param("orderId", orderId)
                 .query(AskedRider.class)
                 .list();
+    }
+
+    /** A cancelled order keeps the time at which its rider had accepted. */
+    Map<UUID, Instant> findAcceptedAt(Collection<UUID> orderIds) {
+        Map<UUID, Instant> found = new HashMap<>();
+        jdbc.sql(
+                        """
+                        SELECT order_id, max(accepted_at) AS accepted_at FROM offers
+                        WHERE order_id = ANY (CAST(:orderIds AS uuid[])) AND accepted_at IS NOT NULL
+                        GROUP BY order_id
+                        """)
+                .param("orderIds", orderIds.stream().map(UUID::toString).toArray(String[]::new))
+                .query(row -> {
+                    found.put(
+                            row.getObject("order_id", UUID.class),
+                            row.getObject("accepted_at", OffsetDateTime.class).toInstant());
+                });
+        return found;
+    }
+
+    RiderSearch countAsked(UUID orderId) {
+        return jdbc.sql(
+                        """
+                        SELECT count(DISTINCT rider_id) AS asked,
+                               count(DISTINCT rider_id) FILTER (WHERE status = 'EXPIRED') AS passed
+                        FROM offers WHERE order_id = :orderId
+                        """)
+                .param("orderId", orderId)
+                .query(RiderSearch.class)
+                .single();
     }
 
     /** Returns when the offer ends. */

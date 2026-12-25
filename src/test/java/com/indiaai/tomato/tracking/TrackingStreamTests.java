@@ -298,7 +298,7 @@ class TrackingStreamTests {
     private Progress order(List<OrderStatus> path) {
         List<StatusEvent> events = new ArrayList<>();
         for (OrderStatus status : path) {
-            events.add(new StatusEvent(100 + events.size(), status));
+            events.add(new StatusEvent(100 + events.size(), status, Instant.EPOCH));
         }
         return new Progress(
                 ORDER,

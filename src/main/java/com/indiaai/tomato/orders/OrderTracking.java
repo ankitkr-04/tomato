@@ -10,12 +10,12 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/** What tracking may know about an order. */
+/** The way of an order so far, for tracking and support. */
 @Component
 public class OrderTracking {
 
     /** Numbers of one order grow with its changes, because each change holds the lock. */
-    public record StatusEvent(long number, OrderStatus status) {}
+    public record StatusEvent(long number, OrderStatus status, Instant at) {}
 
     /**
      * An order as it was at {@code readAt}, by the clock of the database. The rider is the one who

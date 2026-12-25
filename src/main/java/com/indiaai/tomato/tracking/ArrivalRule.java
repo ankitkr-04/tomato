@@ -52,6 +52,11 @@ final class ArrivalRule {
         };
     }
 
+    /** From the restaurant to the customer. */
+    static Duration ride(Progress order, TrackingProperties settings) {
+        return Duration.ofSeconds(Math.round(ride(order.restaurant(), order.customer(), settings)));
+    }
+
     /** Negative when the kitchen needs longer than assumed. */
     private static double kitchenSecondsLeft(Progress order, TrackingProperties settings) {
         return Duration.between(
