@@ -29,7 +29,7 @@ All JSON fields use `snake_case`.
 | `POST /api/auth/login` | Anyone | 200 |
 | `GET /api/me` | Any logged-in user | 200 |
 | `POST /api/users` | Admin | 201 |
-| `GET /docs` and the OpenAPI description | Anyone | Documentation page |
+| `GET /`, `GET /docs` and the OpenAPI description | Anyone | Documentation page; both addresses lead to it |
 | `GET /actuator/health` | Anyone | `{"status": "UP"}`, no details |
 
 **Login:** `{"username", "password"}` returns `{"token", "expires_at", "user": {"id", "role"}}`.
@@ -204,3 +204,4 @@ None for M1.
 - 2026-12-24: `BUSY` also covers a request that gets no database connection within 3 seconds, before that 500 after 30 seconds. Asked for by the owner after BENCH-0005; test 11 added.
 - 2026-12-24: the API page lists all answers of each endpoint, such as 201 and 409; before, only the shared ones. Test 10 extended. The answers themselves are unchanged.
 - 2026-12-24: a restaurant sees the position of the rider who has accepted one of its orders, by tracking that order. Before, the table said no. It helps with the handover, and SPEC-0005 already planned it. Changed by the owner with the approval of SPEC-0005. Offers stay hidden from restaurants.
+- 2026-12-25: `/` leads to the API page like `/docs`, asked for by the owner. Before, it answered 401.

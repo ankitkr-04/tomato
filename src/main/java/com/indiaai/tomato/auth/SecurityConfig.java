@@ -43,6 +43,7 @@ class SecurityConfig {
         // Signed by the provider instead, see SPEC-0006.
         routes.add(new Route(HttpMethod.POST, PAYMENT_WEBHOOK));
         routes.add(new Route(HttpMethod.GET, "/actuator/health"));
+        routes.add(new Route(HttpMethod.GET, "/"));
         routes.add(new Route(HttpMethod.GET, "/docs"));
         routes.add(new Route(HttpMethod.GET, "/swagger-ui/**"));
         routes.add(new Route(HttpMethod.GET, "/v3/api-docs/**"));

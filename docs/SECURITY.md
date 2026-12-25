@@ -50,7 +50,7 @@ Four roles: customer, restaurant, rider, admin. All rules stand on one screen: [
 |---|---|
 | `POST /api/auth/login` | Somebody without a token must be able to get one |
 | `POST /api/payments/webhook` | The provider signs each request instead, see below |
-| `/docs` and its description | Shows the interface, no data |
+| `/`, `/docs` and the description | Shows the interface, no data |
 | `GET /actuator/health` | Only `UP` or `DOWN`. No other management address can be reached |
 | `POST /api/eval/actors` | Only when switched on, see [open on purpose](#open-on-purpose) |
 
