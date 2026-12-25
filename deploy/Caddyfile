@@ -1,0 +1,11 @@
+# Gets and renews the certificate for SITE_ADDRESS by itself.
+{$SITE_ADDRESS} {
+	reverse_proxy app:8080 {
+		# Pass each event of a live view on at once.
+		flush_interval -1
+	}
+	log {
+		output stdout
+		format json
+	}
+}

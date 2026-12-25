@@ -1,0 +1,4 @@
+# Only the jar goes to Docker, so that no secret or source can end up in an image.
+*
+!build/libs/*.jar
+!tomato.jar

@@ -1,0 +1,123 @@
+# The whole server: application, database, and Caddy for HTTPS. Only Caddy can be reached from outside.
+# How to use it: docs/runbooks/RUN-0004-deployment.md. For development use docker-compose.yml in the root.
+name: tomato-server
+
+x-container: &container
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  # Without a limit, logs fill the disk after some weeks.
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  postgres:
+    <<: *container
+    image: postgres:19
+    environment:
+      POSTGRES_DB: tomato
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: ${TOMATO_DB_PASSWORD:?set it in .env}
+      TZ: Asia/Kolkata
+    volumes:
+      - postgres:/var/lib/postgresql
+    shm_size: 128m
+    mem_limit: ${POSTGRES_MEMORY:-512m}
+    memswap_limit: ${POSTGRES_MEMORY:-512m}
+    # The database writes everything to disk before it stops.
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tomato -d tomato"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # As in docker-compose.yml, with less memory for one query and fewer connections.
+    command:
+      - postgres
+      - -cshared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}
+      - -ceffective_cache_size=${POSTGRES_CACHE_SIZE:-512MB}
+      - -cwork_mem=4MB
+      - -cmaintenance_work_mem=64MB
+      - -cmax_connections=30
+      - -cwal_compression=lz4
+      - -cmax_wal_size=1GB
+      - -ccheckpoint_timeout=15min
+      - -crandom_page_cost=1.1
+      - -cidle_in_transaction_session_timeout=30s
+      - -cstatement_timeout=30s
+      - -clog_min_duration_statement=500ms
+
+  app:
+    <<: *container
+    build:
+      context: ${APP_CONTEXT:-.}
+      args: {JAR: "${APP_JAR:-tomato.jar}"}
+    image: tomato
+    # Every setting of .env.example can stand in this file.
+    env_file: .env
+    environment:
+      TOMATO_DB_HOST: postgres
+      TOMATO_DB_PORT: "5432"
+      TOMATO_DB_NAME: tomato
+      TOMATO_DB_USER: tomato
+      # Caddy ends HTTPS. Without this the API page would offer http addresses.
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: web-server
+      TZ: Asia/Kolkata
+      # Outside the heap Java needs memory too, so the limit of the container is much higher than -Xmx.
+      # After an OutOfMemoryError nothing can be trusted: end, and let Docker start it again.
+      JAVA_TOOL_OPTIONS: >-
+        -Xmx${JAVA_HEAP:-512m} -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=96m
+        -XX:+ExitOnOutOfMemoryError
+      # The C library otherwise keeps memory for each thread.
+      MALLOC_ARENA_MAX: "2"
+    depends_on:
+      postgres: {condition: service_healthy}
+    mem_limit: ${APP_MEMORY:-900m}
+    memswap_limit: ${APP_MEMORY:-900m}
+    # One open file for each stream.
+    ulimits: {nofile: 65535}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    # Open streams are closed first, see SPEC-0005.
+    stop_grace_period: 40s
+    healthcheck:
+      # The image has neither curl nor wget, but bash can open a connection.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+      start_interval: 2s
+
+  caddy:
+    <<: *container
+    image: caddy:2
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set it in .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates. Without this volume each new container asks for new ones, and only 5 a week are given.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app: {condition: service_healthy}
+    # 2,000 live views need 210 MB and the program itself 40. Too little does not kill Caddy, it stops answering.
+    mem_limit: ${CADDY_MEMORY:-320m}
+    memswap_limit: ${CADDY_MEMORY:-320m}
+    ulimits: {nofile: 65535}
+
+volumes:
+  postgres:
+  caddy_data:
+  caddy_config:
