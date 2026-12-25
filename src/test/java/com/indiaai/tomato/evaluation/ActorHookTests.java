@@ -118,18 +118,18 @@ class ActorHookTests {
     }
 
     @Test
-    void placesActorsWithinTwoKilometres() {
+    void placesRestaurantsAtTheCentreAndCustomersAroundIt() {
         ActorsResponse actors =
                 create(
                         "{\"restaurants\": 200, \"customers\": 200, \"near\": {\"lat\": 28.6139, \"lng\": 77.2090}}");
 
         assertThat(distancesInMetres("restaurants", actors.restaurants()))
                 .hasSize(200)
-                .allMatch(metres -> metres <= 2005)
-                .anyMatch(metres -> metres > 1000);
+                .containsOnly(0.0);
         assertThat(distancesInMetres("customers", actors.customers()))
                 .hasSize(200)
-                .allMatch(metres -> metres <= 2005);
+                .allMatch(metres -> metres <= 2005)
+                .anyMatch(metres -> metres > 1000);
     }
 
     @Test

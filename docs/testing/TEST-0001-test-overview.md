@@ -103,7 +103,7 @@ See [TEST-0002](TEST-0002-ai-support.md).
 
 | Test | Proves | How, and why like this |
 |---|---|---|
-| `ActorHookTests` | The answer has exactly the shape of the brief; 450 people in one request, each with a working token | The names of the fields are compared exactly, because the organisers' tests depend on them |
+| `ActorHookTests` | The answer has exactly the shape of the brief; 450 people in one request, each with a working token; restaurants exactly at the named point, customers and riders around it | The names of the fields are compared exactly, because the organisers' tests depend on them. The distance is calculated by the database, not by the code under test |
 | `ActorHookDisabledTests` | Without the switch the endpoint does not exist | Runs without a profile, like the server, and compares the answer with one for an unknown address |
 
 ## Rate limits (SPEC-0009)

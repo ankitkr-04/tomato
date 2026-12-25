@@ -53,7 +53,7 @@ A rider is **eligible** when all of this is true:
 
 The nearest eligible rider gets the offer. If there is none, rule 4 is relaxed: a rider may be asked again when the earlier offer ended at least 30 seconds ago. If there is still nobody, the order waits and tries again. It never fails for lack of riders.
 
-**Radius:** 5 km at once, 10 km when the order has been READY for 30 seconds, never farther. Inside the radius the nearest rider always wins, so a smaller start would not find a better one; it would only let orders wait. In the evaluation data a rider and a restaurant can be 4 km apart, because both lie within 2 km of the same point.
+**Radius:** 5 km at once, 10 km when the order has been READY for 30 seconds, never farther. Inside the radius the nearest rider always wins, so a smaller start would not find a better one; it would only let orders wait. In the evaluation data a new rider is at most 2 km from the restaurant (SPEC-0008).
 
 ## Settings
 
@@ -227,3 +227,4 @@ None.
 - 2026-12-24: tests 16 and 17 done (BENCH-0004, BENCH-0001). No rule broken. A thousand orders without a rider delay new ones by more than 4 seconds, so other retry defaults are proposed there.
 - 2026-12-24: the owner approved `multiplier: 2.0` as the default. Measured in the second run of BENCH-0004.
 - 2026-12-25: the bonus parts moved from "Later" to SPEC-0010.
+- 2026-12-25: the distance in the evaluation data corrected, because test restaurants now stand at one point (SPEC-0008). The radius is unchanged.

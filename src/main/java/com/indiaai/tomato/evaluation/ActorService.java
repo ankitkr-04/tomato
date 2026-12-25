@@ -10,6 +10,7 @@ import com.indiaai.tomato.evaluation.ActorController.ActorsRequest;
 import com.indiaai.tomato.evaluation.ActorController.ActorsResponse;
 import com.indiaai.tomato.evaluation.ActorController.RiderActor;
 import com.indiaai.tomato.riders.LocationStore;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -49,7 +50,9 @@ class ActorService {
         int capacity =
                 request.riderCapacity() == null ? RiderCapacity.DEFAULT : request.riderCapacity();
         GeoPoint centre = request.near() == null ? properties.defaultCentre() : request.near();
-        List<GeoPoint> restaurants = scatter(request.restaurants(), centre);
+        // The answer names no positions, so a test can only assume that its restaurant is at the
+        // centre. Everybody else is scattered, or every ride would be 0 km long.
+        List<GeoPoint> restaurants = Collections.nCopies(orZero(request.restaurants()), centre);
         List<GeoPoint> customers = scatter(request.customers(), centre);
 
         Ids ids =

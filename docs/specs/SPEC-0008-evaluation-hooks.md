@@ -38,7 +38,8 @@ The brief does not state a status code for the hook. 200 is our choice.
 # Postconditions and state transitions
 
 - All actors exist and their tokens work at once. Tokens are the same as from a login (SPEC-0001).
-- Riders, restaurants and customers get a random position within 2 km of `near` (configurable), so that distances and arrival times are realistic.
+- Restaurants stand exactly at `near`. The answer names no positions, so a test that checks who is the nearest rider can only assume this point.
+- Riders and customers get a random position within 2 km of `near` (configurable), so that distances and arrival times are realistic.
 - The position of a rider counts as the first ping (SPEC-0003), so new riders are online for 60 seconds.
 - All three lists are always present, empty if nothing was requested.
 
@@ -69,7 +70,8 @@ A warning at startup when the hook is enabled. Each call logs the counts, never 
 | The endpoint does not exist when disabled | It exists and answers 403 | The caller learns what is wrong | Tells strangers that the hook exists, and depends on a check at run time | No reason expected |
 | One SQL statement per role for all actors | One insert per actor | Simplest code | Hundreds of round trips for a call with 450 actors | No reason expected |
 | One transaction for the whole call | One transaction per role | Shorter transactions | A failure would leave half of the actors behind | No reason expected |
-| Positions scattered within 2 km | All actors exactly at `near` | Fully predictable | Every distance and arrival time would be zero | The tests turn out to need the exact point |
+| Restaurants at `near`, riders and customers scattered | Everybody at `near` | Fully predictable | Every distance and arrival time would be zero | No reason expected |
+| Restaurants at `near`, riders and customers scattered | Everybody scattered (built first) | Several restaurants of one call stand in different places | Nobody outside knows where the restaurant is. With one rider at `near` and another 1 km away, the other one is nearer in about 34 % of the calls, and a test would call that a wrong dispatch | The answer may name positions |
 | Same token code as the login | Special test tokens | Can be told apart | The tests would exercise a path that real users never take | No reason expected |
 
 # Acceptance tests
@@ -80,7 +82,7 @@ Over HTTP on PostgreSQL 19:
 2. 100 riders, 50 restaurants and 300 customers in one call; all IDs differ.
 3. Every returned token works on `GET /api/me` and shows the right ID and role; none can create accounts.
 4. Omitted fields get the defaults. Counts of -1 and 1001, and a capacity of 0 and 11, give 400 and create nothing.
-5. Stored positions are within 2 km of `near`, and new riders are online at once.
+5. Restaurants are stored exactly at `near`, customers and riders within 2 km of it, and new riders are online at once.
 6. A failure in the middle of the inserts leaves no actor behind.
 7. With the setting absent: 401 without a token and 404 with one, the same bodies as for an unknown route.
 
@@ -98,3 +100,4 @@ None.
 - 2026-12-24: the payment webhook exists (SPEC-0006).
 - 2026-12-24: the owner agreed that the position of a new rider counts as the first ping. Built with SPEC-0003.
 - 2026-12-24: new riders have a position, as agreed (SPEC-0003).
+- 2026-12-25: restaurants stand exactly at `near` instead of within 2 km of it. Approved by the owner. The shape of the answer is unchanged.
