@@ -12,14 +12,16 @@ supersedes: []
 superseded_by: []
 ---
 
-**Not tried on a real server yet.** Correct this page during the first real deployment.
+Used for the first deployment on 25 December 2026: Azure, India South Central, `B2als_v2`, Ubuntu 24.04 x64. All steps worked as written.
 
-| Tried on a laptop, 25 December 2026 | Not tried |
+| Tried on the server | Result |
 |---|---|
-| The containers with their memory limits, also with twice the expected load (BENCH-0009) | `setup-server.sh`, because it changes the system it runs on. Only its syntax was checked |
-| `deploy.sh`, with a folder of the laptop in place of the server. A changed version over the old one, 16 seconds; the way back; a restart of all containers | The connection to the server, an ARM processor |
-| HTTPS with a local certificate: the simulator, the address shown on the API page, the redirect from HTTP | A certificate from Let's Encrypt, the DNS name |
-| Backup, and restore into an empty database: the same number of orders, events, users and payments | The nightly plan of the backup |
+| `setup-server.sh`, `deploy.sh`, certificate from Let's Encrypt | Certificate a few seconds after the start; until then the first requests fail |
+| The load of the organisers from a phone connection | 300 of 300 delivered, no rule broken ([TEST-0003](../testing/TEST-0003-simulator.md)). At least 2,580 MB of memory available, no swapping, at most 42 % processor |
+| Restart of the server without logging in | Back after 30 seconds with all orders |
+| Backup by hand; ports 5432 and 8080 from outside | Works; closed |
+
+**Not tried on the server:** the restore (on a laptop: the same number of orders, events, users and payments), the nightly plan of the backup, an ARM processor, AWS.
 
 # When to use
 
@@ -123,6 +125,7 @@ docker compose up --detach --wait
 |---|---|---|
 | No answer at all | `docker compose ps` | A container starts again and again: `docker compose logs --tail 50 app` |
 | Every request times out, but nothing was killed and no log has an error | `grep refault_file /sys/fs/cgroup/memory.stat` in each container, twice | A container has too little memory for its own program and reads it from the disk again and again: raise its limit in `.env` |
+| SSH: "Connection timed out", but the web ports answer | `ssh` to another server, such as `github.com` | Some mobile providers block port 22. Let SSH listen on a second port and open it in the firewall |
 | 502 | The same | The application is starting, or has stopped |
 | Certificate error | `docker compose logs caddy` | The DNS entry does not point to the server, or port 80 is closed |
 | 503 with `BUSY` | `docker compose logs --tail 50 postgres` | The database is stopped or a query holds a lock |
@@ -150,3 +153,4 @@ Copy a last backup first. Shutting the machine down does **not** stop the bill.
 # History
 
 - 2026-12-25: written.
+- 2026-12-25: first deployment, on Azure.

@@ -4,7 +4,7 @@ Backend for order dispatch and live tracking: customers order, restaurants prepa
 
 ## Status
 
-Everything runs locally and is tested. The public server is being set up.
+**Live: <https://tomato.ankitkr.dev/docs>.** Every endpoint can be tried there; [test logins](#test-logins) are below.
 
 | Part | State |
 |---|---|
@@ -20,7 +20,7 @@ Everything runs locally and is tested. The public server is being set up.
 | Simulator: 200 orders, 100 moving riders | Done |
 | Rate limits for each user | Done |
 | Surge: when riders are scarce, two orders of one restaurant on one route go to one rider | Done |
-| Server: containers, HTTPS, backup | Ready, deployment pending |
+| Public server: containers, HTTPS, nightly backup | Done |
 
 **Start with [ARCHITECTURE.md](ARCHITECTURE.md):** the parts, why no order gets two riders, the decisions with their price, and what was measured. The exact behaviour of each part is in the [specifications](docs/README.md#specifications).
 
@@ -66,7 +66,7 @@ SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py http://localhost:8080
 
 ## Test logins
 
-- **Any number of test users:** `POST /api/eval/actors` with `{"riders": 1, "restaurants": 1, "customers": 1, "near": {"lat": 12.97, "lng": 77.59}, "rider_capacity": 2}` returns a ready token for each. Put it into the header `Authorization: Bearer <token>`, or into "Authorize" on the page `/docs`.
+- **Any number of test users:** [`POST https://tomato.ankitkr.dev/api/eval/actors`](https://tomato.ankitkr.dev/docs) with `{"riders": 1, "restaurants": 1, "customers": 1, "near": {"lat": 12.97, "lng": 77.59}, "rider_capacity": 2}` returns a ready token for each. Put it into the header `Authorization: Bearer <token>`, or into "Authorize" on the page `/docs`.
 - **On your own machine,** `scripts/seed.sh` creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` and `rider2`, all with the password you set as `TOMATO_SEED_PASSWORD`. The admin is the one named in `.env`.
 
 ## Test it

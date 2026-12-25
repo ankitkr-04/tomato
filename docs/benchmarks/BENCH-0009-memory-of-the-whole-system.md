@@ -105,8 +105,8 @@ With four times the load the log of Caddy was longer than the 30 MB it keeps, so
 # What this does not show
 
 - **ARM.** The proposed server has another kind of processor. Memory should be about the same, speed not.
-- **The memory of the operating system and Docker.** On the laptop it cannot be told apart from everything else. We assume 300 to 450 MB. The check with `free` and `vmstat` on the real server is step 5 in [RUN-0004](../runbooks/RUN-0004-deployment.md).
-- **HTTPS.** Encryption was off; it costs Caddy some memory for each connection.
+- **The memory of the operating system and Docker.** On the laptop it cannot be told apart from everything else, and we assumed 300 to 450 MB. Ubuntu on the real server used 499 MB before anything was installed, so on 2 GB about 1,450 remain. The conclusion stays the same.
+- **HTTPS.** Encryption was off. On the real server, with HTTPS and the expected load, Caddy needed 61 MB, the application 475 and PostgreSQL 83, read with `docker stats`.
 - **Weeks of running.** The runs took minutes. PostgreSQL will fill its 256 MB of shared buffers in time.
 - **Real AI answers.** They were off.
 
@@ -131,3 +131,4 @@ VIEWS='300 600 1000 2000' scripts/benchmarks/memory.sh 512:900:512:256:320
 # History
 
 - 2026-12-25: written, measured, and the limit for Caddy corrected.
+- 2026-12-25: numbers from the real server added. It has 4 GB, because at Azure 2 GB cost nearly the same.

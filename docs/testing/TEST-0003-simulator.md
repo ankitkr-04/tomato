@@ -68,6 +68,8 @@ The default of 200 orders in 60 seconds was played before riders could bring two
 
 After the first runs the database was asked as well: no order accepted twice or offered to two riders at the same moment, no accept after the end of an offer, no rider with a wrong number of orders.
 
+**On the public server** (2 processors, 4 GB; the simulator ran on a laptop with a phone connection), 300 orders in 120 seconds: **300 of 300 delivered, no rule broken.** Ready until accepted: median 1.8 s, 95 of 100 under 35.0 s, longest 122.3 s. Arrival time wrong by 9.0 s in the median, 95 of 100 under 24.7 s. 4,634 positions sent, 3,762 live events received. The database was asked afterwards as well: all seven rules held.
+
 **With rate limits** (SPEC-0009), the hardest fair case: 300 orders in 60 seconds, all from **one** customer and **one** restaurant (`SIM_ORDERS=300 SIM_CUSTOMERS=1 SIM_RESTAURANTS=1 ./simulator.py`). 300 of 300 delivered, no rule broken, **no request refused**; ready until accepted: median 1.2 s, longest 60.9 s. Then a client that sends without any pause: in 10 seconds 3,593 requests passed, where 3,600 are allowed, and 6,574 were refused. A second user beside it got all of 171 answers, half of them within 4.8 ms.
 
 **Why some orders wait long:** the slowest ones were offered to riders who never answer. Each of those costs the full 30 seconds that the brief demands.
@@ -76,7 +78,6 @@ After the first runs the database was asked as well: no order accepted twice or 
 
 - **The way back to normal after a failure,** such as a restart of the server in the middle.
 - **Cancelled orders and failed deliveries.** The automatic tests cover them.
-- **A real network.** Both runs were on one laptop. It is repeated against the public address.
 
 # Alternatives rejected
 

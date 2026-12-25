@@ -6,7 +6,7 @@ The answer in one sentence: **one application and one database, and every rule t
 
 - Every decision with the options that were rejected: [decision records](docs/README.md#decisions)
 - What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
-- How to run it: [README](README.md)
+- How to run it: [README](README.md). Running: <https://tomato.ankitkr.dev/docs>
 
 ## The parts
 
@@ -138,6 +138,7 @@ On a laptop with two cores that ran the application, the database and the load a
 | Live views | With 2,000 open, an event arrives at most 1.0 s after the ping in 95 of 100 cases ([BENCH-0006](docs/benchmarks/BENCH-0006-live-tracking.md)) |
 | Memory of the whole server | 670 MB with 600 orders in 2 minutes and 200 riders, twice the expected load ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)) |
 | A whole evening from outside | 200 orders and 100 riders, with orders, payments and accepts sent twice at the same moment: all delivered once ([TEST-0003](docs/testing/TEST-0003-simulator.md)) |
+| The same load on the public server | 300 of 300 orders delivered, no rule broken, at most 42 % processor ([TEST-0003](docs/testing/TEST-0003-simulator.md)) |
 | Automatic tests | 749 scenarios against a real PostgreSQL 19 ([TEST-0001](docs/testing/TEST-0001-test-overview.md)) |
 
 What did not work, or less than expected, stands in the same documents. Two orders on one ride, for example, save 4 of 100 kilometres and no noticeable time ([BENCH-0008](docs/benchmarks/BENCH-0008-pairs-in-a-surge.md)).
