@@ -94,3 +94,4 @@ What the tests prove, why they work the way they do, and every result.
 | [BENCH-0008: Two orders on one route in a surge](benchmarks/BENCH-0008-pairs-in-a-surge.md) | approved |
 | [BENCH-0009: How much memory the whole system needs](benchmarks/BENCH-0009-memory-of-the-whole-system.md) | approved |
 | [BENCH-0010: What looking for unpaid orders costs](benchmarks/BENCH-0010-looking-for-unpaid-orders.md) | draft |
+| [BENCH-0011: What the admin overviews cost with many old orders](benchmarks/BENCH-0011-admin-overviews.md) | draft |
