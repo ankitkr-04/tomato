@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Asks each model ten questions about one made-up order and prints time, status and text.
 
-Usage: scripts/benchmarks/ai-models.py [model ...]
+Usage: scripts/benchmarks/ai-models.py [-n questions] [model[:thinking] ...]
+Thinking is "minimal" unless named; some models need "low". Use -n 4 for models that allow only
+5 questions a minute and 20 a day.
 Needs TOMATO_GEMINI_API_KEY in .env. Takes about a minute and one request of the free limit for
 each model and question. See BENCH-0007.
 """
+import argparse
 import json
 import pathlib
 import re
@@ -51,8 +54,9 @@ def api_key():
 
 
 def ask(key, model, question):
+    name, _, thinking = model.partition(":")
     body = {
-        "model": model, "reasoning_effort": "minimal", "max_tokens": 300, "tools": [TOOL],
+        "model": name, "reasoning_effort": thinking or "minimal", "max_tokens": 300, "tools": [TOOL],
         "messages": [
             {"role": "system", "content": INSTRUCTIONS},
             {"role": "user", "content": f"FACTS:\n{json.dumps(FACTS)}\n\nQUESTION:\n{question}"},
@@ -72,8 +76,8 @@ def ask(key, model, question):
         return type(error).__name__, ""
 
 
-def run(key, model, results):
-    for question in QUESTIONS:
+def run(key, model, questions, results):
+    for question in questions:
         start = time.monotonic()
         status, text = ask(key, model, question)
         seconds = time.monotonic() - start
@@ -82,9 +86,15 @@ def run(key, model, results):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-n", type=int, default=len(QUESTIONS))
+    parser.add_argument("models", nargs="*", default=DEFAULT_MODELS)
+    options = parser.parse_args()
     key = api_key()
-    results = {model: [] for model in sys.argv[1:] or DEFAULT_MODELS}
-    threads = [threading.Thread(target=run, args=(key, *item)) for item in results.items()]
+    results = {model: [] for model in options.models}
+    threads = [
+        threading.Thread(target=run, args=(key, model, QUESTIONS[:options.n], lines))
+        for model, lines in results.items()]
     for thread in threads:
         thread.start()
     for thread in threads:

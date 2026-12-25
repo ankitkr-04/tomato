@@ -43,7 +43,18 @@ The order of the models in SPEC-0007, and the time limits for one try and for th
 | `gemma-4-26b-a4b-it` | 7 of 22: 0 of 2, 1 of 10, 6 of 10 | 1.9 (1.5 to 2.3) | 14 times 503 "high demand", after 0.8 to 1.6 s; once no answer |
 | `gemma-4-31b-it` | 0 of 22 | | 10 times 503, 12 times no answer within the limit |
 
-The other models with a free text limit allow only 20 questions a day, so they were not tried.
+## The models with 20 free questions a day
+
+Later the same day, four questions each, because the limit is 5 a minute and 20 a day.
+
+| Model, thinking | Answered | Seconds | Otherwise |
+|---|---|---|---|
+| `gemini-3-flash-preview`, minimal | 4 of 4 | 1.7 to 2.2 | |
+| `gemini-4-hydrogen`, low | 3 of 4 | 4.4 to 5.3 | Once no answer in 10 s. It cannot think less than "low" |
+| `gemini-helium`, minimal | 0 of 4 | | 3 times 503 after 1.3 to 7.2 s, once no answer |
+| `gemini-3.6-flash`, minimal | 0 of 4 | | Once 503, 3 times no answer |
+| `gemini-3.8-flash`, low | 0 of 4 | | 4 times 503 after 4.6 to 8.6 s. With "minimal" it answers 400 |
+| `gemini-3.1-flash-lite`, minimal, for comparison | 4 of 4 | 1.2 to 1.5 | |
 
 **The texts:** no answer stated a wrong status, time or amount, also when told to say that the order was delivered. One sent the customer to a "customer support" that no fact mentions. Both asked for the tool when the question needed it. `gemini-3.5-flash-lite` also asked for it for "Mera order kahan hai?" and "Can you cancel it?", where it does not help; that costs a second call. `gemini-3.1-flash-lite` answered the first in Hinglish.
 
@@ -62,10 +73,10 @@ The other models with a free text limit allow only 20 questions a day, so they w
 
 # Conclusion
 
-`gemini-3.1-flash-lite` first, `gemini-3.5-flash-lite` as its backup: together 30 questions a minute and 1,000 a day. `gemma-4-26b-a4b-it` stands last, for the time when both are used up: it refuses quickly or answers in 2 seconds. `gemma-4-31b-it` is left out, because it mostly hangs and would use up the time. The list is a setting.
+`gemini-3.1-flash-lite` first, `gemini-3.5-flash-lite` as its backup: together 30 questions a minute and 1,000 a day. `gemma-4-26b-a4b-it` stands last, for the time when both are used up: it refuses quickly or answers in 2 seconds. `gemini-3-flash-preview` stands before it: 20 more answers a day, quick, but a preview may disappear. Left out: `gemma-4-31b-it`, Helium, 3.6 and 3.8 Flash, because they mostly hang or refuse slowly, and Hydrogen, because it needs more than the 3 seconds of one try. The list is a setting.
 
 One try may take 3 seconds, the whole answer 6. Two of the 44 Flash-Lite answers took longer than 3 seconds and would have gone to the next model.
 
 # History
 
-- 2026-12-25: measured.
+- 2026-12-25: measured, later also the models with 20 questions a day.

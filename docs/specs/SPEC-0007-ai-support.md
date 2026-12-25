@@ -122,7 +122,7 @@ A missing fact is written out, for example `"arrival": "UNKNOWN, do not estimate
 
 | Provider | Models | Thinking |
 |---|---|---|
-| `gemini` | `TOMATO_GEMINI_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemma-4-26b-a4b-it` | `minimal` |
+| `gemini` | `TOMATO_GEMINI_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3-flash-preview,gemma-4-26b-a4b-it` | `minimal` |
 | `openai` | `TOMATO_OPENAI_MODELS=gpt-6-luna` | `none` |
 
 Both understand the same chat format, so there is one client. OpenAI costs money and is used only when it is named.
@@ -164,7 +164,7 @@ One log line for each answer: who wrote it, duration, and why the fixed text was
 | Check the text itself | The model also fills in fields such as status and reason, and code compares those | Easy to compare | The fields can be right while the text is wrong, and customers read the text | Checking text refuses too many good answers |
 | The model writes the numbers | It writes placeholders that code fills in | Cannot invent a number | Stiff sentences, and models forget or invent placeholders | The check finds many wrong numbers |
 | Flash-Lite first, Gemma 4 26B last | Gemma 4 first, with 14,400 free questions a day | 29 times the daily limit | It answered 7 of 22 questions, Flash-Lite all of 44 (BENCH-0007). As the last one it still helps when both daily limits are used up | A new run shows that it answers reliably |
-| Flash-Lite | The larger free models (`gemini-3.8-flash`, `gemini-helium`) | Better at hard questions | 20 questions a day, and wording facts is not hard | They word clearly better |
+| Four models that answer quickly | Every free model, also Hydrogen, Helium, 3.6 and 3.8 Flash | More free questions, better at hard ones | Only 20 a day each, and in our test they needed over 4 seconds or did not answer. Each one that hangs takes 3 of the 6 seconds from the next | A new run shows them quicker |
 | Next model after a failure | The same model again after a pause | Survives a short overload | The caller waits, and an overload lasts longer than we may wait | Only one model is left |
 | One model after the other | Two at once, the faster answer wins | Shortest wait | Uses up the free limit twice as fast | Waiting matters more than cost |
 | A paid provider only when it is named | OpenAI always as the last backup | A natural text also when Google is down | It could spend money without anybody deciding it. The fixed text already covers it | Real customers, a budget |
