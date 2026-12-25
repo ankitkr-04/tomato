@@ -58,6 +58,8 @@ SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py http://localhost:8080
 
 ## Try it
 
+**[Using the API](docs/API.md):** every endpoint, and one order from start to end with commands to copy.
+
 - [Demo users for each role](docs/runbooks/RUN-0001-local-postgresql.md#demo-users), created by `scripts/seed.sh`
 - [Postman collections](docs/runbooks/RUN-0003-postman.md) with every endpoint and a few whole stories
 - Follow an order live: `curl -N localhost:8080/api/orders/{id}/track -H "Authorization: Bearer <token>"`, see [SPEC-0005](docs/specs/SPEC-0005-live-tracking.md)
@@ -89,7 +91,7 @@ The tests start their own PostgreSQL 19 in Docker. [What they prove and why they
 
 ## Deploy it
 
-Three containers on one small server, HTTPS included: [RUN-0004](docs/runbooks/RUN-0004-deployment.md).
+Three containers on one small server, HTTPS included. [How we deploy, and why like this](docs/DEPLOYMENT.md); the [steps with all commands](docs/runbooks/RUN-0004-deployment.md).
 
 ## How AI was used
 

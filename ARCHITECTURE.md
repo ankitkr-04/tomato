@@ -5,6 +5,7 @@ A backend that takes food orders, finds the nearest free rider within seconds, a
 The answer in one sentence: **one application and one database, and every rule that matters is decided inside a short database transaction.**
 
 - Every decision with the options that were rejected: [decision records](docs/README.md#decisions)
+- Every endpoint, and one order from start to end with commands to copy: [Using the API](docs/API.md)
 - What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
 - How to run it: [README](README.md). Running: <https://tomato.ankitkr.dev/docs>
 
@@ -151,6 +152,23 @@ flowchart LR
 ```
 
 Three containers on one small machine ([deploy/compose.yaml](deploy/compose.yaml)). Only Caddy can be reached from outside. Each container has a memory limit, starts again by itself, and keeps a limited log. The database is saved every night. Measured with these limits: 670 MB for all three with twice the expected load, and about 20 MB more for each 100 live views, so a server with 2 GB is enough ([BENCH-0009](docs/benchmarks/BENCH-0009-memory-of-the-whole-system.md)). Steps: [RUN-0004](docs/runbooks/RUN-0004-deployment.md).
+
+How a new version gets there, what protects the machine and what happens when something breaks: [How we deploy](docs/DEPLOYMENT.md).
+
+## Security
+
+| Against | What we do | Where |
+|---|---|---|
+| Acting as somebody else | A signed token for each request, valid for 24 hours. One list says which role may call what; everything not in it needs a login | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
+| Looking at the orders of others | They answer 404, the same as an order that does not exist, so nobody can find out which numbers are real | [SPEC-0002](docs/specs/SPEC-0002-orders.md) |
+| Forged payments | The signature covers the time and the raw body, and is compared in constant time. Older than 5 minutes is refused, a copy as well | [SPEC-0006](docs/specs/SPEC-0006-payment-webhook.md) |
+| Stolen passwords | Only an Argon2id hash is stored. Unknown name and wrong password look the same | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
+| Harmful input | Every value has a type and a limit, bodies have a size limit, and all SQL uses parameters | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
+| Too many requests | A limit for each user, for questions and for open live views | [SPEC-0009](docs/specs/SPEC-0009-rate-limits.md) |
+| Orders to the AI hidden in a question | The model decides nothing and sees only facts of the caller. Its text is checked before it is sent | [SPEC-0007](docs/specs/SPEC-0007-ai-support.md) |
+| Errors that tell too much | One format with a code. The cause is only in the log | [SPEC-0001](docs/specs/SPEC-0001-auth-and-roles.md) |
+
+The test hook that creates users is open to everybody on the demo server, because the organisers need it. It is off unless switched on, and never creates an admin.
 
 ## Known limits
 
