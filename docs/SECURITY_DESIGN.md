@@ -1,4 +1,4 @@
-# Security
+# Security design
 
 Who may do what in this system, how we know who is asking, and what is still missing. The exact contract stands in [SPEC-0001](specs/SPEC-0001-auth-and-roles.md); this page explains it.
 

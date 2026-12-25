@@ -6,7 +6,7 @@ The answer in one sentence: **one application and one database, and every rule t
 
 - Every decision with the options that were rejected: [decision records](docs/README.md#decisions)
 - Every endpoint, and one order from start to end with commands to copy: [Using the API](docs/API.md)
-- The hardest part as one story: [How dispatch works](docs/DISPATCH.md). Also [Security](docs/SECURITY.md) and [How we test](docs/TESTING.md)
+- The hardest part as one story: [How dispatch works](docs/DISPATCH.md). Also [Security](docs/SECURITY_DESIGN.md) and [How we test](docs/TESTING.md)
 - What each endpoint does exactly: [specifications](docs/README.md#specifications), and the API page at `/docs`
 - How to run it: [README](README.md). Running: <https://tomato.ankitkr.dev/docs>
 
@@ -158,7 +158,7 @@ How a new version gets there, what protects the machine and what happens when so
 
 ## Security
 
-The whole strategy, with commands to try the attacks: [Security](docs/SECURITY.md). In short:
+The whole strategy, with commands to try the attacks: [Security](docs/SECURITY_DESIGN.md). In short:
 
 | Against | What we do | Where |
 |---|---|---|

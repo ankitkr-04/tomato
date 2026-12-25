@@ -1,4 +1,4 @@
-# Tomato Live
+# Tomato Live: food delivery dispatch and live tracking backend
 
 Backend for order dispatch and live tracking: customers order, restaurants prepare, riders deliver. Java 27, Spring Boot 4.2, PostgreSQL 19.
 
@@ -109,8 +109,12 @@ The code and most of the documents were written by an AI coding agent (Claude Co
 
 ## Security
 
-Signed tokens, four roles, one list of open addresses, signed payments, and what is still missing: [Security](docs/SECURITY.md).
+Signed tokens, four roles, one list of open addresses, signed payments, and what is still missing: [Security](docs/SECURITY_DESIGN.md).
 
 ## How it is built
 
 One application with one package for each feature, and PostgreSQL as the only store: [ARCHITECTURE.md](ARCHITECTURE.md). To change it: [Working on the code](docs/DEVELOPMENT.md). The [documentation](docs/README.md) holds the decisions with their rejected alternatives, the domain rules and the specifications.
+
+## License
+
+[MIT](LICENSE)

@@ -117,4 +117,4 @@ The simulator was checked in the same way with three faults, and named each one.
 - **A user interface.** There is none.
 - **The server itself** has no automatic test. It is checked by hand after each deployment ([RUN-0004](runbooks/RUN-0004-deployment.md)).
 - **A restart in the middle of a busy evening** was not played. That a step which fails leaves nothing behind is tested.
-- **Attacks by a specialist.** We tested the attacks that we know ([Security](SECURITY.md)).
+- **Attacks by a specialist.** We tested the attacks that we know ([Security](SECURITY_DESIGN.md)).
