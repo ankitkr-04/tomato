@@ -17,7 +17,8 @@ In development. Nothing is deployed yet.
 | Dispatch: offers to the nearest free rider, 30 seconds each | Done |
 | Live tracking: status, rider and arrival time as server-sent events | Done |
 | AI support | Done |
-| Simulator and public deployment | Pending |
+| Simulator: 200 orders, 100 moving riders | Done |
+| Public deployment | Pending |
 
 The plan for each part is in the [specifications](docs/README.md#specifications).
 
@@ -38,6 +39,20 @@ docker compose up -d --wait
 
 - API page: <http://localhost:8080/docs>
 - Health: <http://localhost:8080/actuator/health>
+
+## Simulate a busy evening
+
+```sh
+./simulator.py
+```
+
+[`simulator.py`](simulator.py) places 200 orders and lets 100 riders move, accept and deliver through the public API, while customers follow their order live. It needs only Python 3 and `TOMATO_EVAL_ENABLED=true`, takes under three minutes, and fails if an order gets two riders or a rider more orders than places. Another address, and the load of 300 orders in 2 minutes:
+
+```sh
+SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py http://localhost:8080
+```
+
+[What it checks and the results](docs/testing/TEST-0003-simulator.md).
 
 ## Try it
 

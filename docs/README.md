@@ -60,6 +60,7 @@ What the tests prove, why they work the way they do, and every result.
 |---|---|
 | [TEST-0001: What the tests prove, and why they work this way](testing/TEST-0001-test-overview.md) | draft |
 | [TEST-0002: Is a support answer true, and do the models understand messy questions?](testing/TEST-0002-ai-support.md) | draft |
+| [TEST-0003: Does a whole busy evening work, seen from outside?](testing/TEST-0003-simulator.md) | draft |
 | [Results in detail](testing/results), one row for each scenario | written by scripts |
 
 ## Benchmarks

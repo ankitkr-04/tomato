@@ -1,0 +1,88 @@
+---
+id: TEST-0003
+title: Does a whole busy evening work, seen from outside?
+type: test
+status: draft
+visibility: public
+summary: A simulator plays 200 orders with 100 moving riders through the public API and fails when an order gets two riders, a rider too many orders, or a customer a wrong live view.
+code: [simulator.py]
+tests: []
+related: [SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, DOM-0003, BENCH-0004, TEST-0001]
+supersedes: []
+superseded_by: []
+---
+
+# What must be true
+
+1. Every order is delivered, by exactly one rider, and the server names the same rider.
+2. No rider ever has more orders than places. Open offers count, because they hold a place.
+3. A request that arrives twice at the same moment works once: placing an order, paying it, accepting an offer.
+4. The customer sees every status in the right order, sees the rider move, and the live view ends by itself after the delivery.
+5. The arrival time is sensible.
+
+# How it is tested
+
+```sh
+./simulator.py
+./simulator.py https://the-server.example
+SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py
+```
+
+It needs Python 3 and nothing else, and `TOMATO_EVAL_ENABLED=true` on the server. Without an address it uses `http://localhost:8080`. It exits with 1 when a rule was broken, and names it.
+
+| What it plays | Why like this |
+|---|---|
+| Orders come in waves of 10 at the same moment | Evenly spread orders hide races |
+| Orders, payments and accepts are sent **twice at the same moment** | A phone with a bad connection does that. The expected answers are 201 and 200, 200 and 409, 200 and 200 |
+| 10 of the 100 riders never answer, the others ignore 5 of 100 offers | Only then do offers run out after 30 seconds and move on to the next rider |
+| Riders ride in a straight line to the pickup and then to the customer, and send their position every 5 seconds | The nearest rider and the arrival time depend on real movement, not on random points |
+| Riders are 30 times as fast as in real life. Pings, offers and the 30 seconds keep their real time | A ride of 15 minutes would otherwise make the run an hour long |
+| Each customer keeps a live view open until the server ends it | The view is compared with what the rider really did |
+| Everything is checked from outside | So it also works against a server whose database cannot be reached. The rules inside the database are checked by the load test ([BENCH-0004](../benchmarks/BENCH-0004-dispatch-under-load.md)) |
+
+**Settings** are read from `.env` or from the shell, which wins (all are listed in `.env.example`): `SIM_ORDERS=200`, `SIM_SECONDS=60`, `SIM_WAVE=10`, `SIM_RIDERS=100`, `SIM_CAPACITY=2`, `SIM_SILENT_RIDERS=10`, `SIM_IGNORED_OFFERS=0.05`, `SIM_RESTAURANTS=20`, `SIM_CUSTOMERS=50`, `SIM_SPEED=30`, `SIM_LAT` and `SIM_LNG` (Bengaluru), `SIM_SEED=1`, `SIM_GIVE_UP_AFTER=300` seconds. The seed fixes the places and the choices of the riders, but not the order in which the threads run.
+
+**One simplification:** the API does not tell a rider where the restaurant is, so all food is picked up in the centre, at most 2 km from the real place. The arrival time is therefore compared only from the pickup on.
+
+# Did the tests find mistakes?
+
+Not in the application. To see whether the simulator notices any, it was given three faults: a rider with one place too few, an order that a second rider also claims, and a wrong key for the payments. It failed each time and named the reason.
+
+It showed one gap in the API: an accepted order names the restaurant but not its position, which a real rider would need.
+
+# Results
+
+25 December 2026, on a laptop with 2 cores that ran the application, the database and the simulator together:
+
+| | 200 orders in 60 seconds | 300 orders in 120 seconds, the load of the organisers |
+|---|---|---|
+| Delivered | **200 of 200** | **300 of 300** |
+| Rules broken | **0** | **0** |
+| Duration | 2 min 40 s | 3 min 15 s |
+| Ready until accepted: median, 95 of 100 under, longest | 0.8 s, 60.8 s, 91.5 s | 0.8 s, 31.2 s, 61.3 s |
+| Arrival time wrong by, in seconds of real life: median, 95 of 100 under, longest | 7.6, 20.8, 27.7 | 8.1, 22.4, 28.9 |
+| Positions sent, live events received | 3,453 and 2,207 | 4,589 and 3,169 |
+
+After the first runs the database was asked as well: no order accepted twice or offered to two riders at the same moment, no accept after the end of an offer, no rider with a wrong number of orders.
+
+**Why some orders wait long:** the slowest ones were offered to riders who never answer. Each of those costs the full 30 seconds that the brief demands.
+
+# What is not tested
+
+- **The way back to normal after a failure,** such as a restart of the server in the middle.
+- **Cancelled orders and failed deliveries.** The automatic tests cover them.
+- **A real network.** Both runs were on one laptop. It is repeated against the public address.
+
+# Alternatives rejected
+
+| Choice made | Rejected option | What it does better | Why it lost here | Reconsider when |
+|---|---|---|---|---|
+| Python, standard library only | k6, as in the load tests | Measures response times precisely | Cannot read server-sent events without an extension, and has to be installed | Never for this purpose; k6 stays for load |
+| | Java | The language of the project | The JDK reads no JSON, so a build with a library would be needed for a script that should simply start | The simulator becomes a part of the build |
+| | Node.js | Built-in requests and streams | Equal. Two other scripts of the project are already in Python | No reason expected |
+| One thread for each rider, order and live view | Asynchronous code | Thousands at once | Harder to read, and 500 threads are enough here | More than about 1,000 riders |
+| A file in the root of the repository | A link in the root to a file in `scripts` | Keeps all scripts together | The brief asks for a simulator, so it should be seen at once. Links in Git are a line of text on GitHub and break on Windows | No reason expected |
+
+# History
+
+- 2026-12-25: written with the first runs.

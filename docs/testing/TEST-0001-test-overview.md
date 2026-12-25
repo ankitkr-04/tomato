@@ -7,7 +7,7 @@ visibility: public
 summary: Every test class of the project with the rule it proves and the reason for its design, and the result of the last full run.
 code: [scripts/test-report.py]
 tests: [src/test/java/com/indiaai/tomato]
-related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, DOM-0003, RUN-0002, TEST-0002]
+related: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007, SPEC-0008, DOM-0003, RUN-0002, TEST-0002, TEST-0003]
 supersedes: []
 superseded_by: []
 ---
@@ -127,7 +127,7 @@ A test method with a table of values counts once for each row. AI support has so
 
 # What is not tested
 
-- **Load** is measured, not tested: see the benchmarks.
+- **Load** is measured, not tested: see the benchmarks. A whole evening from outside is played by the simulator ([TEST-0003](TEST-0003-simulator.md)).
 - **The deployment** does not exist yet.
 - **Real AI models** are asked by hand (TEST-0002), because they cost the daily limit and answer differently each time.
 
