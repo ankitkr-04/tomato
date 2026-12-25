@@ -66,8 +66,18 @@ SIM_ORDERS=300 SIM_SECONDS=120 ./simulator.py http://localhost:8080
 
 ## Test logins
 
-- **Any number of test users:** [`POST https://tomato.ankitkr.dev/api/eval/actors`](https://tomato.ankitkr.dev/docs) with `{"riders": 1, "restaurants": 1, "customers": 1, "near": {"lat": 12.97, "lng": 77.59}, "rider_capacity": 2}` returns a ready token for each. Put it into the header `Authorization: Bearer <token>`, or into "Authorize" on the page `/docs`.
-- **On your own machine,** `scripts/seed.sh` creates `customer1`, `customer2`, `restaurant1`, `restaurant2`, `rider1` and `rider2`, all with the password you set as `TOMATO_SEED_PASSWORD`. The admin is the one named in `.env`.
+On <https://tomato.ankitkr.dev>, all with the password `tomato-live-demo`:
+
+| Username | Role | Details |
+|---|---|---|
+| `customer1`, `customer2` | Customer | In Bengaluru, near the restaurants |
+| `restaurant1`, `restaurant2` | Restaurant | |
+| `rider1`, `rider2` | Rider | Carry 2 orders and 1 order. A rider is offline until the first position is sent |
+
+On the page [`/docs`](https://tomato.ankitkr.dev/docs): send `POST /api/auth/login`, copy the `token`, press "Authorize" and paste it. There is no public admin login, because an admin may create users and cancel the orders of others.
+
+- **Any number of test users:** `POST /api/eval/actors` with `{"riders": 1, "restaurants": 1, "customers": 1, "near": {"lat": 12.97, "lng": 77.59}, "rider_capacity": 2}` returns a ready token for each.
+- **On your own machine,** `scripts/seed.sh` creates the same six users with the password you set as `TOMATO_SEED_PASSWORD`. The admin is the one named in `.env`.
 
 ## Test it
 

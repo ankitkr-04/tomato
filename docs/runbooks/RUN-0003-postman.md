@@ -21,7 +21,7 @@ Needs the running application and the demo users of RUN-0001.
 # Steps
 
 1. In Postman, import the files of `postman/` and choose the environment **Local**, or **Server** for the public server.
-2. Set `seed_password`, `admin_password` and `payment_webhook_secret` to the values of `TOMATO_SEED_PASSWORD`, `TOMATO_ADMIN_PASSWORD` and `TOMATO_PAYMENT_WEBHOOK_SECRET` in `.env`. Keep them as local values; do not share them.
+2. Set `seed_password`, `admin_password` and `payment_webhook_secret` to the values of `TOMATO_SEED_PASSWORD`, `TOMATO_ADMIN_PASSWORD` and `TOMATO_PAYMENT_WEBHOOK_SECRET` in `.env`. Keep them as local values; do not share them. For **Server**, `seed_password` is the public one of the [test logins](../../README.md#test-logins).
 3. Send the four login requests in the folder **Auth**. Each saves its token, and the other requests use it. The stories need no login, but the evaluation hook (`TOMATO_EVAL_ENABLED=true`).
 
 # Verification
@@ -55,5 +55,5 @@ Needs the running application and the demo users of RUN-0001.
 - 2026-12-24: offers added; one story now goes from the order to the door.
 - 2026-12-24: live tracking added; the story ends with the live view.
 - 2026-12-24: approved by the owner.
-- 2026-12-25: the environment "Server" added.
+- 2026-12-25: the environment "Server" added. Both collections ran against the public server: 95 requests, 0 failed.
 - 2026-12-25: AI support added; the customer of the story asks where the food is.
