@@ -62,3 +62,4 @@ Tomato Live is an order dispatch and live tracking backend. These documents desc
 | [BENCH-0004: Dispatch under load](benchmarks/BENCH-0004-dispatch-under-load.md) | approved |
 | [BENCH-0005: A request that gets no database connection](benchmarks/BENCH-0005-no-free-connection.md) | approved |
 | [BENCH-0006: Live tracking with many open streams](benchmarks/BENCH-0006-live-tracking.md) | approved |
+| [BENCH-0007: Which free models answer in time](benchmarks/BENCH-0007-free-ai-models.md) | draft |
